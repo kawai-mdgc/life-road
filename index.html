@@ -18,12 +18,18 @@
 <meta name="twitter:description" content="ルーレットを回して、人生を進めよう。友だちとオンラインで遊べる3D人生ゲーム。">
 <meta name="twitter:image:alt" content="LIFE ROAD 雲の上の表彰台">
 <meta name="twitter:image" content="https://kawai-mdgc.github.io/life-road/ogp-5.png">
+<meta name="theme-color" content="#9fd8ff">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LIFE ROAD"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
 <link rel="icon" id="fav" type="image/png" href="data:image/png;base64,iVBORw0KGgo=">
 <style>
 :root{--ink:#3b2f4a;--card:#fffdf7;--pink:#ff6b9d;--blue:#3f8cff;--yellow:#ffc933;--green:#37c486;--red:#ff5a5f;--purple:#8e6bff;--shadow:0 6px 18px #0003}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd8ff;color:var(--ink);
- font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",sans-serif;touch-action:none;user-select:none}
+ font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP","Roboto",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,a,input,select{touch-action:manipulation}input,textarea{-webkit-user-select:text;user-select:text}
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;width:100%;height:100%}
 button{font:inherit;border:0;cursor:pointer;color:#fff;font-weight:800;border-radius:14px;padding:10px 18px;background:var(--blue);box-shadow:0 4px 0 #0003;transition:transform .08s}
@@ -2004,7 +2010,7 @@ const TILE_COL={yellow:0xffd166,green:0x62d49a,red:0xff7f8a,blue:0x66b2ff,gold:0
 const SKY=[0xbfe6ff,0xcfe0f2,0xcdeeff,0xc2e0ff,0xffe0bd,0xffc7ad];
 const GROUND=[0xd6f0b0,0xc8d0e0,0xc2e8b4,0xa9d3a8,0xf4c98e,0xf6e6bd];             // 章ごとの色（芝ににじませる淡い色）
 const GROUND_BASE=0x9bd67e,SEA_COL=0x4fb0e0,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
-const FONT='"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",sans-serif';
+const FONT='"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP","Roboto",sans-serif';
 const matCache={};
 function mat(c,shin=80,extra){      // つやのあるプラスチック風
   const k=c+'_'+shin+(extra?JSON.stringify(extra):'');
@@ -4711,7 +4717,15 @@ function buildTitle(){                                   // 保存済みのア�
   $('#avIcon').onclick=()=>openAvatar(null);$('#avDone').onclick=closeAvatar;
   refreshAvIcon();
 }
+/* ---------- スマホ（iPhone・Android）向け：画面を消さない・拡大や引っぱり更新をおさえる・もどったら音を復帰 ---------- */
+let wakeLock=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!document.hidden&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{Sound.resume()}catch(e){}if(G.players&&G.players.length)keepAwake()}});
+window.addEventListener('pageshow',()=>{try{Sound.resume()}catch(e){}});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));       // iPhone：ふたつ指で、ページごと拡大されないように
+document.addEventListener('dblclick',e=>{if(!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault()},{passive:false});
 function enterGameUI(){
+  keepAwake();
   $('#titleScr').classList.add('hidden');
   ['#tools','#left','#hudR','#actions','#hand','#mbar','#chatFloat'].forEach(s=>$(s).classList.remove('hidden'));
   $('#chatBtn').classList.toggle('hidden',!NET.on);

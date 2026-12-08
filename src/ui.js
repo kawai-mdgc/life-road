@@ -528,7 +528,15 @@ function buildTitle(){                                   // 保存済みのア�
   $('#avIcon').onclick=()=>openAvatar(null);$('#avDone').onclick=closeAvatar;
   refreshAvIcon();
 }
+/* ---------- スマホ（iPhone・Android）向け：画面を消さない・拡大や引っぱり更新をおさえる・もどったら音を復帰 ---------- */
+let wakeLock=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!document.hidden&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{Sound.resume()}catch(e){}if(G.players&&G.players.length)keepAwake()}});
+window.addEventListener('pageshow',()=>{try{Sound.resume()}catch(e){}});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));       // iPhone：ふたつ指で、ページごと拡大されないように
+document.addEventListener('dblclick',e=>{if(!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault()},{passive:false});
 function enterGameUI(){
+  keepAwake();
   $('#titleScr').classList.add('hidden');
   ['#tools','#left','#hudR','#actions','#hand','#mbar','#chatFloat'].forEach(s=>$(s).classList.remove('hidden'));
   $('#chatBtn').classList.toggle('hidden',!NET.on);

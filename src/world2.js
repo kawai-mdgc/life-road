@@ -337,44 +337,7 @@ function buildScenery(){
   reg('patrol',PATROL_HOME.x,PATROL_HOME.z,1.6,{res:true});reg('gate',POS[150].x,POS[150].z,5,{res:true});reg('gate',POS[1].x,POS[1].z,5.2,{res:true});
   reg('pond',RIVER.src.x,RIVER.src.z,5.4,{res:true});
   weddingSpots();                                                          // 結婚式場・役所の場所を先に確保（木や建物がよける）
-  // ---- 地面：陸（パステルの芝）→ 砂浜 → 浅瀬 → 海 ----
-  const LAND=new THREE.Color(GROUND_BASE);
-  const gr=mesh(new THREE.PlaneGeometry(1600,1100),new THREE.MeshLambertMaterial({color:GROUND_BASE}),0,-.08,-150);gr.rotation.x=-Math.PI/2;gr.userData.flat=1;worldG.add(gr);
-  {const gt=canvasTex(1024,768,(c,w,h)=>{c.fillStyle=hex(GROUND_BASE);c.fillRect(0,0,w,h);const rg=(x,y,r,col,al)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col.replace('A',al));g.addColorStop(1,col.replace('A',0));c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
-    for(let i=0;i<150;i++)rg(Math.random()*w,Math.random()*h,50+Math.random()*130,i%2?'rgba(176,236,110,A)':'rgba(80,176,80,A)',.32);
-    for(let i=0;i<700;i++){c.fillStyle=['rgba(255,255,255,.7)','rgba(255,215,90,.7)','rgba(255,150,190,.65)'][i%3];c.fillRect(Math.random()*w,Math.random()*h,2.4,2.4)}});
-   const tp=mesh(new THREE.PlaneGeometry(440,340),new THREE.MeshLambertMaterial({map:gt}),0,-.0715,-45,worldG);tp.rotation.x=-Math.PI/2;tp.userData.flat=1}
-  for(let c=0;c<6;c++){                                                    // 章の色は、芝になじむ淡い色のにじみ（くっきりした円にしない）
-    const pts=chSquares[c],cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cz=pts.reduce((a,p)=>a+p.z,0)/pts.length;
-    const rad=Math.min(48,Math.max(...pts.map(p=>Math.hypot(p.x-cx,p.z-cz)))+16);
-    for(let k=0;k<3;k++){const m=mesh(new THREE.CircleGeometry(rad*(1-k*.22),48),new THREE.MeshLambertMaterial({color:LAND.clone().lerp(new THREE.Color(GROUND[c]),.1+k*.08)}),cx,-.07+c*.003+k*.001,cz,worldG);m.rotation.x=-Math.PI/2;m.userData.flat=1}
-  }
-  for(let c=0;c<6;c++){                                                    // 芝のまだら（陸の上だけ）
-    const col=LAND.clone().lerp(new THREE.Color(GROUND[c]),.2);
-    for(let i=0;i<26;i++){
-      const b=chSquares[c][rnd(chSquares[c].length)],a=Math.random()*6.28,d=3+Math.random()*26,x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d,r=1.5+Math.random()*3.5;
-      if(Math.abs(x)>150||!zoneOk(x,z,r,'land'))continue;
-      const m=mesh(new THREE.CircleGeometry(r,18),new THREE.MeshLambertMaterial({color:col.clone().multiplyScalar(i%2?1.05:.95)}),x,-.045+i*.0004,z,worldG);m.rotation.x=-Math.PI/2;m.userData.flat=1;
-    }
-  }
-  const xs=[];for(let x=-700;x<=700;x+=6)xs.push(x);
-  const sea=mesh(new THREE.PlaneGeometry(1600,520),new THREE.MeshPhongMaterial({color:SEA_COL,shininess:90,specular:0xbfdfff}),0,-.03,322);      // 海は砂浜より沖側から（陸側にはみ出さない）sea.rotation.x=-Math.PI/2;sea.userData.flat=1;worldG.add(sea);
-  stripMesh(xs,x=>seaZ(x)-.4,x=>seaZ(x)+11,-.026,new THREE.MeshPhongMaterial({color:SHALLOW_COL,shininess:90,specular:0xffffff}));      // 浅瀬
-  stripMesh(xs,x=>coastZ(x)-.8,x=>seaZ(x)+.9,-.02,new THREE.MeshLambertMaterial({color:SAND_COL}));                                  // 砂浜
-  stripMesh(xs,x=>seaZ(x)-.2,x=>seaZ(x)+1.5,-.016,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));           // 波打ちぎわ
-  // ---- 川と池、橋 ----
-  {
-    const bank=ribbon(RIVER.curve,200,RIVER.w+1.8,RIVER_BANK,-.018),water=ribbon(RIVER.curve,200,RIVER.w,RIVER_COL,-.012);
-    [bank,water].forEach(m=>{m.userData.flat=1;worldG.add(m)});
-    const sp=RIVER.src,pb=mesh(new THREE.CircleGeometry(5.1,28),new THREE.MeshLambertMaterial({color:RIVER_BANK}),sp.x,-.017,sp.z,worldG);pb.rotation.x=-Math.PI/2;pb.userData.flat=1;
-    const pw=mesh(new THREE.CircleGeometry(4.3,28),new THREE.MeshPhongMaterial({color:RIVER_COL,shininess:90}),sp.x,-.011,sp.z,worldG);pw.rotation.x=-Math.PI/2;pw.userData.flat=1;
-    for(let i=0;i<7;i++){const a=i/7*6.28+.4,rk=propRock(sp.x+Math.cos(a)*4.7,sp.z+Math.sin(a)*4.7,.8+Math.random()*.4);rk.rotation.y=a}   // 池のふちの岩
-    const p=POS[95],h=HEAD[95],g=new THREE.Group(),L=RIVER.half*2;g.position.copy(p);g.rotation.y=Math.atan2(-h.z,h.x);       // 橋：川をまたぐ道の下に
-    mesh(new THREE.BoxGeometry(L,.34,4.1),mat(0xd9b38c,30),0,.0,0,g);
-    [-1,1].forEach(sd=>{mesh(new THREE.BoxGeometry(L,.16,.18),mat(0xffffff),0,.78,sd*2.0,g);for(let x=-L/2+.3;x<=L/2-.2;x+=1.6)mesh(new THREE.BoxGeometry(.18,.9,.18),mat(0xffffff),x,.42,sd*2.0,g)});
-    [-L/2+1.2,L/2-1.2].forEach(x=>mesh(new THREE.CylinderGeometry(.5,.6,1.4,10),mat(0xb9a58c,20),x,-.55,0,g));
-    worldG.add(g);
-  }
+  // 地面・海・川・橋は buildIsland() がつくる
   buildLotterySites();                                                     // 宝くじ売り場・抽選会場（マスのとなり）
   const R=(a,b)=>a+Math.random()*(b-a);
   const treeSz=(k,a,b)=>()=>{const sc=R(a,b);return{sc,r:(k==='palm'?3.2:k==='pine'?2.45:2.85)*sc}};
@@ -402,11 +365,11 @@ function buildScenery(){
   {scatter(4,18,treeSz('autumn',.9,1.4),mkTree('autumn'),4,22);
    scatter(4,8,()=>({r:4.05}),(x,z)=>houseSmall(x,z,0xe6cba8,0x8a6a5a,1.05,Math.random()*6),5,22)}
   // 第6章 夕焼けの海辺：ヤシは陸のきわ、灯台は砂浜、ヨットは海
-  {const sunM=mesh(new THREE.SphereGeometry(9,20,16),new THREE.MeshBasicMaterial({color:0xffc58a,fog:false}),-75,7,170,worldG);sunM.userData.sun=1;
+  {const sunM=mesh(new THREE.SphereGeometry(9,20,16),new THREE.MeshBasicMaterial({color:0xffc58a,fog:false}),-75,7,170,worldG);sunM.userData.sun=1;sunM.userData.noLift=1;
    scatter(5,10,treeSz('palm',.9,1.1),mkTree('palm'),4,20);
    for(let t=0,n=0;t<200&&n<1;t++){const x=R(-130,-40),z=(coastZ(x)+seaZ(x))/2;if(canPlace(x,z,2.2,{zone:'sand'})){reg('lighthouse',x,z,2.2,{zone:'sand'}).g=lighthouse(x,z);n++}}
    for(let t=0,n=0;t<300&&n<4;t++){const x=R(-140,140),z=seaZ(x)+R(8,34);if(canPlace(x,z,2.4,{zone:'sea'})){reg('boat',x,z,2.4,{zone:'sea'}).g=sailboat(x,z,Math.random()*3);n++}}
-   const p=POS[150],h=HEAD[150],g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(-h.z,h.x);   // ゴールの門
+   const p=POS[150],h=HEAD[150],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);   // ゴールの門
    [-3.4,3.4].forEach(sd=>mesh(new THREE.CylinderGeometry(.5,.6,6,12),mat(0xfff2c0),0,3,sd,g));
    mesh(new THREE.BoxGeometry(1.2,.9,8.6),mat(0xf7c331),0,6.2,0,g);
    const bn=mesh(new THREE.PlaneGeometry(6,1.6),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,map:canvasTex(256,64,(c,w,hh)=>{c.fillStyle='#ff6f9c';rr(c,0,0,w,hh,14);c.fill();c.fillStyle='#fff';c.font=`900 40px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('G O A L',w/2,hh/2+2)})}),0,7.4,0,g);bn.rotation.y=Math.PI/2;bn.material.side=THREE.FrontSide;bn.position.x=.02;
@@ -429,17 +392,12 @@ function buildScenery(){
   buildMansions();
   buildWeddingSites();
   buildProps();
-  {const p=POS[1],h=HEAD[1],g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2})}   // スタートのゲート
+  {const p=POS[1],h=HEAD[1],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2})}   // スタートのゲート
   [[0,'ferris_wheel',5,.9],[1,'amusement_park',6,.84],[3,'hot_spring',5.5,.6]].forEach(([ch,nm,r])=>{                  // 遊園地・観覧車・温泉
     const sp=landSpot(ch===3?[3,4,5,2]:[ch,2,4,5],0,r,9,34);if(!sp)return;
     const g=new THREE.Group();g.position.set(sp.x,0,sp.z);worldG.add(g);sp.e.g=g;occ.push({g});glbSwap(g,nm,{r,face:true});
   });                                                     // 結婚式場（豪華・ちいさなチャペル）と役所                                                         // マンションは先に建てておく（買うと一室がポンと立つ）
-  // 遠景の山：陸の側（北・東・西）だけに、重ならないように並べる。海の側には置かない
-  for(let t=0,n=0;t<400&&n<13;t++){
-    const a=Math.random()*6.283,rad=R(13,21),x=Math.cos(a)*R(230,290),z=Math.sin(a)*R(150,190)-40,r=rad*1.92;
-    if(canPlace(x,z,r,{far:true})){reg('farMountain',x,z,r,{far:true}).g=mountain(x,z,rad,R(22,40));n++}
-  }
-  for(let i=0;i<16;i++)cloud((Math.random()-.5)*340,34+Math.random()*16,(Math.random()-.5)*200,.9+Math.random()*1.2);
+  for(let i=0;i<16;i++)cloud((Math.random()-.5)*520,36+Math.random()*18,(Math.random()-.5)*300-10,.9+Math.random()*1.2);
 }
 
 /* ---------- 街の小物：街灯・花壇・ベンチ・車・植え込みなど。建物や道のまわりに意味をもって置く ---------- */
@@ -474,14 +432,6 @@ function buildProps(){
     else{F.cyl(.018,.018,.3,4,0x4fb843,x,.15,z);F.sph(.1,cs[rnd(5)],x,.34,z,{v:.1})}
   }
   F.build(worldG).traverse(o=>{if(o.isMesh)o.userData.flat=1});
-  // 遠くのなだらかな丘（芝のふくらみ）
-  const H=new Parts(),hc=[0x86d866,0x7ccf60,0x93e070,0x74c85c];
-  for(let t=0,n=0;t<500&&n<14;t++){
-    const a=Math.random()*6.283,r=R(14,26),x=Math.cos(a)*R(150,230),z=Math.sin(a)*R(110,150)-60;
-    if(z>coastZ(x)-r-4)continue;
-    if(canPlace(x,z,r,{far:true})){reg('hill',x,z,r,{far:true});H.add(G_('hillG',()=>new THREE.SphereGeometry(1,24,12,0,6.2832,0,1.5708)),hc[n%4],x,-.05,z,{sx:r,sy:r*R(.16,.26),sz:r});n++}
-  }
-  H.build(worldG);
 }
 /* ---------- 中央：ルーレット塔 と 銀行 ---------- */
 function buildCenter(){
@@ -595,7 +545,6 @@ function findPath(a,b){
   return out;
 }
 // 地面の高さ：マスの上ならマスの高さ、それ以外は地面（キャラが浮かないように）
-function groundY(x,z){for(const q of allPts)if((q.x-x)**2+(q.z-z)**2<1.15)return .3;return 0}
 async function driveTo(obj,to,speed,o={}){                // 道すじにそって進む（車は走る／人は走ってはずむ）。follow：うしろに連れていく物
   const tok=obj.userData.dtok=(obj.userData.dtok||0)+1;                  // 新しい移動が始まったら、前の移動は打ち切る
   const pts=findPath(obj.position.clone(),to.clone());let trail=o.follow?o.follow.position.clone():null;
@@ -618,8 +567,8 @@ async function driveTo(obj,to,speed,o={}){                // 道すじにそっ�
 function freeNear(center,dist){                           // その地点から dist ほど離れた、通れる陸の場所（登場・退場の位置）
   const g=navBlocked(),{S,x0,z0,nx,nz}=NAV;
   for(let t=0;t<48;t++){const a=t*2.4,d=dist*(1-Math.floor(t/12)*.15),x=center.x+Math.cos(a)*d,z=center.z+Math.sin(a)*d,i=Math.round((x-x0)/S),j=Math.round((z-z0)/S);
-    if(i>=0&&j>=0&&i<nx&&j<nz&&!g[j*nx+i]&&!allPts.some(q=>(q.x-x)**2+(q.z-z)**2<9))return new V3(x,0,z)}
-  return center.clone().add(new V3(dist*.5,0,-dist*.5)).setY(0);
+    if(i>=0&&j>=0&&i<nx&&j<nz&&!g[j*nx+i]&&!allPts.some(q=>(q.x-x)**2+(q.z-z)**2<9))return new V3(x,worldY(x,z),z)}
+  {const v=center.clone().add(new V3(dist*.5,0,-dist*.5));v.y=worldY(v.x,v.z);return v}
 }
 async function moveObj(g,a,b,ms){                        // 距離に応じた速さで走らせる（カメラが追いつく速さ）
   ms=Math.max(ms,a.distanceTo(b)/14*1000);
@@ -654,7 +603,7 @@ V.policeDispatch=async(p,dash)=>{                         // 警察署 → 逮�
   const c=cars[p.id];if(!c||!patrol)return;
   if(dash){                                                // ごくまれに：モッズコートの警察官がダッシュで来る
     const r=ensureRunner();r.visible=true;r.position.copy(PATROL_HOME);
-    const target=c.g.position.clone().add(new V3(1.6,0,1.1)).setY(0);
+    const target=c.g.position.clone().add(new V3(1.6,0,1.1));target.y=worldY(target.x,target.z);
     await announceGo(r,target.clone().sub(r.position),true);
     Cam.followObj=r;await driveTo(r,target,17,{run:true});
     await anim(500,k=>{r.position.y=groundY(r.position.x,r.position.z)+Math.abs(Math.sin(k*Math.PI*2))*.3});Cam.followObj=null;return;
@@ -702,7 +651,7 @@ V.release=async p=>{                                      // 釈放：警察が�
   await driveTo(patrol.g,JAIL_GATE.clone(),14);                   // 檻まで迎えに来る
   const a=c.g.position.clone();
   await anim(600,k=>c.g.position.lerpVectors(a,JAIL_GATE,ease(k)));c.g.visible=false;       // パトカーに乗る
-  layoutAll();const to=c.target.clone(),drop=to.clone().add(new V3(2.1,0,1.4)).setY(0);
+  layoutAll();const to=c.target.clone(),drop=to.clone().add(new V3(2.1,0,1.4));drop.y=worldY(drop.x,drop.z);
   await driveTo(patrol.g,drop,14);                                        // 元のマスへ送り届ける
   c.g.position.copy(to);c.g.visible=true;
   await anim(500,k=>{c.g.position.y=.3+Math.abs(Math.sin(k*Math.PI*2))*.25});
@@ -1049,7 +998,7 @@ function makeCar(p){
   });
   car.ring=mesh(new THREE.TorusGeometry(1.1,.08,8,28),mat(0xffe27a,120,{emissive:0x886600}),0,.1,0,g);car.ring.rotation.x=Math.PI/2;car.ring.visible=false;
   const sh=car.blob=mesh(new THREE.CircleGeometry(.95,18),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22}),0,.02,0,g);sh.rotation.x=-Math.PI/2;sh.userData.blob=1;sh.visible=!Shadow.on;      // 影がオンなら丸い影は隠す
-  g.position.copy(POS[p.pos]).setY(.3);car.target.copy(g.position);
+  g.position.copy(POS[p.pos]).setY(POS[p.pos].y+.3);car.target.copy(g.position);
   cars[p.id]=car;worldG.add(g);refreshCar(p);return car;
 }
 // 乗り物ごとの席（[x,z,y補正]）と座面の高さ
@@ -1142,13 +1091,13 @@ function sad(p){const c=cars[p.id];if(!c)return;anim(800,k=>c.seatG.children.for
 function layoutAll(){
   const by={};G.players.filter(p=>!p.inJail&&!inHeaven(p)).forEach(p=>{(by[p.pos]=by[p.pos]||[]).push(p)});
   G.players.filter(inHeaven).forEach(p=>{const c=cars[p.id];if(!c)return;c.target.copy(heavenSpot(p));c.heading=-Math.PI/2+(mulberry32(p.id*31+5)()-.5)*1.6});
-  G.players.filter(p=>p.inJail).forEach((p,i)=>{const c=cars[p.id];if(!c)return;const o=JAIL_OFF[i%6];c.target.set(JAIL_POS.x+o[0],.3,JAIL_POS.z+o[1]);c.heading=0});
+  G.players.filter(p=>p.inJail).forEach((p,i)=>{const c=cars[p.id];if(!c)return;const o=JAIL_OFF[i%6];c.target.set(JAIL_POS.x+o[0],worldY(JAIL_POS.x+o[0],JAIL_POS.z+o[1])+.3,JAIL_POS.z+o[1]);c.heading=0});
   for(const k in by){
     const arr=by[k],n=arr.length;
     arr.forEach((p,i)=>{
       const c=cars[p.id];if(!c)return;
       const a=n>1?(i/n)*Math.PI*2+Math.PI/4:0,r=n>1?(n>3?.95:.7):0,base=POS[k];
-      c.target.set(base.x+Math.cos(a)*r,.3,base.z+Math.sin(a)*r);
+      c.target.set(base.x+Math.cos(a)*r,base.y+.3,base.z+Math.sin(a)*r);
       const h=HEAD[k];c.heading=Math.atan2(-h.z,h.x);
     });
   }
@@ -1481,8 +1430,8 @@ async function buildHouseView(p,h,quiet){
    const bb=new THREE.Box3().setFromObject(g);post.position.set(Math.min(bb.max.x-1.4,2.2),0,bb.max.z+.9);g.add(post)}        // 玄関の前に、名前の看板
   const box=new THREE.Box3().setFromObject(g),size=box.getSize(new V3()),hgt=Math.max(4,size.y);
   const sp=withSeed(WORLD_SEED+houseSlots.length*131+h.price%997,()=>houseSpot(h,size));     // 同じ順番なら、どの画面でも同じ場所に建つ
-  g.position.set(sp.x,0,sp.z);g.rotation.y=sp.rot;worldG.add(g);g.updateMatrixWorld(true);if(sp.e)sp.e.g=g;if(quiet)return;g.scale.set(.001,.001,.001);
-  const pos=new V3(sp.x,0,sp.z),focus={position:new V3(pos.x,hgt*.45,pos.z)},az0=Cam.userAz;
+  const gy=worldY(sp.x,sp.z);g.position.set(sp.x,gy,sp.z);g.rotation.y=sp.rot;worldG.add(g);g.updateMatrixWorld(true);if(sp.e)sp.e.g=g;if(quiet)return;g.scale.set(.001,.001,.001);
+  const pos=new V3(sp.x,gy,sp.z),focus={position:new V3(pos.x,gy+hgt*.45,pos.z)},az0=Cam.userAz;
   Cam.followObj=focus;Cam.followDist=Math.max(16,hgt*2.4+8)*(aspect()<1?1.5:1);Cam.followEl=.55;Cam.userAz=sp.rot-.8;      // 玄関のある正面を見る
   await sleep(1300);
   Sound.boom();Sound.pop();Cam.shake=.7;
@@ -1515,7 +1464,7 @@ V.bubble=(key,text)=>{
     lines.slice(0,3).forEach((l,i,a)=>c.fillText(l,w/2,(h-40)/2+(i-(a.length-1)/2)*38));
   });
   bubbleSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));
-  const p=POS[key];bubbleSpr.position.set(p.x,4.6,p.z);bubbleSpr.scale.set(8,3.1,1);bubbleSpr.renderOrder=9;scene.add(bubbleSpr);
+  const p=POS[key];bubbleSpr.position.set(p.x,p.y+4.6,p.z);bubbleSpr.scale.set(8,3.1,1);bubbleSpr.renderOrder=9;scene.add(bubbleSpr);
 };
 V.bubbleOff=()=>{if(bubbleSpr){scene.remove(bubbleSpr);bubbleSpr=null}};
 V.flash=key=>{const t=TILE[key];if(!t)return;anim(600,k=>{t.g.scale.set(1+Math.sin(k*Math.PI)*.3,1+Math.sin(k*Math.PI)*.6,1+Math.sin(k*Math.PI)*.3)})};

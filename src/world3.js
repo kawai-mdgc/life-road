@@ -1,7 +1,7 @@
 // ===== 3D ワールド（仕上げ）：カメラ・操作・描画ループ =====
 const Cam={az:.6,el:.95,dist:130,tgt:new V3(),userAz:.6,userEl:.95,userDist:24,rouletteView:false,introUntil:0,followObj:null,followDist:null,followEl:null,shake:0,is2D:false,H:80,zoom2:1,pan:new V3(),title:true,focus:null};
 const QLOW=Math.min(innerWidth,innerHeight)<700||(navigator.hardwareConcurrency||8)<=4;   // スマホなど：品質を落とす
-const FOG_N=150,FOG_F=560,linCol=h=>new THREE.Color(h).convertSRGBToLinear();
+const FOG_N=360,FOG_F=1150,linCol=h=>new THREE.Color(h).convertSRGBToLinear();
 let last=performance.now(),tAcc=0,skyCol=new THREE.Color(SKY[0]);
 
 function initWorld(){
@@ -12,7 +12,7 @@ function initWorld(){
   renderer.setSize(innerWidth,innerHeight);el.appendChild(renderer.domElement);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=QLOW?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;          // やわらかい影
   scene=new THREE.Scene();scene.background=linCol(SKY[0]);scene.fog=new THREE.Fog(linCol(SKY[0]),FOG_N,FOG_F);skyCol.copy(scene.background);
-  camP=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.5,900);
+  camP=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.5,2200);
   camO=new THREE.OrthographicCamera(-1,1,1,-1,1,800);
   hemi=new THREE.HemisphereLight(0xe6f4ff,0xa8d48e,.6);scene.add(hemi);
   sun=new THREE.DirectionalLight(0xfff1d6,.9);sun.position.set(60,120,40);scene.add(sun);scene.add(sun.target);
@@ -21,7 +21,7 @@ function initWorld(){
   scene.add(new THREE.AmbientLight(0xffffff,.1));
   buildSky();
   glbPreload();
-  withSeed(WORLD_SEED,()=>{buildPath();buildTiles();buildScenery();buildCenter()});scene.add(worldG);   // 固定シード：毎回同じマップ
+  withSeed(WORLD_SEED,()=>{buildPath();islandInit();buildTiles();buildScenery();buildCenter();buildIsland()});scene.add(worldG);   // 固定シード：毎回同じマップ
   roundify(worldG);worldG.updateMatrixWorld(true);window.__worldCheck=checkWorld();
   worldG.updateMatrixWorld(true);occ.forEach(o=>{o.box=new THREE.Box3().setFromObject(o.g).expandByScalar(.5);o.hid=false});
   fitOrtho();
@@ -69,7 +69,7 @@ function bindInput(c){
 }
 function zoomBy(f){
   if(Cam.is2D){Cam.zoom2=clamp(Cam.zoom2/f,.5,5);fitOrtho()}
-  else Cam.userDist=clamp(Cam.userDist*f,8,95);
+  else Cam.userDist=clamp(Cam.userDist*f,8,420);
 }
 
 /* ---------- 毎フレーム更新（setIntervalで駆動） ---------- */
@@ -85,8 +85,9 @@ function update(){
     const s=(c.baseScale||1)*(Cam.is2D?1.9:1);c.g.scale.setScalar(s);
     c.seatG.children.forEach(d=>{if(!tweens.length)d.position.y=Math.abs(Math.sin(tAcc*2+(d.userData.ph||0)))*.015});
   }
+  if(window.islandTick)islandTick(tAcc);
   sway.forEach(g=>{g.rotation.z=Math.sin(tAcc*1.2+g.userData.ph)*.03});
-  clouds.forEach(c=>{c.visible=!Cam.is2D;c.position.x+=c.userData.sp*dt;if(c.position.x>190)c.position.x=-190});
+  clouds.forEach(c=>{c.visible=!Cam.is2D;c.position.x+=c.userData.sp*dt;if(c.position.x>270)c.position.x=-270});
   if(bankCoin)bankCoin.rotation.z+=dt*1.5;
   updateRoulette(dt);updatePolice(dt);updateThugs(dt);updateLottery(dt);
   if(bankDoor)bankDoor.position.y=performance.now()<bankOpenT?4.4:1.9;
@@ -99,11 +100,11 @@ function update(){
   updateCamera(dt,cur);
   updateOcclusion();
 }
-let sTgt=new V3(),sAz=.6,sEl=.95,sDist=130;
+let sTgt=new V3(),sAz=.6,sEl=.95,sDist=330;
 function updateCamera(dt,cur){
   const k=1-Math.exp(-dt*(Cam.title?2:Cam.followObj?9:4.5));
   let tgt,az,el,dist;
-  if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(0,0,0);az=Cam.userAz;el=.7;dist=135}
+  if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(0,0,-12);az=Cam.userAz;el=.62;dist=330}
   else if(Cam.is2D){
     camO.position.set(Cam.pan.x,300,Cam.pan.z);camO.up.set(0,0,-1);camO.lookAt(Cam.pan.x,0,Cam.pan.z);return;
   }else if(Cam.peek&&cars[Cam.peek.id]){                                   // とびカメラ：ほかの人（自分も）の表情・現在地をのぞく
@@ -163,7 +164,7 @@ function updateHeaven(dt,cur){
   hemi.intensity=.34+.22*e;
 }
 V.focus=p=>{Cam.focus=p};
-V.setCamDefault=()=>{Cam.title=false;Cam.userDist=24;Cam.userEl=.95;sDist=130};
+V.setCamDefault=()=>{Cam.title=false;Cam.userDist=30;Cam.userEl=.88;sDist=300};
 
 /* ---------- 山・ビル・木などが手前にあって見えないときは、その物体だけ非表示にして貫通して見せる ---------- */
 const occRay=new THREE.Ray(),occHit=new V3(),occDir=new V3();

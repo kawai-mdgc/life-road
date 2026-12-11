@@ -95,11 +95,10 @@ function tileTexture(sq){                                // マスの上面（25
   const tex=canvasTex(256,256,(ctx)=>{
     ctx.scale(2,2);
     const g=ctx.createRadialGradient(52,46,6,64,64,70);g.addColorStop(0,'#ffffff');g.addColorStop(.35,hex(base));g.addColorStop(1,hex(base));
-    ctx.fillStyle=hex(base);ctx.fillRect(0,0,128,128);
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(64,64,58,0,7);ctx.fill();
-    ctx.globalAlpha=.9;ctx.fillStyle=g;ctx.beginPath();ctx.arc(64,64,52,0,7);ctx.fill();ctx.globalAlpha=1;
-    ctx.fillStyle=hex(base);ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(64,64,52,0,7);ctx.fill();ctx.globalAlpha=1;
-    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.5;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(64,64,47,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#fff';rr(ctx,0,0,128,128,22);ctx.fill();
+    ctx.fillStyle=hex(base);rr(ctx,4,4,120,120,19);ctx.fill();
+    ctx.globalAlpha=.55;ctx.fillStyle=g;rr(ctx,4,4,120,120,19);ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);rr(ctx,11,11,106,106,13);ctx.stroke();ctx.setLineDash([]);
     let icon={yellow:'coin',green:'clover',red:'warn',blue:'q',gold:'flag'}[sq.c];
     if(sq.c==='blue')icon={item:'card',duel:'roulette',family:'heart',job:'tie',event:'q',lottery:'ticket'}[sq.k];
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
@@ -131,7 +130,6 @@ function buildPath(){
   for(let i=8;i>=0;i--)pts.push(new V3(-X+i*st,0,36+(i%2?7:-7)));
   const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.4);curve.arcLengthDivisions=3000;curveMain=curve;
   for(let n=1;n<=150;n++){const t=(n-1)/149;POS[n]=curve.getPointAt(t);HEAD[n]=curve.getTangentAt(t).setY(0).normalize()}
-  worldG.add(ribbon(curve,500,2.9,0xfff4d6,.02),ribbon(curve,500,3.4,0xe9b872,.01));
   // 分岐ルート
   function branch(prefix,count,fromN,toN,side,out){
     const A=POS[fromN].clone(),B=POS[toN].clone(),f=HEAD[fromN].clone(),nrm=new V3(-f.z,0,f.x).multiplyScalar(side);
@@ -142,7 +140,6 @@ function buildPath(){
       B.clone().addScaledVector(nrm,out*.5).addScaledVector(f,1.8),B],false,'catmullrom',.5);
     c.arcLengthDivisions=800;branchCurves[prefix]=c;
     for(let j=1;j<=count;j++){const t=j/(count+1);POS[prefix+j]=c.getPointAt(t);HEAD[prefix+j]=c.getTangentAt(t).setY(0).normalize()}
-    worldG.add(ribbon(c,120,2.9,0xfff4d6,.02),ribbon(c,120,3.4,{U:0xb6a2ff,W:0xffa66b,S:0x7fd6b0,R:0xff8aa8}[prefix],.01));
   }
   branch('U',12,20,21,-1,17);branch('W',8,20,21,1,12);
   branch('S',10,80,81,1,15);branch('R',10,80,81,-1,15);
@@ -152,7 +149,6 @@ function buildPath(){
     const c=new THREE.CatmullRomCurve3([A,A.clone().addScaledVector(nrm,out*.6).addScaledVector(f,-out*.25),M.clone().addScaledVector(nrm,out),B.clone().addScaledVector(nrm,out*.6).addScaledVector(f,out*.25),B],false,'catmullrom',.5);
     c.arcLengthDivisions=800;branchCurves[prefix]=c;
     for(let j=1;j<=count;j++){const t=j/(count+1);POS[prefix+j]=c.getPointAt(t);HEAD[prefix+j]=c.getTangentAt(t).setY(0).normalize()}
-    worldG.add(ribbon(c,140,2.9,0xfff4d6,.02),ribbon(c,140,3.4,col,.01));
   }
   DETOURS.forEach(d=>detour(...d));
 }
@@ -163,24 +159,19 @@ function discGeo(R,H,b){                                   // ふちが丸い厚
   for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;p.push(new THREE.Vector2(R-b+Math.cos(a)*b,H-b+Math.sin(a)*b))}
   p.push(new THREE.Vector2(0,H));return new THREE.LatheGeometry(p,40);
 }
-function buildTiles(){
+function buildTiles(){                                   // 厚みのある四角いタイルが、一本の道の土台にならぶ
   SQDATA.forEach(sq=>{
-    const p=POS[sq.id],g=new THREE.Group();g.position.copy(p);
-    const gold=sq.c==='gold',R=gold?1.12:.86;
-    const dark=new THREE.Color(TILE_COL[sq.c]).multiplyScalar(.62).getHex();
-    mesh(G_('tp'+R,()=>discGeo(R*1.13,.16,.06)),mat(dark,22),0,0,0,g);                 // 濃い色の台座：厚みと輪郭を出す（角が丸い）
-    const base=mesh(G_('tb'+R,()=>discGeo(R,.3,.11)),mat(TILE_COL[sq.c],30),0,0,0,g);
-    mesh(G_('trim'+R,()=>new THREE.TorusGeometry(R*.97,.045,8,40)),mat(0xffffff,120),0,.3,0,g).rotation.x=Math.PI/2;      // 白いふちどり
-    const top=mesh(G_('tt'+R,()=>new THREE.CircleGeometry(R*.93,40)),new THREE.MeshPhongMaterial({map:tileTexture(sq),shininess:60,specular:0x444444}),0,.31,0,g);
+    const p=POS[sq.id],h=HEAD[sq.id],g=new THREE.Group();g.position.copy(p);
+    const gold=sq.c==='gold',W=gold?3.0:2.58,Lg=gold?3.0:2.48;
+    const body=mesh(G_('tbody'+W,()=>rbGeo(Lg,.34,W,.13)),mat(0xfff1d4,16),0,.17,0,g);          // 側面は白〜クリーム色
+    body.rotation.y=Math.atan2(-h.z,h.x);
+    const base=body;
+    const top=mesh(G_('ttop'+W,()=>new THREE.PlaneGeometry(W-.3,W-.3)),new THREE.MeshLambertMaterial({map:tileTexture(sq)}),0,.352,0,g);
     top.rotation.x=-Math.PI/2;
-    // 道の進行方向に文字の上が向くよう回転
-    const h=HEAD[sq.id];top.rotation.z=Math.atan2(h.x,-h.z)*0+0;
     if(gold){
-      mesh(G_('pole',()=>new THREE.CylinderGeometry(.05,.05,2.2,8)),mat(0xffffff),R*.7,1.3,-R*.5,g);
-      const fl=mesh(G_('flag',()=>new THREE.PlaneGeometry(.9,.55)),new THREE.MeshPhongMaterial({color:0xf5b800,side:THREE.DoubleSide,shininess:60}),R*.7+.45,2,-R*.5,g);fl.userData.flag=1;
-      mesh(G_('gring',()=>new THREE.TorusGeometry(R*1.02,.07,8,32)),mat(0xffe27a,100),0,.31,0,g).rotation.x=Math.PI/2;
+      mesh(G_('pole',()=>new THREE.CylinderGeometry(.05,.05,2.2,8)),mat(0xffffff),W*.38,1.4,-W*.38,g);
+      const fl=mesh(G_('flag',()=>new THREE.PlaneGeometry(.9,.55)),new THREE.MeshPhongMaterial({color:0xf5b800,side:THREE.DoubleSide,shininess:60}),W*.38+.45,2.1,-W*.38,g);fl.userData.flag=1;
     }
-    worldG.add(g);TILE[sq.id]={g,base,top,sq};
-    if(!gold)glbSwap(g,'tile_'+sq.c,{keep:[top],sx:R,sy:1,done:()=>{top.position.y=.338}});
+    worldG.add(g);g.userData.lifted=1;TILE[sq.id]={g,base,top,sq};
   });
 }

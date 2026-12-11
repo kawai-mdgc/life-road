@@ -358,6 +358,7 @@ button.alt{background:linear-gradient(#ffffff,#f3ead8)}
 <div id="mbar" class="hidden"><button id="mbPl" title="プレイヤー一覧">👥</button><div id="mbInfo"><div id="mbTop"><span id="mbName"></span><span id="mbMoney"></span></div><small id="mbSub"></small></div><button id="mbHand" title="カードを出す・しまう">🎴</button><button id="mbMenu" title="メニュー">☰</button></div>
 <div id="tools" class="hidden">
  <button id="btn2d" class="alt">🗺 2D表示</button>
+ <button id="btnIsl" class="alt">🏝 全体</button>
  <button id="btnSnd" class="alt">🔊</button>
  <button id="btnSpd" class="alt">⏩ ×1</button>
  <button id="btnLog" class="alt">📜</button>
@@ -4700,7 +4701,8 @@ function updateCamera(dt,cur){
   if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(10,0,-4);az=Cam.userAz;el=.66;dist=250}
   else if(Cam.is2D){
     camO.position.set(Cam.pan.x,300,Cam.pan.z);camO.up.set(0,0,-1);camO.lookAt(Cam.pan.x,0,Cam.pan.z);return;
-  }else if(Cam.peek&&cars[Cam.peek.id]){                                   // とびカメラ：ほかの人（自分も）の表情・現在地をのぞく
+  }else if(Cam.island){tgt=new V3(10,0,-4);az=Cam.userAz;el=Cam.userEl;dist=Cam.userDist}      // 島ぜんたいを見わたす（ドラッグで回す・ホイールでズーム）
+  else if(Cam.peek&&cars[Cam.peek.id]){                                   // とびカメラ：ほかの人（自分も）の表情・現在地をのぞく
     const c=cars[Cam.peek.id],ry=c.g.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry);
     if(Cam.peek.mode==='face'){tgt=c.g.position.clone().add(new V3(0,c.heaven?1.25:.95,0));az=Math.atan2(fx,fz)+.3;el=.18;dist=c.heaven?6:5}
     else{tgt=c.g.position.clone();az=Cam.userAz;el=1.0;dist=22}
@@ -5280,6 +5282,11 @@ V.results=async()=>{
 };
 
 /* ---------- 道具ボタン ---------- */
+$('#btnIsl').onclick=()=>{                                   // 島ぜんたいを見るカメラ（高低差や池の確認用）
+  Cam.island=!Cam.island;
+  if(Cam.island){Cam._sv=[Cam.userDist,Cam.userEl];Cam.userDist=230;Cam.userEl=.75;if(Cam.is2D){Cam.set2D(false);$('#btn2d').textContent='🗺 2D表示'}}
+  else if(Cam._sv){Cam.userDist=Cam._sv[0];Cam.userEl=Cam._sv[1]}
+  $('#btnIsl').textContent=Cam.island?'🎮 戻る':'🏝 全体';Sound.click()};
 $('#btn2d').onclick=()=>{Cam.set2D(!Cam.is2D);$('#btn2d').textContent=Cam.is2D?'🎥 3D表示':'🗺 2D表示';Sound.click()};
 $('#btnSnd').onclick=()=>{Sound.resume();$('#btnSnd').textContent=Sound.toggle()?'🔊':'🔇'};
 $('#btnSpd').onclick=()=>{if(AUTO)return;SPD=SPD>=4?1:SPD*2;$('#btnSpd').textContent=`⏩ ×${SPD}`;Sound.click()};

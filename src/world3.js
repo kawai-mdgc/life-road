@@ -107,7 +107,8 @@ function updateCamera(dt,cur){
   if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(10,0,-4);az=Cam.userAz;el=.66;dist=250}
   else if(Cam.is2D){
     camO.position.set(Cam.pan.x,300,Cam.pan.z);camO.up.set(0,0,-1);camO.lookAt(Cam.pan.x,0,Cam.pan.z);return;
-  }else if(Cam.peek&&cars[Cam.peek.id]){                                   // とびカメラ：ほかの人（自分も）の表情・現在地をのぞく
+  }else if(Cam.island){tgt=new V3(10,0,-4);az=Cam.userAz;el=Cam.userEl;dist=Cam.userDist}      // 島ぜんたいを見わたす（ドラッグで回す・ホイールでズーム）
+  else if(Cam.peek&&cars[Cam.peek.id]){                                   // とびカメラ：ほかの人（自分も）の表情・現在地をのぞく
     const c=cars[Cam.peek.id],ry=c.g.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry);
     if(Cam.peek.mode==='face'){tgt=c.g.position.clone().add(new V3(0,c.heaven?1.25:.95,0));az=Math.atan2(fx,fz)+.3;el=.18;dist=c.heaven?6:5}
     else{tgt=c.g.position.clone();az=Cam.userAz;el=1.0;dist=22}

@@ -3,7 +3,7 @@
 const SEA_Y=-5,SLAB_T=.75,TILE_T=.3;
 /* ---- 島の形：コースからの距離でつくる（コースに沿ったコンパクトな島） ---- */
 let IFLD=null;
-function islMargin(x,z){return 21+4*Math.sin(x*.05+1)*Math.cos(z*.06)+3.5*Math.sin((x-z)*.09)+2*Math.sin(x*.13+z*.04)+(z>22?Math.min(9,(z-22)*.3):0)}
+function islMargin(x,z){return 19+4*Math.sin(x*.05+1)*Math.cos(z*.06)+3.5*Math.sin((x-z)*.09)+2*Math.sin(x*.13+z*.04)+(z>22?Math.min(9,(z-22)*.3):0)}
 function islandField(){
   const A=CS.map(q=>[q.x,q.z]);for(let x=-84;x<=96;x+=6)A.push([x,0]);for(let x=-60;x<=70;x+=8){A.push([x,-14]);A.push([x,14])}
   const s=2.5,x0=-190,z0=-150,nx=Math.ceil(380/s),nz=Math.ceil(250/s),d=new Float32Array(nx*nz);
@@ -69,7 +69,7 @@ function riverCarve(x,z,h){
 function Hpre(x,z,nr){
   let h=hBase(x,z),sw=0,sh=0,md=1e9;
   for(const q of CS){const d2=(q.x-x)**2+(q.z-z)**2;if(d2<md)md=d2;if(d2<300){const w=Math.exp(-d2/50);sw+=w;sh+=w*(q.y-SLAB_T)}}
-  if(sw>1e-6){const dd=Math.sqrt(md);h=lerpN(h,sh/sw,1-sm(5,15,dd));h=lerpN(h,Math.round(h/1.2)*1.2,.5*sm(7,15,dd))}      // 道から離れたところは、段差のある芝生に
+  if(sw>1e-6){const dd=Math.sqrt(md);h=lerpN(h,sh/sw,1-sm(5,15,dd));h=lerpN(h,Math.round(h/1.5)*1.5,.6*sm(7,15,dd))}      // 道から離れたところは、段差のある芝生に
   {const m=islM(x,z);h=lerpN(Math.min(h,1.2),h,sm(0,9,m))}                                   // 島のふちはなだらかに低く
   if(!nr)h=riverCarve(x,z,h);
   const s=z-coastZ(x),bt=sm(-3,1,s),yb=-.3*Math.max(s,0)-.55*Math.max(s-3,0);

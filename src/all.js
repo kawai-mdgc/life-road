@@ -2016,7 +2016,7 @@ function glbPreload(){['wedding_luxury','wedding_standard','city_hall','single_s
 const SEA_Y=-5,SLAB_T=.75,TILE_T=.3;
 /* ---- 島の形：コースからの距離でつくる（コースに沿ったコンパクトな島） ---- */
 let IFLD=null;
-function islMargin(x,z){return 21+4*Math.sin(x*.05+1)*Math.cos(z*.06)+3.5*Math.sin((x-z)*.09)+2*Math.sin(x*.13+z*.04)+(z>22?Math.min(9,(z-22)*.3):0)}
+function islMargin(x,z){return 19+4*Math.sin(x*.05+1)*Math.cos(z*.06)+3.5*Math.sin((x-z)*.09)+2*Math.sin(x*.13+z*.04)+(z>22?Math.min(9,(z-22)*.3):0)}
 function islandField(){
   const A=CS.map(q=>[q.x,q.z]);for(let x=-84;x<=96;x+=6)A.push([x,0]);for(let x=-60;x<=70;x+=8){A.push([x,-14]);A.push([x,14])}
   const s=2.5,x0=-190,z0=-150,nx=Math.ceil(380/s),nz=Math.ceil(250/s),d=new Float32Array(nx*nz);
@@ -2082,7 +2082,7 @@ function riverCarve(x,z,h){
 function Hpre(x,z,nr){
   let h=hBase(x,z),sw=0,sh=0,md=1e9;
   for(const q of CS){const d2=(q.x-x)**2+(q.z-z)**2;if(d2<md)md=d2;if(d2<300){const w=Math.exp(-d2/50);sw+=w;sh+=w*(q.y-SLAB_T)}}
-  if(sw>1e-6){const dd=Math.sqrt(md);h=lerpN(h,sh/sw,1-sm(5,15,dd));h=lerpN(h,Math.round(h/1.2)*1.2,.5*sm(7,15,dd))}      // 道から離れたところは、段差のある芝生に
+  if(sw>1e-6){const dd=Math.sqrt(md);h=lerpN(h,sh/sw,1-sm(5,15,dd));h=lerpN(h,Math.round(h/1.5)*1.5,.6*sm(7,15,dd))}      // 道から離れたところは、段差のある芝生に
   {const m=islM(x,z);h=lerpN(Math.min(h,1.2),h,sm(0,9,m))}                                   // 島のふちはなだらかに低く
   if(!nr)h=riverCarve(x,z,h);
   const s=z-coastZ(x),bt=sm(-3,1,s),yb=-.3*Math.max(s,0)-.55*Math.max(s-3,0);
@@ -2325,11 +2325,11 @@ function buildProps(){                                       // 仕上げ：街�
   const kinds=['sakura','round','round','pine','autumn','palm'];
   const cands=[];for(let t=0;t<1400;t++){const x=R_(-130,150),z=R_(-90,70);if(islM(x,z)<7)continue;let m=1e9;for(const q of placed)m=Math.min(m,Math.hypot(q.x-x,q.z-z)-q.r);for(const q of allPts)m=Math.min(m,Math.hypot(q.x-x,q.z-z)-1.8);if(m>5&&zoneOk(x,z,3,'land')&&riverDist(x,z)>7)cands.push({x,z,m})}
   cands.sort((a,b)=>b.m-a.m);const chosen=[];
-  for(const c of cands){if(chosen.length>=17)break;if(chosen.every(o=>Math.hypot(o.x-c.x,o.z-c.z)>17))chosen.push(c)}
+  for(const c of cands){if(chosen.length>=20)break;if(chosen.every(o=>Math.hypot(o.x-c.x,o.z-c.z)>15))chosen.push(c)}
   chosen.forEach(c=>{const q=nearestTile(c.x,c.z);let ch=0,md=1e9;for(const p of CS){const d=(p.x-c.x)**2+(p.z-c.z)**2;if(d<md){md=d;ch=p.ch}}
     const k=['sakura','round','round','pine','autumn','palm'][ch];grove(k,c.x,c.z,k==='pine'?6:5,4.2)});
   // 道ぞいの低木と花：道のすぐ外がわに、ところどころ小さくまとめて（ゆたかな街なみにする）
-  {let n=0;for(let i=6;i<148&&n<26;i+=5+Math.floor(Math.random()*4)){const p=POS[i],h=HEAD[i];if(!p)continue;const sd=Math.random()<.5?1:-1,d=3.9+Math.random()*1.2,x=p.x-h.z*sd*d,z=p.z+h.x*sd*d;
+  {let n=0;for(let i=6;i<148&&n<36;i+=4+Math.floor(Math.random()*3)){const p=POS[i],h=HEAD[i];if(!p)continue;const sd=Math.random()<.5?1:-1,d=3.9+Math.random()*1.2,x=p.x-h.z*sd*d,z=p.z+h.x*sd*d;
     if(Math.random()<.5){if(prop('bush',x,z,.8,()=>propBush(x,z,.8+Math.random()*.2)))n++}else{if(prop('bed',x,z,.9,()=>propFlowerbed(x,z,2.0,Math.atan2(-h.z,h.x))))n++}}}
   // 崖と川ぞいの岩：島のふちに少しだけ
   for(let t=0,n=0;t<400&&n<5;t++){const x=R_(-120,140),z=R_(-90,60),m=islM(x,z);if(m>4&&m<9&&canPlace(x,z,1.6,{gap:5,rim:4})){reg('rock',x,z,1.6,{gap:5}).g=propRock(x,z,R_(1.2,1.8));n++}}

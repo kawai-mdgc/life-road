@@ -2035,6 +2035,20 @@ function islContour(N){                                     // 島の中心か�
   const pts=[];for(let i=0;i<N;i++){const th=i/N*Math.PI*2,c=Math.cos(th),s=Math.sin(th);let r=190;while(r>0&&islM(ISL_C.x+c*r,ISL_C.z+s*r)<=0)r-=1;let lo=r,hi=r+1;for(let k=0;k<8;k++){const mid=(lo+hi)/2;if(islM(ISL_C.x+c*mid,ISL_C.z+s*mid)>0)lo=mid;else hi=mid}pts.push([ISL_C.x+c*lo,ISL_C.z+s*lo])}
   for(let pass=0;pass<2;pass++){const q=pts.map((p,i)=>{const a=pts[(i+N-1)%N],b=pts[(i+1)%N];return[(a[0]+p[0]*2+b[0])/4,(a[1]+p[1]*2+b[1])/4]});q.forEach((v,i)=>pts[i]=v)}
   return pts}
+
+// 帯（縦の断面を輪郭にそってつないだもの）を、1つのメッシュにする。cols=[{p:[x,z],n:[nx,nz]}]、bands=[{pts:c=>[[はみだし,高さ]..上から下],col:i=>色,sh:[行ごとの明るさ]}]
+function bandMesh(cols,bands,floor){
+  const P=[],Cc=[],IX=[],nc=cols.length,Cl=new THREE.Color();let base=0;
+  bands.forEach(b=>{const rows=b.pts(cols[0]).length;
+    cols.forEach((c,i)=>{const q=b.pts(c,i);Cl.set(b.col(i)).convertSRGBToLinear();q.forEach(([f,y],j)=>{const k=b.sh?b.sh[j]:1;P.push(c.p[0]+c.n[0]*f,Math.max(y,floor),c.p[1]+c.n[1]*f);Cc.push(Cl.r*k,Cl.g*k,Cl.b*k)})});
+    for(let i=0;i<nc;i++){const i2=(i+1)%nc;for(let j=0;j<rows-1;j++){const a=base+i*rows+j,bq=base+i2*rows+j;IX.push(a,bq,bq+1,a,bq+1,a+1)}}
+    base+=nc*rows});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setIndex(IX);g.computeVertexNormals();g.userData.lin=1;
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));m.userData.noLift=1;m.frustumCulled=false;worldG.add(m);return m;
+}
+const LIP_PTS=(t,f0=.2)=>{const o=[[f0-1.2,t+.12]];for(let a=90;a>=-90;a-=30){const r=a*Math.PI/180;o.push([f0+.5*Math.cos(r),t-.36+.48*Math.sin(r)])}return o};   // 芝のふち：ぷっくり丸く張り出す
+const LIP_SH=[1,1,1,1,.93,.82,.66,.55];                                  // ふちの下ほど暗く（かぶさって見える）
+const SEAM=i=>i%2===0;                                                    // 偶数の列がブロックの継ぎ目
 function chamferGeo(c){                                     // 角を面取りしたブロック（軽い：1個108ポリゴン）
   const g=new THREE.BoxGeometry(1,1,1,3,3,3),p=g.attributes.position,t=[-.5,-.5+c,.5-c,.5];
   for(let i=0;i<p.count;i++){const v=[p.getX(i),p.getY(i),p.getZ(i)],q=v.map(a=>{const k=Math.round((a+.5)*3);return t[Math.max(0,Math.min(3,k))]}),ex=q.map(a=>Math.abs(a)>.499);
@@ -2076,7 +2090,7 @@ function riverCarve(x,z,h){
   if(d<hw+3){const bed=RWY[mi]-.9,k=1-sm(hw,hw+2.6,d);h=lerpN(h,bed,k)}
   const sp=RIVER.src,ds=Math.hypot(x-sp.x,z-sp.z);
   if(ds<10){const k=1-sm(3.6,8.6,ds);h=lerpN(h,RWY[0]-1.5,k)}
-  for(const p of PONDS){const dp=Math.hypot(x-p.x,z-p.z);if(dp<p.r+3.6){h=lerpN(h,p.wy+1,1-sm(p.r+1.2,p.r+3.6,dp));h=lerpN(h,p.wy-1.3,1-sm(p.r-.2,p.r+.35,dp))}}      // まわりを平らな陸にして、池のふちだけ急にくぼませる
+  for(const p of PONDS){const dp=Math.hypot(x-p.x,z-p.z);if(dp<p.r+4.6){h=lerpN(h,p.wy+2.0,1-sm(p.r+.3,p.r+4.6,dp));h=lerpN(h,p.wy-1.3,1-sm(p.r-.3,p.r+.15,dp))}}      // まわりを平らな陸にして、池のふちだけ急にくぼませる
   return h;
 }
 function Hpre(x,z,nr){
@@ -2155,25 +2169,17 @@ function buildIsland(){
   const land=mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),0,0,0,worldG);land.userData.noLift=1;land.userData.terrain=1;
   TG={x0,z0,s:S,nx,nz,h:hg};
   // ---- 島の側面：面取りブロックを積んだ、土台（芝は上面と薄い縁だけ） ----
-  const cont=islContour(360),cols=[];{let acc=0,last=cont[0];cols.push({p:cont[0]});for(let i=1;i<=cont.length;i++){const q=cont[i%cont.length];acc+=Math.hypot(q[0]-last[0],q[1]-last[1]);last=q;if(acc>=2.2){cols.push({p:q});acc=0}}}
+  const cont=islContour(360),cols=[];{let acc=0,last=cont[0];cols.push({p:cont[0]});for(let i=1;i<=cont.length;i++){const q=cont[i%cont.length];acc+=Math.hypot(q[0]-last[0],q[1]-last[1]);last=q;if(acc>=1.1){cols.push({p:q});acc=0}}}
   cols.forEach((c,i)=>{const a=cols[(i+cols.length-1)%cols.length].p,b=cols[(i+1)%cols.length].p;let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;let nx_=tz,nz_=-tx;if(nx_*(c.p[0]-ISL_C.x)+nz_*(c.p[1]-ISL_C.z)<0){nx_=-nx_;nz_=-nz_}c.t=[tx,tz];c.n=[nx_,nz_];c.rim=Hfull(c.p[0],c.p[1])});
   {const LH=1.45,pal=[[0xf0d9ab,0xf4dfb4,0xecd09a],[0xe3c08a,0xe8c894,0xdcb67c],[0xcf9f68,0xd8a974,0xc79560],[0xb98551,0xc4905a,0xae7b49],[0xa5784a,0xb0834f,0x9a6e42]],rockP=[0xc2b8a8,0xb3a999,0xa89e90];
-    // 側面は、輪郭にそって一枚につながった壁。ふちの芝は厚く丸く張り出し、土の段も角が丸い（ぷっくりしたミニチュア風）
-    const P=[],Cc=[],IX=[],nc=cols.length,Cl=new THREE.Color(),FLOOR=SEA_Y-1.7;
-    const hash=(i,k)=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
-    const bands=[];
-    bands.push({pts:c=>{const t=c.rim,o=[[-1.0,t+.12]];for(let a=90;a>=-90;a-=30){const r=a*Math.PI/180;o.push([.2+.5*Math.cos(r),t-.36+.48*Math.sin(r)])}return o},col:()=>0x6fdc34});   // 芝のふち：丸く張り出す
+    // 側面は、輪郭にそって一枚につながった壁。芝のふちはぷっくり張り出し、土はオレンジ茶の1色＋ブロックの縦の継ぎ目
+    const FLOOR=SEA_Y-1.7,bands=[{pts:c=>LIP_PTS(c.rim),col:()=>0x6fdc34,sh:LIP_SH}];
     let K=0;cols.forEach(c=>{if(c.rim<SEA_Y+.3)return;K=Math.max(K,Math.ceil((c.rim-.75-FLOOR)/LH))});
+    const dirt=[0xd9965a,0xcd8a4f,0xc07e46,0xb4733f,0xa86a3a];
     for(let k=0;k<K;k++){
-      bands.push({pts:c=>{const t=c.rim-.75-k*LH,f=.12-k*.3;return[[f-.2,t],[f-.04,t-.12],[f+.04,t-LH/2],[f-.04,t-LH+.12],[f-.2,t-LH]]},      // 段：角が丸い
-        col:i=>{const rock=k>=1&&hash(Math.floor(i/3),k)<.16,j=Math.floor(hash(i,k)*3);return rock?rockP[j]:pal[Math.min(4,k)][j]}})}
-    let base=0;
-    bands.forEach(b=>{const rows=b.pts(cols[0]).length;
-      cols.forEach((c,i)=>{const q=b.pts(c);Cl.set(b.col(i)).convertSRGBToLinear();q.forEach(([f,y])=>{P.push(c.p[0]+c.n[0]*f,Math.max(y,FLOOR),c.p[1]+c.n[1]*f);Cc.push(Cl.r,Cl.g,Cl.b)})});
-      for(let i=0;i<nc;i++){const i2=(i+1)%nc;for(let j=0;j<rows-1;j++){const a=base+i*rows+j,bq=base+i2*rows+j;IX.push(a,bq,bq+1,a,bq+1,a+1)}}
-      base+=nc*rows});
-    const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));wg.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));wg.setIndex(IX);wg.computeVertexNormals();wg.userData.lin=1;
-    const wm=new THREE.Mesh(wg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));wm.userData.noLift=1;wm.frustumCulled=false;worldG.add(wm);
+      bands.push({pts:(c,i)=>{const t=c.rim-.75-k*LH,f=.12-k*.3-(SEAM(i)?.16:0);return[[f-.2,t],[f-.04,t-.12],[f+.04,t-LH/2],[f-.04,t-LH+.12],[f-.2,t-LH]]},
+        col:i=>dirt[Math.min(4,k)],sh:k===0?[.62,.9,1,1,.96]:[.9,1,1,1,.96]})}
+    bandMesh(cols,bands,FLOOR);
   }
   // ---- 海（島のまわり）：明るい水色。ゆっくり波うつ ----
   SEA_TEX=rippleTex('#38bdf6','rgba(255,255,255,.6)');SEA_TEX.wrapS=SEA_TEX.wrapT=THREE.RepeatWrapping;SEA_TEX.repeat.set(70,70);
@@ -2191,10 +2197,11 @@ function buildIsland(){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));g.setIndex(ix);g.computeVertexNormals();
     const rv=mesh(g,RIV_M,0,0,0,worldG);rv.userData.flat=1;rv.userData.noLift=1;
     const sp=RIVER.src,pw=mesh(new THREE.CircleGeometry(4.5,28),RIV_M,sp.x,RWY[0]+.03,sp.z,worldG);pw.rotation.x=-Math.PI/2;pw.userData.flat=1;pw.userData.noLift=1;
-    PONDS.forEach(q=>{const fm=c=>{const m=mat(c,6);m.flatShading=true;m.side=THREE.DoubleSide;return m},H=1.0,seg=20;
-      mesh(new THREE.CylinderGeometry(q.r+.5,q.r+.5,H+.2,seg,1,true),fm(0xa8754a),q.x,q.wy+H/2-.1,q.z,worldG).userData.noLift=1;                     // 小崖（土のブロック）
-      mesh(new THREE.CylinderGeometry(q.r+.58,q.r+.58,.28,seg,1,true),fm(0x58d02a),q.x,q.wy+H-.04,q.z,worldG).userData.noLift=1;                       // ふちの芝
-      mesh(new THREE.CylinderGeometry(q.r+.46,q.r+.46,.32,seg,1,true),fm(0xf3ecd8),q.x,q.wy+.12,q.z,worldG).userData.noLift=1;                       // 水ぎわの白いふち
+    PONDS.forEach(q=>{{const top=q.wy+2.0,N=30,pc=[];for(let i=0;i<N;i++){const an=i/N*6.2832,R=q.r+.5+.35*Math.sin(an*3+q.x);pc.push({p:[q.x+Math.cos(an)*R,q.z+Math.sin(an)*R],n:[-Math.cos(an),-Math.sin(an)],rim:top})}
+      const wb=[{pts:c=>LIP_PTS(c.rim,-.05),col:()=>0x6fdc34,sh:LIP_SH},
+        {pts:(c,i)=>{const t=c.rim-.75,f=-.05-(SEAM(i)?.14:0);return[[f-.15,t],[f,t-.12],[f+.05,t-.4],[f,t-.65],[f-.1,t-.75]]},col:()=>0xc98a4f,sh:[.6,.9,1,1,.9]},
+        {pts:c=>{const t=c.rim-1.5,b=q.wy-.25;return[[-.12,t],[.14,t-.12],[.26,(t+b)/2],[.14,b+.12],[0,b]]},col:()=>0xf4efe0,sh:[1,1,1,1,.9]}];
+      bandMesh(pc,wb,-9)}
       const w=mesh(new THREE.CircleGeometry(q.r+.4,32),RIV_M,q.x,q.wy+.03,q.z,worldG);w.rotation.x=-Math.PI/2;w.userData.flat=1;w.userData.noLift=1;
       for(let i=0;i<6;i++){const a=i/6*6.28+q.x,rk=propRock(q.x+Math.cos(a)*(q.r+1.3),q.z+Math.sin(a)*(q.r+1.3),.5+Math.random()*.4);rk.rotation.y=a;rk.userData.noLift=1;rk.position.y=Hfull(rk.position.x,rk.position.z)}});
     for(let i=0;i<9;i++){const a=i/9*6.28+.4,rk=propRock(sp.x+Math.cos(a)*5,sp.z+Math.sin(a)*5,.8+Math.random()*.5);rk.rotation.y=a;rk.userData.noLift=1;rk.position.y=Hfull(rk.position.x,rk.position.z)}
@@ -2288,7 +2295,7 @@ function buildAreas(){
      [[2.2,0],[-2.2,0]].forEach(([dx,dz],i)=>{const x=s.x+Math.cos(awayAngle(s.x,s.z)+1.5708)*(i?-5.6:5.6),z=s.z+Math.sin(awayAngle(s.x,s.z)+1.5708)*(i?-5.6:5.6);prop('bed',x,z,.9,()=>propFlowerbed(x,z,2.2,0),[e])});
      {const a=awayAngle(s.x,s.z)+Math.PI,x=s.x+Math.cos(a)*5.9,z=s.z+Math.sin(a)*5.9;prop('bin',x,z,.45,()=>propBin(x,z),[e])}
      {const r=4.2;let ok=false;for(const da of [1.5708,-1.5708,.9,-.9,2.3,-2.3,0])for(const dd of [13,15,17,20]){if(ok)break;const a=awayAngle(s.x,s.z)+da,x=s.x+Math.cos(a)*dd,z=s.z+Math.sin(a)*dd;
-       if(okProp(x,z,r+3.4,[e])){const q=reg('pond',x,z,r+3.4,{gap:0,deco:true});q.g=new THREE.Group();let wy=1e9;for(let k=0;k<8;k++)wy=Math.min(wy,Hpre(x+Math.cos(k*.785)*(r+2.5),z+Math.sin(k*.785)*(r+2.5),1));PONDS.push({x,z,r,wy:wy-.25});ok=true}}}      // 公園の池
+       if(okProp(x,z,r+3.4,[e])){const q=reg('pond',x,z,r+3.4,{gap:0,deco:true});q.g=new THREE.Group();let wy=1e9;for(let k=0;k<8;k++)wy=Math.min(wy,Hpre(x+Math.cos(k*.785)*(r+2.5),z+Math.sin(k*.785)*(r+2.5),1));PONDS.push({x,z,r,wy:wy-1.0});ok=true}}}      // 公園の池
      const a0=awayAngle(s.x,s.z);grove('round',s.x+Math.cos(a0)*9,s.z+Math.sin(a0)*9,4,4,.9,1.15);
      {const x=s.x+Math.cos(a0+.9)*8,z=s.z+Math.sin(a0+.9)*8;if(canPlace(x,z,2.8,{gap:2.8,far:true}))reg('tree',x,z,2.8,{gap:2.8}).g=tree(x,z,'sakura',1.1)}
    }}

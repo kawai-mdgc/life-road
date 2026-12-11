@@ -1810,31 +1810,28 @@ function tierGeo(i){return G_('tier'+i,()=>{                  // 針葉樹の枝
   g.computeVertexNormals();return g})}
 const leafMat=c=>mat(c,12,{flatShading:true});
 const shade=(c,k)=>new THREE.Color(c).multiplyScalar(k).getHex();
-function tree(x,z,kind,s=1){
-  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);g.rotation.y=Math.random()*6.28;
-  const trunk=mesh(G_('trunk2',()=>new THREE.CylinderGeometry(.13,.3,1.7,8)),mat(0x7a5233,15,{flatShading:true}),0,.85,0,g);
-  const blob=(r,y,c,dx=0,dz=0,sy=1)=>{const m=mesh(blobGeo(rnd(4)),leafMat(c),dx,y,dz,g);m.scale.set(r,r*sy,r);m.rotation.y=Math.random()*6.28;return m};
-  const crown=(cols,y0=2.3)=>{                                // 丸い木：大きな芯＋まわりに不揃いなかたまり、上ほど明るく
-    blob(1.15,y0,shade(cols[0],.9));
-    const n=5+rnd(2);for(let i=0;i<n;i++){const a=i/n*6.28+Math.random()*.5,d=.62+Math.random()*.25,up=(Math.random()-.25)*.9;blob(.62+Math.random()*.25,y0+up,shade(cols[rnd(cols.length)],.92+up*.12),Math.cos(a)*d,Math.sin(a)*d)}
-    blob(.7,y0+.85,shade(cols[cols.length-1],1.08),.1,.05);
-    [[.3,1.25,.5],[-.28,1.4,-.6]].forEach(q=>{const br=mesh(G_('branch',()=>new THREE.CylinderGeometry(.04,.07,.7,5)),mat(0x7a5233,15),q[0],q[1],0,g);br.rotation.z=q[2]});   // 枝
+function tree(x,z,kind,s=1){                                 // ブロックの木：四角い幹に、四角い葉を積む
+  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);g.rotation.y=rnd(4)*Math.PI/2;
+  const bx=(w,h,d,c,px,py,pz,sh=12,tag='t')=>mesh(G_(tag+w+'_'+h+'_'+d,()=>new THREE.BoxGeometry(w,h,d)),mat(c,sh,{flatShading:true}),px,py,pz,g);
+  const trunk=(c=0x7a5233)=>bx(.55,1.9,.55,c,0,.95,0,15,'k');
+  const crown=(cols)=>{
+    [[3.2,1.2,3.2,2.35],[2.5,1.1,2.5,3.4],[1.7,1.0,1.7,4.35]].forEach((L,i)=>bx(L[0],L[1],L[2],shade(cols[Math.min(i,cols.length-1)],.9+i*.08),0,L[3],0));
+    for(let i=0;i<5;i++){const a=i/5*6.28+Math.random()*.6,d=1.35+Math.random()*.3,sz=.7+Math.random()*.4,y=2.0+Math.random()*1.7;bx(sz,sz,sz,shade(cols[rnd(cols.length)],.94+Math.random()*.1),Math.cos(a)*d,y,Math.sin(a)*d,12,'c')}
+    bx(.9,.6,.9,shade(cols[cols.length-1],1.1),.2,5.1,-.1);
   };
   if(kind==='pine'){
-    trunk.scale.set(.8,1.1,.8);
-    const cs=[0x1f6b45,0x277a4e,0x2f8a58,0x3a9a64,0x48aa70];
-    [[1.45,1.5,1.5],[1.2,1.4,2.3],[.95,1.3,3.05],[.68,1.2,3.75],[.4,1.0,4.4]].forEach((t,i)=>{const m=mesh(tierGeo(i%3),leafMat(cs[i]),0,t[2],0,g);m.scale.set(t[0],t[1],t[0]);m.rotation.y=i*1.3});
+    trunk();const cs=[0x1f6b45,0x277a4e,0x2f8a58,0x3a9a64,0x48aa70];
+    [3.4,2.8,2.2,1.6,.9].forEach((w,i)=>bx(w,1.0,w,cs[i],0,1.9+i*.95,0));
   }
-  else if(kind==='sakura')crown([0xf7a8c4,0xffb7d1,0xffc9de,0xffdbe8]);
-  else if(kind==='autumn')crown([[0xd9541f,0xe8752b,0xf29a2e,0xffc233],[0xb8321f,0xd9452b,0xe8632b,0xf28a3d],[0xd9a21f,0xe8b82b,0xffc233,0xffd966]][rnd(3)]);
+  else if(kind==='sakura'){trunk();crown([0xf7a8c4,0xffb7d1,0xffc9de,0xffdbe8])}
+  else if(kind==='autumn'){trunk();crown([[0xd9541f,0xe8752b,0xf29a2e,0xffc233],[0xb8321f,0xd9452b,0xe8632b,0xf28a3d],[0xd9a21f,0xe8b82b,0xffc233,0xffd966]][rnd(3)])}
   else if(kind==='palm'){
-    g.remove(trunk);
-    for(let i=0;i<6;i++){const seg=mesh(G_('pseg',()=>new THREE.CylinderGeometry(.15,.19,.66,8)),mat(i%2?0xb98a55:0xa67a48,15,{flatShading:true}),.02*i*i,.33+i*.6,0,g);seg.rotation.z=-.06*i}   // 節のある幹（少ししなる）
+    for(let i=0;i<6;i++)bx(.42,.62,.42,i%2?0xb98a55:0xa67a48,.1*i*i*.3,.31+i*.6,0,15,'p');
     const top=new THREE.Group();top.position.set(.72,3.75,0);g.add(top);
-    for(let i=0;i<8;i++){const l=mesh(G_('frond',()=>{const lg=new THREE.ConeGeometry(.3,2.3,4);lg.translate(0,1.15,0);lg.scale(1,1,.28);return lg}),leafMat(i%2?0x2fa85e:0x37bf6a),0,0,0,top);l.rotation.order='YXZ';l.rotation.y=i*Math.PI/4;l.rotation.z=1.15+(i%2)*.28}
-    [[.12,.1],[-.1,.12],[0,-.14]].forEach(q=>mesh(G_('coco',()=>new THREE.SphereGeometry(.13,8,6)),mat(0x6a4a2a,30),q[0],-.12,q[1],top));
+    for(let i=0;i<8;i++){const hold=new THREE.Group();top.add(hold);const l=mesh(G_('fronddeck',()=>new THREE.BoxGeometry(2.2,.14,.55)),mat(i%2?0x2fa85e:0x37bf6a,12,{flatShading:true}),1.1,0,0,hold);hold.rotation.order='YXZ';hold.rotation.y=i*Math.PI/4;hold.rotation.z=-.35-(i%2)*.2}
+    [[.12,.1],[-.1,.12],[0,-.14]].forEach(q=>mesh(G_('cocoB',()=>new THREE.BoxGeometry(.26,.26,.26)),mat(0x6a4a2a,30),q[0],-.2,q[1],top));
   }
-  else crown([0x3f9a4f,0x4fb05c,0x5fc46a,0x78d282]);
+  else{trunk();crown([0x3f9a4f,0x4fb05c,0x5fc46a,0x78d282])}
   g.userData.ph=Math.random()*6;sway.push(g);worldG.add(g);occ.push({g});return g;
 }
 function houseSmall(x,z,wall,roof,s=1,rot=0){
@@ -1876,18 +1873,25 @@ function peakGeo(r,h,sd,snow){
   for(let i=0;i<RN-1;i++)for(let j=0;j<S;j++){const a=1+i*S+j,b=1+i*S+(j+1)%S,d=a+S,e=b+S;idx.push(a,b,d,b,e,d)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
-const mountMat=()=>G_('mountMat',()=>new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:4,specular:0x222222}));
-function mountain(x,z,r,h){
-  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.random()*6.28;
+function mountain(x,z,r,h){                                   // ブロックの山：下は森、中ほどは岩、高い山のてっぺんは雪
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rnd(4)*Math.PI/2;
   const sd=Math.random()*1000;
-  mesh(peakGeo(r,h,sd,h>9),mountMat(),0,0,0,g);                                             // 主峰（高い山だけ雪をかぶる）
-  const n=1+rnd(2);for(let i=0;i<n;i++){const a=Math.random()*6.28,d=r*(.45+Math.random()*.25),k=.45+Math.random()*.25;
-    mesh(peakGeo(r*k,h*k,sd+i+1,h*k>9),mountMat(),Math.cos(a)*d,0,Math.sin(a)*d,g)}          // 肩の峰（連なった山に見せる）
+  const stack=(R,H,ox,oz,tag,snow)=>{
+    const n=Math.max(5,Math.round(H/2.1)),lh=H/n;
+    for(let k=0;k<n;k++){
+      const t=k/n,wd=R*2*(1-t*.9)*(.94+hash3(k,tag,1,2)*.12),hf=(k+.5)/n;
+      const col=snow&&hf>.64?0xf4f6fa:hf>.36?(k%2?0x8a8478:0x78726a):(k%2?0x5a9a62:0x4a8a56);
+      mesh(new THREE.BoxGeometry(wd,lh*1.02,wd*(.92+hash3(k,tag,3,4)*.14)),mat(col,4,{flatShading:true}),ox+(hash3(k,tag,5,6)-.5)*R*.14,k*lh+lh/2,oz+(hash3(k,tag,7,8)-.5)*R*.14,g);
+    }
+  };
+  stack(r*.8,h,0,0,sd|0,h>9);
+  const n=1+rnd(2);for(let i=0;i<n;i++){const a=(i*2+rnd(2))*Math.PI/2,d=r*.62,k=.5+Math.random()*.15;stack(r*.8*k,h*k,Math.cos(a)*d,Math.sin(a)*d,(sd|0)+i+1,h*k>9)}
   worldG.add(g);occ.push({g});return g;
 }
-function cloud(x,y,z,s){
+function cloud(x,y,z,s){                                      // ブロックの雲
   const g=new THREE.Group();g.position.set(x,y,z);
-  [[0,0,0,3],[3,-.3,.5,2.4],[-3,-.2,-.4,2.4],[1.2,1,0,2.2]].forEach(a=>mesh(G_('cl'+a[3],()=>new THREE.SphereGeometry(a[3],10,8)),new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.95}),a[0],a[1],a[2],g));
+  const m=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.95});
+  [[0,0,0,6.4,2.4,4.4],[3.9,-.4,.5,4.4,2,3.4],[-3.9,-.3,-.4,4.4,2,3.4],[1.2,1.6,0,4,2,3]].forEach(a=>mesh(G_('clb'+a[3]+a[5],()=>new THREE.BoxGeometry(a[3],a[4],a[5])),m,a[0],a[1],a[2],g));
   g.scale.setScalar(s);g.userData.sp=.4+Math.random()*.6;clouds.push(g);scene.add(g);
 }
 function school(x,z,rot){
@@ -2579,8 +2583,8 @@ const KID_COL=[0x7fd1ff,0xffd166,0xb4f06c,0xffa6d1,0xc9b4ff];
 /* ---------- 乗り物：ベビーカー / 自転車 / 車 / 車椅子 ---------- */
 function addWheel(v,x,y,z,r,w=.08,col=0x222222){
   const g=new THREE.Group();g.position.set(x,y,z);
-  const t=mesh(new THREE.CylinderGeometry(r,r,w,14),mat(col,30),0,0,0,g);t.rotation.x=Math.PI/2;
-  const h=mesh(new THREE.CylinderGeometry(r*.5,r*.5,w+.02,10),mat(0xdddddd,120),0,0,0,g);h.rotation.x=Math.PI/2;
+  const t=mesh(new THREE.CylinderGeometry(r,r,w,8),mat(col,30),0,0,0,g);t.rotation.x=Math.PI/2;
+  const h=mesh(new THREE.CylinderGeometry(r*.5,r*.5,w+.02,4),mat(0xdddddd,120),0,0,0,g);h.rotation.x=Math.PI/2;
   v.add(g);v.wheels.push(g);return g;
 }
 function tube(v,a,b,r,col){                 // x-y 平面の2点を結ぶ棒

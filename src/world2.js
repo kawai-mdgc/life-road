@@ -271,7 +271,7 @@ function zoneOk(x,z,r,zone){
 function canPlace(x,z,r,o={}){
   const lim=o.far?420:150;if(Math.abs(x)>lim||z<(o.far?-300:-92))return false;
   const zone=o.zone||'land';if(!zoneOk(x,z,r,zone))return false;
-  if(zone==='sea'){if(islM(x,z)>-r-1)return false}else if(islM(x,z)<r+(o.rim??.6))return false;                 // 島の外にはみ出さない
+  if(zone==='sea'){if(islM(x,z)>-r-1)return false}else if(islM(x,z)<r+(o.rim??4.5))return false;                 // 島の外にはみ出さない
   const gap=o.gap??ROAD_GAP;
   for(const q of allPts)if((q.x-x)**2+(q.z-z)**2<(r+gap)**2)return false;
   if(zone!=='sea'&&riverDist(x,z)<r+RIVER.w/2+.8)return false;

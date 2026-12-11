@@ -165,8 +165,8 @@ function buildTiles(){                                   // 厚みのある四�
     const body=mesh(G_('tbody'+W,()=>rbGeo(Lg,.34,W,.13)),mat(0xfff1d4,16),0,.17,0,g);          // 側面は白〜クリーム色
     body.rotation.y=Math.atan2(-h.z,h.x);
     const base=body;
-    const yaw=Math.atan2(-h.z,h.x),piv=new THREE.Group();piv.rotation.y=yaw+(h.x<0?Math.PI:0);g.add(piv);     // 上面の色は、下の土台と同じ向きにぴったり合わせる
-    const top=mesh(G_('ttop'+W,()=>new THREE.PlaneGeometry(Lg-.3,W-.3)),new THREE.MeshLambertMaterial({map:tileTexture(sq)}),0,.352,0,piv);
+    const yaw=Math.atan2(-h.z,h.x),piv=new THREE.Group();piv.rotation.y=yaw-Math.PI/2;g.add(piv);     // 上面は土台と同じ向き。文字の上が「進む向き」になる
+    const top=mesh(G_('ttop'+W,()=>new THREE.PlaneGeometry(W-.3,Lg-.3)),new THREE.MeshLambertMaterial({map:tileTexture(sq)}),0,.352,0,piv);
     top.rotation.x=-Math.PI/2;
     if(gold){
       mesh(G_('pole',()=>new THREE.CylinderGeometry(.05,.05,2.2,8)),mat(0xffffff),W*.38,1.4,-W*.38,g);

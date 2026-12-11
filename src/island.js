@@ -55,13 +55,15 @@ const BUMPS=[[-92,-48,14,4.2],[118,-30,14,4.8],[104,44,12,3.4],[-90,38,12,3.2],[
 function hBase(x,z){let h=.25*Math.sin(x*.05+1)*Math.cos(z*.06);for(const b of BUMPS){const d2=((x-b[0])**2+(z-b[1])**2)/(2*b[2]*b[2]);if(d2<9)h+=b[3]*Math.exp(-d2)}
   if(RIVER.src){const d2=((x-RIVER.src.x)**2+(z-RIVER.src.z)**2)/(2*10*10);if(d2<9)h+=3.6*Math.exp(-d2)}return h}
 let RWY=[],RIV_END=0,FALL_I=0,PLAT=[];                    // 川の水面の高さ、川の終わり、滝の位置、ならした土地
+const PONDS=[];                                            // 池：{x,z,r,wy}  くぼませて水をはる
 function riverCarve(x,z,h){
   let md=1e9,mi=0;const P=RIVER.pts;
   for(let i=0;i<=RIV_END;i++){const d=(P[i].x-x)**2+(P[i].z-z)**2;if(d<md){md=d;mi=i}}
   const d=Math.sqrt(md),hw=RIVER.w/2+.5;
   if(d<hw+3){const bed=RWY[mi]-.9,k=1-sm(hw,hw+2.6,d);h=lerpN(h,bed,k)}
   const sp=RIVER.src,ds=Math.hypot(x-sp.x,z-sp.z);
-  if(ds<9){const k=1-sm(4.6,8,ds);h=lerpN(h,RWY[0]-.9,k)}
+  if(ds<10){const k=1-sm(3.6,8.6,ds);h=lerpN(h,RWY[0]-1.5,k)}
+  for(const p of PONDS){const dp=Math.hypot(x-p.x,z-p.z);if(dp<p.r+3.2)h=lerpN(h,p.wy-1.3,1-sm(p.r*.55,p.r+3.2,dp))}
   return h;
 }
 function Hpre(x,z,nr){
@@ -170,6 +172,8 @@ function buildIsland(){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));g.setIndex(ix);g.computeVertexNormals();
     const rv=mesh(g,RIV_M,0,0,0,worldG);rv.userData.flat=1;rv.userData.noLift=1;
     const sp=RIVER.src,pw=mesh(new THREE.CircleGeometry(4.5,28),RIV_M,sp.x,RWY[0]+.03,sp.z,worldG);pw.rotation.x=-Math.PI/2;pw.userData.flat=1;pw.userData.noLift=1;
+    PONDS.forEach(q=>{const w=mesh(new THREE.CircleGeometry(q.r+.4,32),RIV_M,q.x,q.wy+.03,q.z,worldG);w.rotation.x=-Math.PI/2;w.userData.flat=1;w.userData.noLift=1;
+      for(let i=0;i<6;i++){const a=i/6*6.28+q.x,rk=propRock(q.x+Math.cos(a)*(q.r+1.3),q.z+Math.sin(a)*(q.r+1.3),.5+Math.random()*.4);rk.rotation.y=a;rk.userData.noLift=1;rk.position.y=Hfull(rk.position.x,rk.position.z)}});
     for(let i=0;i<9;i++){const a=i/9*6.28+.4,rk=propRock(sp.x+Math.cos(a)*5,sp.z+Math.sin(a)*5,.8+Math.random()*.5);rk.rotation.y=a;rk.userData.noLift=1;rk.position.y=Hfull(rk.position.x,rk.position.z)}
     // 滝
     const f=P[FALL_I],f2=P[Math.min(RIV_END,FALL_I+2)],dx=f2.x-f.x,dz=f2.z-f.z,dl=Math.hypot(dx,dz)||1,yTop=RWY[FALL_I],yBot=RWY[Math.min(RIV_END,FALL_I+2)];
@@ -190,7 +194,7 @@ function buildIsland(){
   CURVES.forEach(arr=>{
     const n=arr.length,pp=[],cc=[],ix=[],W=3.6,T=1.7,cTop=[1,.96,.84],cSide=[.95,.87,.7];
     arr.forEach((q,i)=>{const a=arr[Math.max(0,i-1)],b=arr[Math.min(n-1,i+1)],tx=b.x-a.x,tz=b.z-a.z,l=Math.hypot(tx,tz)||1,nx_=-tz/l*W/2,nz_=tx/l*W/2;
-      pp.push(q.x+nx_,q.y,q.z+nz_, q.x-nx_,q.y,q.z-nz_, q.x+nx_,q.y-T,q.z+nz_, q.x-nx_,q.y-T,q.z-nz_);
+      pp.push(q.x+nx_,q.y,q.z+nz_, q.x-nx_,q.y,q.z-nz_, q.x+nx_,Math.min(q.y-T,terrainY(q.x+nx_,q.z+nz_)-.5),q.z+nz_, q.x-nx_,Math.min(q.y-T,terrainY(q.x-nx_,q.z-nz_)-.5),q.z-nz_);   // 土台は地面まで届かせる（浮かせない）
       cc.push(...cTop,...cTop,...cSide,...cSide);
       if(i<n-1){const o=i*4,p=o+4;ix.push(o,p,o+1,o+1,p,p+1, o,o+2,p,p,o+2,p+2, o+1,p+1,o+3,o+3,p+1,p+3)}});
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));g.setIndex(ix);g.computeVertexNormals();

@@ -1786,6 +1786,7 @@ function buildTiles(){
       mesh(G_('gring',()=>new THREE.TorusGeometry(R*1.02,.07,8,32)),mat(0xffe27a,100),0,.31,0,g).rotation.x=Math.PI/2;
     }
     worldG.add(g);TILE[sq.id]={g,base,top,sq};
+    if(!gold)glbSwap(g,'tile_'+sq.c,{keep:[top],sx:R,sy:1,done:()=>{top.position.y=.338}});
   });
 }
 // ===== ミニチュア部品キット：角が丸いブロック・ひとまとめ（頂点カラー）で、軽くてかわいい造形を作る =====
@@ -1854,13 +1855,13 @@ function propBench(x,z,rot){
   const P=new Parts(),w=0x9a5e32;
   P.box(1.7,.12,.5,.04,0xd89b5a,0,.42,0);P.box(1.7,.5,.1,.04,0xd89b5a,0,.78,-.22,{rx:-.12});
   [-.7,.7].forEach(s=>{P.box(.12,.42,.46,.03,w,s,.21,0)});
-  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=rot;return g;
+  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=rot;glbSwap(g,'bench',{s:.85});return g;
 }
 function propLamp(x,z,glowCol=0xffe9a0){
   const P=new Parts();
   P.cyl(.2,.28,.25,8,0x4a4a55,0,.12,0);P.cyl(.07,.1,2.3,8,0x4a4a55,0,1.35,0);P.box(.5,.1,.5,.03,0x4a4a55,0,2.55,0);
   P.box(.34,.42,.34,.1,glowCol,0,2.82,0,{},'e');P.pyr(.6,.3,0x4a4a55,0,3.02,0);
-  const g=P.build(worldG);g.position.set(x,0,z);return g;
+  const g=P.build(worldG);g.position.set(x,0,z);glbSwap(g,'street_lamp',{s:.8});return g;
 }
 function propFence(x,z,len,rot,col=0xfff6e8){
   const P=new Parts(),n=Math.max(2,Math.round(len/.45));
@@ -1879,11 +1880,11 @@ function propBin(x,z){
 function propBush(x,z,s=1,col){
   const P=new Parts(),cs=col||TOY.leaf;
   [[0,.45,0,1.05],[.55,.35,.1,.8],[-.5,.32,-.1,.75],[.05,.62,.1,.8]].forEach(([a,b,c,d],i)=>P.box(d*s,d*.85*s,d*s,.38*d*s,Array.isArray(cs)?cs[i%cs.length]:cs,a*s,b*s,c*s,{v:.12}));
-  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=Math.random()*6;return g;
+  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=Math.random()*6;glbSwap(g,'bush',{s:.5*s});return g;
 }
 function propRock(x,z,s=1){
   const P=new Parts();P.box(1.1*s,.75*s,.95*s,.3*s,0xb8b4aa,0,.36*s,0,{ry:.5,v:.1});P.box(.7*s,.55*s,.6*s,.22*s,0xa8a49a,.7*s,.26*s,.3*s,{ry:1.2,v:.1});
-  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=Math.random()*6;return g;
+  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=Math.random()*6;glbSwap(g,'rock',{s:.7*s});return g;
 }
 function propPlanter(x,z,col=0xe8733f){                     // 植木鉢
   const P=new Parts();P.cyl(.34,.26,.42,10,col,0,.21,0);P.box(.5,.45,.5,.2,0x5cc94c,0,.6,0);
@@ -1894,7 +1895,7 @@ function propFlowerbed(x,z,len=2.4,rot=0){                 // 花壇（レンガ
   const P=new Parts(),cs=[0xff6b9d,0xffd23f,0xffffff,0xb98cff,0xff8a4f];
   P.box(len,.34,.9,.12,0xe0b890,0,.17,0);P.box(len-.2,.12,.7,.05,0x7a5a3a,0,.36,0);
   const n=Math.round(len*2.6);for(let i=0;i<n;i++){const a=-len/2+.2+(len-.4)*(i%(n/2|0||1))/Math.max(1,(n/2|0)-1),zz=i<n/2?-.18:.18;P.box(.16,.2,.16,.05,0x4fb843,a,.5,zz);P.sph(.12,cs[i%5],a,.64,zz,{v:.1})}
-  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=rot;return g;
+  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=rot;glbSwap(g,'flower_bed',{s:len/3.4});return g;
 }
 function propSign(x,z,text,col=0xffffff,rot=0){
   const P=new Parts();P.box(.14,1.5,.14,.04,0x8a6a4a,0,.75,0);const g=P.build(worldG);
@@ -1916,7 +1917,7 @@ function propFountain(x,z){
   P.cyl(.2,.28,.7,10,0xe3dccb,0,2.1,0);
   for(let i=0;i<8;i++){const a=i/8*6.28;P.sph(.12,0xbfeaff,Math.cos(a)*.7,2.35-.0,Math.sin(a)*.7,{},'g');P.sph(.1,0xbfeaff,Math.cos(a)*1.4,1.1,Math.sin(a)*1.4,{},'g')}
   P.sph(.2,0xd6f4ff,0,2.65,0,{},'g');P.sph(.17,0xd6f4ff,0,3.0,0,{},'g');
-  const g=P.build(worldG);g.position.set(x,0,z);return g;
+  const g=P.build(worldG);g.position.set(x,0,z);glbSwap(g,'fountain',{r:3.1});return g;
 }
 /* ---------- 窓つきの壁の模様（窓わく・窓ガラス・十字の桟） ---------- */
 function facadeTex(wall,cols,rows){
@@ -1938,6 +1939,74 @@ function roundify(root){                                    // 残った四角�
     o.geometry=rbGeo(p.width,p.height,p.depth,Math.min(.16,m*.3));
   });
 }
+// ===== Blender製GLBモデルの読み込み =====
+// 読み込んだモデルは、素材の色を頂点カラーに焼きこんで1つの形にまとめる（建物1つ＝描画1回で軽い）。
+// 読み込み中や失敗時は、それぞれの場所に作ってある簡易モデルをそのまま表示する。
+const GLBC={};
+function glbBake(root,tint){
+  root.updateMatrixWorld(true);
+  const B={m:{pos:[],nor:[],col:[],idx:[]},g:{pos:[],nor:[],col:[],idx:[]}};
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const mt=o.material,geo=o.geometry,L=B[(mt.transparent||mt.opacity<1)?'g':'m'],p=geo.attributes.position,n=geo.attributes.normal;
+    if(!p||!n)return;
+    const base=L.pos.length/3,nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),v=new V3(),nv=new V3();
+    const c=mt.color?mt.color.clone():new THREE.Color(1,1,1);
+    if(mt.emissive&&mt.emissiveIntensity>0&&(mt.emissive.r+mt.emissive.g+mt.emissive.b)>.02){c.r=Math.min(1,c.r+mt.emissive.r*Math.min(1,mt.emissiveIntensity)*.5);c.g=Math.min(1,c.g+mt.emissive.g*Math.min(1,mt.emissiveIntensity)*.5);c.b=Math.min(1,c.b+mt.emissive.b*Math.min(1,mt.emissiveIntensity)*.5)}
+    if(tint)tint(c);
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);nv.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();
+      L.pos.push(v.x,v.y,v.z);L.nor.push(nv.x,nv.y,nv.z);L.col.push(c.r,c.g,c.b);
+    }
+    if(geo.index){const ix=geo.index.array;for(let i=0;i<ix.length;i++)L.idx.push(base+ix[i])}else for(let i=0;i<p.count;i++)L.idx.push(base+i);
+  });
+  const g=new THREE.Group(),bb=new THREE.Box3();
+  for(const k in B){
+    const L=B[k];if(!L.pos.length)continue;
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(L.pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(L.nor,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(L.col,3));
+    geo.setIndex(L.idx);geo.userData.lin=1;geo.computeBoundingBox();bb.union(geo.boundingBox);
+    let m=toyMat('m');
+    if(k==='g'){m=G_('glbglass',()=>{const q=new THREE.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:.8,depthWrite:false,shininess:60,specular:0x888888});q.userData.lin=1;return q})}
+    g.add(new THREE.Mesh(geo,m));
+  }
+  return{g,bb};
+}
+function glbLoad(name,tint,tkey,cb){
+  const key=name+(tkey||'');
+  let e=GLBC[key];
+  if(e){if(e.t)cb(e.t);else if(!e.fail)e.q.push(cb);return}
+  e=GLBC[key]={t:null,q:[cb],fail:false};
+  if(typeof THREE.GLTFLoader==='undefined'){e.fail=true;return}
+  new THREE.GLTFLoader().load('assets/'+name+'.glb',gl=>{
+    try{e.t=glbBake(gl.scene,tint)}catch(err){e.fail=true;console.warn('GLB bake failed',name,err);return}
+    e.q.forEach(f=>f(e.t));e.q=[];
+    clearTimeout(GLBC.__t);GLBC.__t=setTimeout(()=>{if(window.__worldCheck){worldG.updateMatrixWorld(true);window.__worldCheck=checkWorld()}},2500);   // モデルが入れかわったあとで、配置チェックをやりなおす
+  },undefined,()=>{e.fail=true});
+}
+const faceRoad=(x,z)=>{const q=nearestTile(x,z);return q?Math.round(Math.atan2(q.x-x,q.z-z)/(Math.PI/2))*Math.PI/2:0};   // いちばん近い道のほうに正面を向ける（90度ずつ）
+// g の中の簡易モデル（o.keep に入れたものは残す）を、GLBモデルに置きかえる。
+// o.r=置き場所の半径に合わせて自動で大きさを決める ／ o.s=縮尺を直接 ／ o.sx,o.sy=横・縦の縮尺 ／ o.face=道のほうを向く ／ o.y=高さのずらし
+function glbSwap(g,name,o={}){
+  const old=g.children.filter(c=>!(o.keep&&o.keep.includes(c)));
+  glbLoad(name,o.tint,o.tkey,t=>{
+    const b=t.bb,ex=b.max.x-b.min.x,ez=b.max.z-b.min.z;
+    const sxz=o.sx??o.s??((o.r||3)*1.05/Math.hypot(ex/2,ez/2)),sy=o.sy??o.s??sxz;
+    old.forEach(c=>g.remove(c));
+    const m=t.g.clone(true),w=new THREE.Group();
+    m.scale.set(sxz,sy,sxz);m.position.set(o.origin?0:-(b.min.x+b.max.x)/2*sxz,-b.min.y*sy+(o.y||0),o.origin?0:-(b.min.z+b.max.z)/2*sxz);
+    w.add(m);if(o.ry)w.rotation.y=o.ry;g.add(w);
+    if(o.face)g.rotation.y=faceRoad(g.position.x,g.position.z);
+    g.updateMatrixWorld(true);
+    const oc=occ.find(q=>q.g===g);if(oc)oc.box=new THREE.Box3().setFromObject(g).expandByScalar(.5);
+    if(o.done)o.done(w,sxz);
+  });
+}
+const HOUSE_GLB=['standard_house','family_house','log_house','single_story_house','standard_house','family_house'];let houseN=0;
+const OFFICE_GLB=['office','office','tower_apartment','studio_apartment','office','tower_apartment'];
+const autumnTint=h=>c=>{const hsl={};c.getHSL(hsl);if(hsl.h>.17&&hsl.h<.48&&hsl.s>.15)c.setHSL(h,Math.min(1,hsl.s*1.15),hsl.l)};   // 緑の葉を紅葉の色にする
+
+function glbPreload(){['wedding_luxury','wedding_standard','city_hall','single_story_house','log_house','family_house','beach_house','castle_house'].forEach(n=>glbLoad(n,null,'',()=>{}))}   // 家カードの写真などで、すぐ使えるように先に読んでおく
 // ===== 3D ワールド（後半）：背景・ルーレット・銀行・車・人形・お札・カメラ =====
 const BANK_POS=new V3(-32,0,0),ROUL_POS=new V3(0,0,0);
 const POLICE_POS=new V3(34,0,-6),JAIL_POS=new V3(34,0,6),PATROL_HOME=new V3(26,0,-6),JAIL_GATE=new V3(27,0,6);
@@ -1995,7 +2064,11 @@ function tree(x,z,kind,s=1){                                 // ミニチュア�
     P.box(.6,.35,.6,.16,0x44cc72,tx,ty+.1,0);[[.25,-.25,.1],[-.2,-.3,.15],[0,-.3,-.25]].forEach(q=>P.sph(.19,0x7a5232,tx+q[0],ty+q[1],q[2]));
   }
   else{trunk();crown(TOY.leaf)}
-  P.build(g);g.userData.ph=Math.random()*6;sway.push(g);worldG.add(g);occ.push({g});return g;
+  P.build(g);g.userData.ph=Math.random()*6;sway.push(g);worldG.add(g);occ.push({g});
+  if(kind==='sakura')glbSwap(g,'cherry_blossom',{s:.9});
+  else if(kind==='autumn'){const hh=[.03,.07,.11][rnd(3)];glbSwap(g,'tree',{s:1.1,tint:autumnTint(hh),tkey:'a'+hh})}
+  else if(kind!=='pine'&&kind!=='palm')glbSwap(g,'tree',{s:1.1});
+  return g;
 }
 function houseSmall(x,z,wall,roof,s=1,rot=0){                 // おうち：角丸の壁・厚みのある屋根・えんとつ・玄関・窓のお花・さく・ポスト
   const P=new Parts(),g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;g.scale.setScalar(s);
@@ -2016,7 +2089,7 @@ function houseSmall(x,z,wall,roof,s=1,rot=0){                 // おうち：角
   for(let i=-5;i<=5;i++){if(Math.abs(i*.36)<.55)continue;P.box(.2,.78,.07,.03,0xfff6e8,i*.36,.4,2.5)}
   [[-1.2,1.3],[1.2,1.3]].forEach(a=>{P.box(1.3,.09,.06,.02,0xfff6e8,a[0]*(1.07),.3,2.5,{sx:a[1]/1.3});P.box(1.3,.09,.06,.02,0xfff6e8,a[0]*1.07,.62,2.5,{sx:a[1]/1.3})});
   P.box(.15,.9,.15,.04,0x8a6a4a,1.95,.45,2.35);P.box(.5,.4,.36,.15,0xe8433b,1.95,1.0,2.35);
-  P.build(g);worldG.add(g);occ.push({g});return g;
+  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,HOUSE_GLB[houseN++%6],{r:3.85,face:true});return g;
 }
 function building(x,z,w,h,d,col,i=0){                        // オフィスビル：窓わくの壁・ふちどり・1階のお店・屋上の設備。形は4種類
   const g=new THREE.Group();g.position.set(x,0,z);
@@ -2039,7 +2112,7 @@ function building(x,z,w,h,d,col,i=0){                        // オフィスビ�
   else if(v===2){top=body(main,h,d,0,.9,0);P.cyl(.7,.7,.9,12,0xc9b89a,w*.22,top+.45,0);P.cyl(.78,.5,.4,12,0xa0907a,w*.22,top+1.1,0);P.box(1.2,.7,.9,.2,0xd8dde6,-w*.22,top+.35,0)}
   else if(v===3){top=body(main,h,d,-w*.19,.9,0);const t2=body(w*.34,h*.5,d*.8,w*.33,.9,0);P.box(.7,.5,.6,.15,0xd8dde6,w*.33,t2+.25,0);P.cyl(.04,.04,1.8,5,0x777788,-w*.19,top+.9,0)}
   else{top=body(main,h,d,0,.9,0);P.box(1.2,.7,.9,.2,0xd8dde6,w*.2,top+.35,0);P.box(.9,.5,.7,.15,0xd8dde6,-w*.2,top+.25,.1);P.cyl(.05,.05,1.2,5,0x777788,0,top+.6,0)}
-  P.build(g);worldG.add(g);occ.push({g});return g;
+  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,OFFICE_GLB[(typeof i==='number'?i:0)%6],{r:Math.max(w,d)/2+.45,face:true});return g;
 }
 /* ---------- 山：ごつごつした岩山。ふもとは森、中腹は岩肌、頂上は雪（1つの形に色を塗り分ける） ---------- */
 function peakGeo(r,h,sd,snow){
@@ -2102,7 +2175,7 @@ function school(x,z,rot){                                     // 学校：時計
   P.build(g);
   const clk=new THREE.Mesh(new THREE.CircleGeometry(.62,24),new THREE.MeshBasicMaterial({map:canvasTex(128,128,(c,w,h)=>{c.fillStyle='#fff';c.beginPath();c.arc(64,64,62,0,6.3);c.fill();c.strokeStyle='#7a5a3a';c.lineWidth=7;c.stroke();c.strokeStyle='#4a3a2a';c.lineCap='round';c.lineWidth=7;c.beginPath();c.moveTo(64,64);c.lineTo(64,28);c.stroke();c.lineWidth=5;c.beginPath();c.moveTo(64,64);c.lineTo(88,74);c.stroke()})}));
   clk.position.set(0,5.1,1.12);g.add(clk);
-  worldG.add(g);occ.push({g});return g;
+  worldG.add(g);occ.push({g});glbSwap(g,'school',{r:7.4});return g;
 }
 function cafeProc(x,z,rot){                                       // カフェ：ストライプのひさし・テラス席・パラソル・看板のカップ
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const P=new Parts(),W=0xffffff;
@@ -2118,27 +2191,8 @@ function cafeProc(x,z,rot){                                       // カフェ�
   P.box(.9,.12,.7,.04,0x6fcf6f,1.7,.3,2.2);P.sph(.2,0x5cc94c,1.55,.45,2.2);P.sph(.18,0xff6b9d,1.8,.5,2.3);
   P.build(g);worldG.add(g);occ.push({g});return g;
 }
-const CAFE_S=.6;                                                // Blenderで作ったカフェ（cafe.glb）の縮尺：幅およそ5、奥行きおよそ5.5
-function loadCafeModel(done){                                  // GLBを読み込み、ゲームの質感（マット）にそろえる。読めなければ従来の形のまま
-  if(typeof THREE.GLTFLoader==='undefined')return;
-  new THREE.GLTFLoader().load('cafe.glb',gl=>{
-    const m=gl.scene;m.traverse(o=>{
-      if(!o.isMesh)return;
-      const a=o.material,n=new THREE.MeshPhongMaterial({color:a.color,map:a.map||null,emissive:a.emissive||0x000000,emissiveIntensity:a.emissiveIntensity||0,shininess:10,specular:0x1a1a1a,transparent:a.transparent,opacity:a.opacity,side:a.side});
-      n.userData.lin=1;o.material=n;o.userData.sm=0;
-    });
-    done(m);
-  },undefined,()=>{});
-}
-function cafe(x,z,rot){                                        // カフェ：Blender製モデル。読み込みが終わるまで（または失敗時）は簡易版を表示
-  const g=cafeProc(x,z,rot),oc=occ[occ.length-1];
-  const proc=g.children.slice();
-  loadCafeModel(m=>{
-    proc.forEach(c=>g.remove(c));
-    const w=new THREE.Group();m.scale.setScalar(CAFE_S);m.position.set(0,0,-1.75*CAFE_S);w.add(m);g.add(w);   // 建物の中心が置き場所の中心にくるようにずらす
-    g.updateMatrixWorld(true);if(oc)oc.box=new THREE.Box3().setFromObject(g).expandByScalar(.5);
-  });
-  return g;
+function cafe(x,z,rot){                                        // カフェ：Blender製モデル。読み込み中（または失敗時）は簡易版を表示
+  const g=cafeProc(x,z,rot);glbSwap(g,'cafe',{r:3.9});return g;
 }
 function hospital(x,z,rot){                                   // 病院：白い建物・赤十字・青い窓・入口の屋根・救急車
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const P=new Parts(),W=0xffffff,red=0xe8433b;
@@ -2153,7 +2207,7 @@ function hospital(x,z,rot){                                   // 病院：白い
   P.box(2.42,.14,1.12,.04,red,ax,.62,az);P.box(.5,.1,.1,.03,red,ax-.2,1.0,az+.56);P.box(.1,.5,.1,.03,red,ax-.2,1.0,az+.56);P.box(.35,.2,.3,.08,0xff4d5a,ax-.5,1.5,az,{},'e');
   [[.7,.55],[-.7,.55],[.7,-.55],[-.7,-.55]].forEach(a=>P.cyl(.26,.26,.2,10,0x333340,ax+a[0]+.1,.27,az+a[1],{rx:Math.PI/2}));
   P.box(1.7,.12,.8,.04,0x6fcf6f,2.4,.2,3.6);P.sph(.35,0x5cc94c,2.0,.5,3.6);P.sph(.28,0x5cc94c,2.8,.42,3.5);
-  P.build(g);worldG.add(g);occ.push({g});return g;
+  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,'hospital',{r:5.4});return g;
 }
 function swings(x,z,rot){
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const P=new Parts();
@@ -2289,7 +2343,7 @@ function buildScenery(){
   // 置いてはいけない場所を先に予約（中央の施設・ゴールの門）
   reg('roulette',ROUL_POS.x,ROUL_POS.z,8.4,{res:true});reg('bank',BANK_POS.x,BANK_POS.z,6.6,{res:true});
   reg('police',POLICE_POS.x,POLICE_POS.z,5.9,{res:true});reg('jail',JAIL_POS.x,JAIL_POS.z,5.9,{res:true});
-  reg('patrol',PATROL_HOME.x,PATROL_HOME.z,1.6,{res:true});reg('gate',POS[150].x,POS[150].z,5,{res:true});
+  reg('patrol',PATROL_HOME.x,PATROL_HOME.z,1.6,{res:true});reg('gate',POS[150].x,POS[150].z,5,{res:true});reg('gate',POS[1].x,POS[1].z,5.2,{res:true});
   reg('pond',RIVER.src.x,RIVER.src.z,5.4,{res:true});
   weddingSpots();                                                          // 結婚式場・役所の場所を先に確保（木や建物がよける）
   // ---- 地面：陸（パステルの芝）→ 砂浜 → 浅瀬 → 海 ----
@@ -2342,7 +2396,7 @@ function buildScenery(){
    scatter(0,12,()=>({r:1.6}),(x,z)=>flowerPatch(x,z),3,16)}
   // 第2章 ビル街
   {const cols=[0x9cc3ea,0xb3d1ee,0xc4b6ee,0xa5dfd0,0xf3c394];
-   {const h=freeSpot(1,0,5.4,8,26);if(h)h.e.g=hospital(h.x,h.z,0)}
+   {const h=freeSpot(1,0,5.4,8,26);if(h)h.e.g=hospital(h.x,h.z,faceRoad(h.x,h.z))}
    {const c=freeSpot(1,0,3.9,6,22);if(c){const q=nearestTile(c.x,c.z);c.e.g=cafe(c.x,c.z,Math.round(Math.atan2(q.x-c.x,q.z-c.z)/(Math.PI/2))*Math.PI/2)}}
    scatter(1,14,()=>{const w=R(4,7),d=R(4,6);return{w,d,h:R(9,25),r:Math.max(w,d)/2+.45}},(x,z,sz,i)=>building(x,z,sz.w,sz.h,sz.d,cols[i%5],i),6,24);
    scatter(1,6,()=>({r:3.5}),(x,z)=>houseSmall(x,z,0xffe9c2,0xf08a7e,.9,Math.random()*3),4,16)}
@@ -2365,7 +2419,8 @@ function buildScenery(){
    [-3.4,3.4].forEach(sd=>mesh(new THREE.CylinderGeometry(.5,.6,6,12),mat(0xfff2c0),0,3,sd,g));
    mesh(new THREE.BoxGeometry(1.2,.9,8.6),mat(0xf7c331),0,6.2,0,g);
    const bn=mesh(new THREE.PlaneGeometry(6,1.6),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,map:canvasTex(256,64,(c,w,hh)=>{c.fillStyle='#ff6f9c';rr(c,0,0,w,hh,14);c.fill();c.fillStyle='#fff';c.font=`900 40px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('G O A L',w/2,hh/2+2)})}),0,7.4,0,g);bn.rotation.y=Math.PI/2;bn.material.side=THREE.FrontSide;bn.position.x=.02;
-   const bn2=mesh(bn.geometry,bn.material,-.02,7.4,0,g);bn2.rotation.y=-Math.PI/2;                         // 裏から見ても文字が読める
+   const bn2=mesh(bn.geometry,bn.material,-.02,7.4,0,g);bn2.rotation.y=-Math.PI/2;
+   glbSwap(g,'goal_gate',{s:.85,ry:-Math.PI/2});                         // 裏から見ても文字が読める
    // ---- 天国ふう：雲の床・天使の輪・光のすじ・天使 ----
    const cl=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x8a8a99}),puff=(x,y,z,r,par=g)=>{const m=mesh(G_('hvpuff',()=>new THREE.SphereGeometry(1,10,8)),cl,x,y,z,par);m.scale.set(r,r*.55,r);m.userData.flat=1;return m};
    for(let i=0;i<26;i++){const sd=i%2?1:-1,z=sd*(2.3+Math.random()*2.3),x=-3.6+Math.random()*7.2;if(Math.hypot(x,z)<4.9)puff(x,.2+Math.random()*.3,z,.7+Math.random()*.6)}
@@ -2382,7 +2437,12 @@ function buildScenery(){
    worldG.add(g)}
   buildMansions();
   buildWeddingSites();
-  buildProps();                                                     // 結婚式場（豪華・ちいさなチャペル）と役所                                                         // マンションは先に建てておく（買うと一室がポンと立つ）
+  buildProps();
+  {const p=POS[1],h=HEAD[1],g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2})}   // スタートのゲート
+  [[0,'ferris_wheel',5,.9],[1,'amusement_park',6,.84],[3,'hot_spring',5.5,.6]].forEach(([ch,nm,r])=>{                  // 遊園地・観覧車・温泉
+    const sp=landSpot(ch===3?[3,4,5,2]:[ch,2,4,5],0,r,9,34);if(!sp)return;
+    const g=new THREE.Group();g.position.set(sp.x,0,sp.z);worldG.add(g);sp.e.g=g;occ.push({g});glbSwap(g,nm,{r,face:true});
+  });                                                     // 結婚式場（豪華・ちいさなチャペル）と役所                                                         // マンションは先に建てておく（買うと一室がポンと立つ）
   // 遠景の山：陸の側（北・東・西）だけに、重ならないように並べる。海の側には置かない
   for(let t=0,n=0;t<400&&n<13;t++){
     const a=Math.random()*6.283,rad=R(13,21),x=Math.cos(a)*R(230,290),z=Math.sin(a)*R(150,190)-40,r=rad*1.92;
@@ -2467,8 +2527,9 @@ function buildCenter(){
   const roof=mesh(new THREE.CylinderGeometry(4.6,4.6,9.4,3),mat(0xe8554d,70),0,6.1,-.2,b);roof.scale.set(.42,1,1);roof.rotation.set(0,0,Math.PI/2);
   bankDoor=mesh(new THREE.BoxGeometry(1.8,3,.2),mat(0x5a3a2a),0,1.9,2.55,b);
   bankCoin=mesh(new THREE.CylinderGeometry(1,1,.25,24),mat(0xffd23f,120),0,8.2,-.2,b);bankCoin.rotation.x=Math.PI/2;
-  mesh(new THREE.PlaneGeometry(6,1.1),new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(256,48,(c,w,h)=>{c.fillStyle='#2a63c8';rr(c,0,0,w,h,10);c.fill();c.fillStyle='#fff';c.font=`900 28px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('LIFE ROAD BANK',w/2,h/2+1)})}),0,5.2,3.4,b);
+  const bankSign=mesh(new THREE.PlaneGeometry(6,1.1),new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(256,48,(c,w,h)=>{c.fillStyle='#2a63c8';rr(c,0,0,w,h,10);c.fill();c.fillStyle='#fff';c.font=`900 28px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('LIFE ROAD BANK',w/2,h/2+1)})}),0,5.2,3.4,b);
   worldG.add(b);
+  glbSwap(b,'bank',{s:1,keep:[bankCoin],done:()=>{bankDoor.visible=false}});
   buildPolice();
 }
 
@@ -2485,6 +2546,7 @@ function buildPolice(){
   const l1=mesh(new THREE.CylinderGeometry(.35,.35,.5,12),new THREE.MeshBasicMaterial({color:0xff2b2b}),-.5,5.5,-.2,g);
   const l2=mesh(new THREE.CylinderGeometry(.35,.35,.5,12),new THREE.MeshBasicMaterial({color:0x2b6bff}),.5,5.5,-.2,g);
   worldG.add(g);
+  glbSwap(g,'police_station',{s:.85,keep:[l1,l2],done:()=>{l1.position.y=l2.position.y=6.5}});
   // 留置所の檻
   const j=new THREE.Group();j.position.copy(JAIL_POS);
   mesh(new THREE.BoxGeometry(8.4,.3,6.4),mat(0x9a9aa8,40),0,.15,0,j);
@@ -3235,7 +3297,13 @@ function gableRoof(len,w,h,col,over=.35){                 // 切妻屋根（三�
   g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();
   return new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:col,shininess:60,side:THREE.DoubleSide}));
 }
-function houseModel(h){
+const HOUSE_MAP={'平屋':['single_story_house',.5],'ログハウス':['log_house',.55],'2階建てファミリーハウス':['family_house',.55],'海辺の豪邸':['beach_house',.5],'お城風の家':['castle_house',.55]};
+function houseModel(h){                                       // 購入した家：Blender製モデル（読み込み済みなら、すぐ差しかわる）。マンション2つは「一室ずつ立つ」しくみのため従来の形
+  const g=houseModelProc(h),m=HOUSE_MAP[h.n];
+  if(m)glbSwap(g,m[0],{s:m[1]});
+  return g;
+}
+function houseModelProc(h){
   const g=new THREE.Group(),n=h.n;
   const box=(w,hh,d,c,x,y,z)=>mesh(new THREE.BoxGeometry(w,hh,d),mat(c,70),x,y,z,g);
   const win=(x,y,z,s=.7)=>{mesh(new THREE.BoxGeometry(s+.16,s+.16,.06),mat(0xffffff,40),x,y,z,g);mesh(new THREE.BoxGeometry(s,s,.1),mat(0x8fc4ee,120),x,y,z+.02,g)};
@@ -3739,6 +3807,7 @@ function buildVenue(g,gr,sign){                               // 建物・じゅ
     mesh(new THREE.CircleGeometry(.85,20),new THREE.MeshBasicMaterial({map:canvasTex(128,128,(c,w,h)=>{const cs=['#ff6b9d','#ffd23f','#4aa3ff','#4cd68a','#b98cff','#ff9a3d'];for(let i=0;i<6;i++){c.fillStyle=cs[i];c.beginPath();c.moveTo(w/2,h/2);c.arc(w/2,h/2,w/2,i*1.047,(i+1)*1.047);c.fill()}c.strokeStyle='#fff';c.lineWidth=6;c.beginPath();c.arc(w/2,h/2,w/2-3,0,7);c.stroke()})}),0,4.3,3.03,ch);
     [-2.3,2.3].forEach(x=>mesh(new THREE.PlaneGeometry(.9,1.7),new THREE.MeshBasicMaterial({color:0xbfe6ff}),x,2.8,3.03,ch));
     mesh(new THREE.BoxGeometry(3,.2,1.2),mat(0xe8dcc8,40),0,.1,3.6,ch);
+    glbSwap(ch,gr===0?'wedding_luxury':'wedding_standard',{s:gr===0?.85:.95,origin:true});ch.scale.setScalar(1);
     const front=cz+3*sc,end=gr===0?8.4:8,len=end-front;
     const carp=mesh(new THREE.PlaneGeometry(1.7,len),new THREE.MeshLambertMaterial({color:0xd8344f}),0,.04,front+len/2,g);carp.rotation.x=-Math.PI/2;
     [-.9,.9].forEach(x=>{const e=mesh(new THREE.PlaneGeometry(.09,len),new THREE.MeshBasicMaterial({color:0xffd23f}),x,.045,front+len/2,g);e.rotation.x=-Math.PI/2});
@@ -3757,6 +3826,7 @@ function buildVenue(g,gr,sign){                               // 建物・じゅ
     mesh(new THREE.BoxGeometry(3.6,.3,1.4),mat(0xcfcab8,40),0,3.7,2.9,hall);
     mesh(new THREE.CylinderGeometry(.05,.05,4.6,6),mat(0xdddddd,90),3.9,2.3,1.5,hall);
     mesh(new THREE.PlaneGeometry(1.3,.86),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:canvasTex(128,86,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#d8344f';c.beginPath();c.arc(w/2,h/2,h*.3,0,7);c.fill()})}),4.55,4.3,1.5,hall);
+    glbSwap(hall,'city_hall',{s:.6,origin:true});
     const wall=nameSign('市役所',0x8d8d99,3.4,.9);wall.position.set(0,4.5,2.28);hall.add(wall);
     const path=mesh(new THREE.PlaneGeometry(2.2,5),new THREE.MeshLambertMaterial({color:0xd9d2c0}),0,.04,hz+5.5,g);path.rotation.x=-Math.PI/2;
   }
@@ -3918,6 +3988,7 @@ function initWorld(){
   const sc=sun.shadow.camera;sc.left=-46;sc.right=46;sc.top=46;sc.bottom=-46;sc.near=1;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;
   scene.add(new THREE.AmbientLight(0xffffff,.1));
   buildSky();
+  glbPreload();
   withSeed(WORLD_SEED,()=>{buildPath();buildTiles();buildScenery();buildCenter()});scene.add(worldG);   // 固定シード：毎回同じマップ
   roundify(worldG);worldG.updateMatrixWorld(true);window.__worldCheck=checkWorld();
   worldG.updateMatrixWorld(true);occ.forEach(o=>{o.box=new THREE.Box3().setFromObject(o.g).expandByScalar(.5);o.hid=false});

@@ -64,13 +64,13 @@ function propBench(x,z,rot){
   const P=new Parts(),w=0x9a5e32;
   P.box(1.7,.12,.5,.04,0xd89b5a,0,.42,0);P.box(1.7,.5,.1,.04,0xd89b5a,0,.78,-.22,{rx:-.12});
   [-.7,.7].forEach(s=>{P.box(.12,.42,.46,.03,w,s,.21,0)});
-  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=rot;return g;
+  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=rot;glbSwap(g,'bench',{s:.85});return g;
 }
 function propLamp(x,z,glowCol=0xffe9a0){
   const P=new Parts();
   P.cyl(.2,.28,.25,8,0x4a4a55,0,.12,0);P.cyl(.07,.1,2.3,8,0x4a4a55,0,1.35,0);P.box(.5,.1,.5,.03,0x4a4a55,0,2.55,0);
   P.box(.34,.42,.34,.1,glowCol,0,2.82,0,{},'e');P.pyr(.6,.3,0x4a4a55,0,3.02,0);
-  const g=P.build(worldG);g.position.set(x,0,z);return g;
+  const g=P.build(worldG);g.position.set(x,0,z);glbSwap(g,'street_lamp',{s:.8});return g;
 }
 function propFence(x,z,len,rot,col=0xfff6e8){
   const P=new Parts(),n=Math.max(2,Math.round(len/.45));
@@ -89,11 +89,11 @@ function propBin(x,z){
 function propBush(x,z,s=1,col){
   const P=new Parts(),cs=col||TOY.leaf;
   [[0,.45,0,1.05],[.55,.35,.1,.8],[-.5,.32,-.1,.75],[.05,.62,.1,.8]].forEach(([a,b,c,d],i)=>P.box(d*s,d*.85*s,d*s,.38*d*s,Array.isArray(cs)?cs[i%cs.length]:cs,a*s,b*s,c*s,{v:.12}));
-  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=Math.random()*6;return g;
+  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=Math.random()*6;glbSwap(g,'bush',{s:.5*s});return g;
 }
 function propRock(x,z,s=1){
   const P=new Parts();P.box(1.1*s,.75*s,.95*s,.3*s,0xb8b4aa,0,.36*s,0,{ry:.5,v:.1});P.box(.7*s,.55*s,.6*s,.22*s,0xa8a49a,.7*s,.26*s,.3*s,{ry:1.2,v:.1});
-  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=Math.random()*6;return g;
+  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=Math.random()*6;glbSwap(g,'rock',{s:.7*s});return g;
 }
 function propPlanter(x,z,col=0xe8733f){                     // 植木鉢
   const P=new Parts();P.cyl(.34,.26,.42,10,col,0,.21,0);P.box(.5,.45,.5,.2,0x5cc94c,0,.6,0);
@@ -104,7 +104,7 @@ function propFlowerbed(x,z,len=2.4,rot=0){                 // 花壇（レンガ
   const P=new Parts(),cs=[0xff6b9d,0xffd23f,0xffffff,0xb98cff,0xff8a4f];
   P.box(len,.34,.9,.12,0xe0b890,0,.17,0);P.box(len-.2,.12,.7,.05,0x7a5a3a,0,.36,0);
   const n=Math.round(len*2.6);for(let i=0;i<n;i++){const a=-len/2+.2+(len-.4)*(i%(n/2|0||1))/Math.max(1,(n/2|0)-1),zz=i<n/2?-.18:.18;P.box(.16,.2,.16,.05,0x4fb843,a,.5,zz);P.sph(.12,cs[i%5],a,.64,zz,{v:.1})}
-  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=rot;return g;
+  const g=P.build(worldG);g.position.set(x,0,z);g.rotation.y=rot;glbSwap(g,'flower_bed',{s:len/3.4});return g;
 }
 function propSign(x,z,text,col=0xffffff,rot=0){
   const P=new Parts();P.box(.14,1.5,.14,.04,0x8a6a4a,0,.75,0);const g=P.build(worldG);
@@ -126,7 +126,7 @@ function propFountain(x,z){
   P.cyl(.2,.28,.7,10,0xe3dccb,0,2.1,0);
   for(let i=0;i<8;i++){const a=i/8*6.28;P.sph(.12,0xbfeaff,Math.cos(a)*.7,2.35-.0,Math.sin(a)*.7,{},'g');P.sph(.1,0xbfeaff,Math.cos(a)*1.4,1.1,Math.sin(a)*1.4,{},'g')}
   P.sph(.2,0xd6f4ff,0,2.65,0,{},'g');P.sph(.17,0xd6f4ff,0,3.0,0,{},'g');
-  const g=P.build(worldG);g.position.set(x,0,z);return g;
+  const g=P.build(worldG);g.position.set(x,0,z);glbSwap(g,'fountain',{r:3.1});return g;
 }
 /* ---------- 窓つきの壁の模様（窓わく・窓ガラス・十字の桟） ---------- */
 function facadeTex(wall,cols,rows){

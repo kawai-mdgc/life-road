@@ -181,5 +181,6 @@ function buildTiles(){
       mesh(G_('gring',()=>new THREE.TorusGeometry(R*1.02,.07,8,32)),mat(0xffe27a,100),0,.31,0,g).rotation.x=Math.PI/2;
     }
     worldG.add(g);TILE[sq.id]={g,base,top,sq};
+    if(!gold)glbSwap(g,'tile_'+sq.c,{keep:[top],sx:R,sy:1,done:()=>{top.position.y=.338}});
   });
 }

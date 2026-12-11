@@ -145,16 +145,18 @@ function buildIsland(){
   const cont=islContour(360),cols=[];{let acc=0,last=cont[0];cols.push({p:cont[0]});for(let i=1;i<=cont.length;i++){const q=cont[i%cont.length];acc+=Math.hypot(q[0]-last[0],q[1]-last[1]);last=q;if(acc>=2.2){cols.push({p:q});acc=0}}}
   cols.forEach((c,i)=>{const a=cols[(i+cols.length-1)%cols.length].p,b=cols[(i+1)%cols.length].p;let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;let nx_=tz,nz_=-tx;if(nx_*(c.p[0]-ISL_C.x)+nz_*(c.p[1]-ISL_C.z)<0){nx_=-nx_;nz_=-nz_}c.t=[tx,tz];c.n=[nx_,nz_];c.rim=Hfull(c.p[0],c.p[1])});
   {const LH=1.45,pal=[[0xf0d9ab,0xf4dfb4,0xecd09a],[0xe3c08a,0xe8c894,0xdcb67c],[0xcf9f68,0xd8a974,0xc79560],[0xb98551,0xc4905a,0xae7b49],[0xa5784a,0xb0834f,0x9a6e42]],rockP=[0xc2b8a8,0xb3a999,0xa89e90];
-    const blocks=[],caps=[];
-    cols.forEach(c=>{if(c.rim<SEA_Y+.3)return;const top=c.rim;
-      caps.push({c,y:top-.2});
-      for(let k=0;top-(k+1)*LH>SEA_Y-1.6;k++){const y1=top-.3-k*LH,y0=y1-LH,j=Math.random(),rock=k>=1&&Math.random()<.14;
-        blocks.push({c,k,y:(y0+y1)/2,col:rock?rockP[Math.floor(j*3)%3]:pal[Math.min(4,k)][Math.floor(j*3)%3],out:0,hs:1})}});
-    const CG=chamferGeo(.1),mkInst=(list,w,h,d,colFn,posFn,ry)=>{if(!list.length)return;const im=new THREE.InstancedMesh(CG,new THREE.MeshLambertMaterial({color:0xffffff}),list.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new V3(0,1,0),C=new THREE.Color();
-      list.forEach((o,i)=>{const [px,py,pz]=posFn(o),[sw,sh,sd]=[w,o.sh||h,d];Q.setFromAxisAngle(Y,Math.atan2(-o.c.t[1],o.c.t[0]));M.compose(new V3(px,py,pz),Q,new V3(sw,sh,sd));im.setMatrixAt(i,M);C.set(colFn(o)).convertSRGBToLinear();im.setColorAt(i,C)});
-      im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;im.userData.noLift=1;im.userData.sm=1;im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;worldG.add(im);return im};
-    mkInst(blocks,3.5,LH+.04,3.4,o=>o.col,o=>{const D=3.4,sh=o.k*.42;return[o.c.p[0]+o.c.n[0]*(o.out-D/2+.2-sh)*1+0,o.y,o.c.p[1]+o.c.n[1]*(o.out-D/2+.2-sh)]});
-    mkInst(caps,3.6,.5,3.6,()=>0x58d02a,o=>[o.c.p[0]+o.c.n[0]*(-1.5+.2),o.y,o.c.p[1]+o.c.n[1]*(-1.5+.2)]);
+    // 側面は、輪郭にそって一枚につながった壁（ブロックの継ぎ目・すきまなし）。段ごとに少し内側へ引っこむ
+    const P=[],N=[],Cc=[],IX=[],nc=cols.length,Cl=new THREE.Color();
+    const quad=(A,B,fa,fb,ya0,ya1,yb0,yb1,col)=>{const o=P.length/3;Cl.set(col).convertSRGBToLinear();
+      [[A,fa,ya0],[B,fb,yb0],[B,fb,yb1],[A,fa,ya1]].forEach(([c,f,y])=>{P.push(c.p[0]+c.n[0]*f,y,c.p[1]+c.n[1]*f);N.push(c.n[0],0,c.n[1]);Cc.push(Cl.r,Cl.g,Cl.b)});IX.push(o,o+1,o+2,o,o+2,o+3)};
+    const hash=(i,k)=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
+    cols.forEach((c,i)=>{if(c.rim<SEA_Y+.3)return;const B=cols[(i+1)%nc];if(B.rim<SEA_Y+.3)return;
+      for(let k=0;;k++){const t0=c.rim-.2-k*LH,t1=B.rim-.2-k*LH;if(Math.min(t0,t1)-LH<SEA_Y-1.6)break;
+        const rock=k>=1&&hash(Math.floor(i/3),k)<.16,f=.2-k*.42,j=Math.floor(hash(i,k)*3),col=rock?rockP[j]:pal[Math.min(4,k)][j];
+        quad(c,B,f,f,t0-LH-.02,t0,t1-LH-.02,t1,col)}
+      quad(c,B,.35,.35,c.rim-.45,c.rim+.05,B.rim-.45,B.rim+.05,0x58d02a)});                  // ふちの芝
+    const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));wg.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));wg.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));wg.setIndex(IX);wg.userData.lin=1;
+    const wm=new THREE.Mesh(wg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));wm.userData.noLift=1;wm.frustumCulled=false;worldG.add(wm);
   }
   // ---- 海（島のまわり）：明るい水色。ゆっくり波うつ ----
   SEA_TEX=rippleTex('#38bdf6','rgba(255,255,255,.6)');SEA_TEX.wrapS=SEA_TEX.wrapT=THREE.RepeatWrapping;SEA_TEX.repeat.set(70,70);

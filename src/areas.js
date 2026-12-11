@@ -46,7 +46,8 @@ function buildAreas(){
      for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,x=s.x+Math.cos(a)*4.2,z=s.z+Math.sin(a)*4.2;prop('bench',x,z,.9,()=>propBench(x,z,Math.atan2(s.x-x,s.z-z)),[e])}
      [[2.2,0],[-2.2,0]].forEach(([dx,dz],i)=>{const x=s.x+Math.cos(awayAngle(s.x,s.z)+1.5708)*(i?-5.6:5.6),z=s.z+Math.sin(awayAngle(s.x,s.z)+1.5708)*(i?-5.6:5.6);prop('bed',x,z,.9,()=>propFlowerbed(x,z,2.2,0),[e])});
      {const a=awayAngle(s.x,s.z)+Math.PI,x=s.x+Math.cos(a)*5.9,z=s.z+Math.sin(a)*5.9;prop('bin',x,z,.45,()=>propBin(x,z),[e])}
-     {const a=awayAngle(s.x,s.z)+1.5708,x=s.x+Math.cos(a)*13,z=s.z+Math.sin(a)*13,r=4.2;if(okProp(x,z,r+2,[e])){const q=reg('pond',x,z,r+2,{gap:0,deco:true});q.g=new THREE.Group();let wy=1e9;for(let k=0;k<8;k++)wy=Math.min(wy,Hpre(x+Math.cos(k*.785)*(r+2.5),z+Math.sin(k*.785)*(r+2.5),1));PONDS.push({x,z,r,wy:wy-.25})}}      // 公園の池
+     {const r=4.2;let ok=false;for(const da of [1.5708,-1.5708,.9,-.9,2.3,-2.3,0])for(const dd of [13,15,17,20]){if(ok)break;const a=awayAngle(s.x,s.z)+da,x=s.x+Math.cos(a)*dd,z=s.z+Math.sin(a)*dd;
+       if(okProp(x,z,r+3.4,[e])){const q=reg('pond',x,z,r+3.4,{gap:0,deco:true});q.g=new THREE.Group();let wy=1e9;for(let k=0;k<8;k++)wy=Math.min(wy,Hpre(x+Math.cos(k*.785)*(r+2.5),z+Math.sin(k*.785)*(r+2.5),1));PONDS.push({x,z,r,wy:wy-.25});ok=true}}}      // 公園の池
      const a0=awayAngle(s.x,s.z);grove('round',s.x+Math.cos(a0)*9,s.z+Math.sin(a0)*9,4,4,.9,1.15);
      {const x=s.x+Math.cos(a0+.9)*8,z=s.z+Math.sin(a0+.9)*8;if(canPlace(x,z,2.8,{gap:2.8,far:true}))reg('tree',x,z,2.8,{gap:2.8}).g=tree(x,z,'sakura',1.1)}
    }}

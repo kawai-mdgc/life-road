@@ -2104,7 +2104,7 @@ function school(x,z,rot){                                     // 学校：時計
   clk.position.set(0,5.1,1.12);g.add(clk);
   worldG.add(g);occ.push({g});return g;
 }
-function cafe(x,z,rot){                                       // カフェ：ストライプのひさし・テラス席・パラソル・看板のカップ
+function cafeProc(x,z,rot){                                       // カフェ：ストライプのひさし・テラス席・パラソル・看板のカップ
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const P=new Parts(),W=0xffffff;
   P.box(3.8,.22,3.4,.08,0xdcd2c0,0,.11,0);
   P.box(3.4,2.4,2.8,.26,0xffd9a6,0,1.4,-.2);P.box(3.55,.22,2.95,.1,0xc7774a,0,2.7,-.2);P.box(3.1,.2,2.5,.08,0xe98a56,0,2.95,-.2);
@@ -2117,6 +2117,28 @@ function cafe(x,z,rot){                                       // カフェ：ス
   P.cyl(.04,.04,2.1,6,0xeeeeee,-1.2,1.55,2.3);P.pyr(2.2,.45,0xff8aa8,-1.2,2.5,2.3);
   P.box(.9,.12,.7,.04,0x6fcf6f,1.7,.3,2.2);P.sph(.2,0x5cc94c,1.55,.45,2.2);P.sph(.18,0xff6b9d,1.8,.5,2.3);
   P.build(g);worldG.add(g);occ.push({g});return g;
+}
+const CAFE_S=.6;                                                // Blenderで作ったカフェ（cafe.glb）の縮尺：幅およそ5、奥行きおよそ5.5
+function loadCafeModel(done){                                  // GLBを読み込み、ゲームの質感（マット）にそろえる。読めなければ従来の形のまま
+  if(typeof THREE.GLTFLoader==='undefined')return;
+  new THREE.GLTFLoader().load('cafe.glb',gl=>{
+    const m=gl.scene;m.traverse(o=>{
+      if(!o.isMesh)return;
+      const a=o.material,n=new THREE.MeshPhongMaterial({color:a.color,map:a.map||null,emissive:a.emissive||0x000000,emissiveIntensity:a.emissiveIntensity||0,shininess:10,specular:0x1a1a1a,transparent:a.transparent,opacity:a.opacity,side:a.side});
+      n.userData.lin=1;o.material=n;o.userData.sm=0;
+    });
+    done(m);
+  },undefined,()=>{});
+}
+function cafe(x,z,rot){                                        // カフェ：Blender製モデル。読み込みが終わるまで（または失敗時）は簡易版を表示
+  const g=cafeProc(x,z,rot),oc=occ[occ.length-1];
+  const proc=g.children.slice();
+  loadCafeModel(m=>{
+    proc.forEach(c=>g.remove(c));
+    const w=new THREE.Group();m.scale.setScalar(CAFE_S);m.position.set(0,0,-1.75*CAFE_S);w.add(m);g.add(w);   // 建物の中心が置き場所の中心にくるようにずらす
+    g.updateMatrixWorld(true);if(oc)oc.box=new THREE.Box3().setFromObject(g).expandByScalar(.5);
+  });
+  return g;
 }
 function hospital(x,z,rot){                                   // 病院：白い建物・赤十字・青い窓・入口の屋根・救急車
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const P=new Parts(),W=0xffffff,red=0xe8433b;
@@ -2321,7 +2343,7 @@ function buildScenery(){
   // 第2章 ビル街
   {const cols=[0x9cc3ea,0xb3d1ee,0xc4b6ee,0xa5dfd0,0xf3c394];
    {const h=freeSpot(1,0,5.4,8,26);if(h)h.e.g=hospital(h.x,h.z,0)}
-   {const c=freeSpot(1,0,3.9,6,22);if(c)c.e.g=cafe(c.x,c.z,Math.PI*.5*rnd(4))}
+   {const c=freeSpot(1,0,3.9,6,22);if(c){const q=nearestTile(c.x,c.z);c.e.g=cafe(c.x,c.z,Math.round(Math.atan2(q.x-c.x,q.z-c.z)/(Math.PI/2))*Math.PI/2)}}
    scatter(1,14,()=>{const w=R(4,7),d=R(4,6);return{w,d,h:R(9,25),r:Math.max(w,d)/2+.45}},(x,z,sz,i)=>building(x,z,sz.w,sz.h,sz.d,cols[i%5],i),6,24);
    scatter(1,6,()=>({r:3.5}),(x,z)=>houseSmall(x,z,0xffe9c2,0xf08a7e,.9,Math.random()*3),4,16)}
   // 第3章 住宅地

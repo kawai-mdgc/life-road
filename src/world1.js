@@ -7,17 +7,19 @@ const worldG=new THREE.Group();
 const TILE_COL={yellow:0xffd166,green:0x62d49a,red:0xff7f8a,blue:0x66b2ff,gold:0xf4bd3a};          // やわらかいが、ひと目で見分けられる5色
 const SKY=[0xbfe6ff,0xcfe0f2,0xcdeeff,0xc2e0ff,0xffe0bd,0xffc7ad];
 const GROUND=[0xd6f0b0,0xc8d0e0,0xc2e8b4,0xa9d3a8,0xf4c98e,0xf6e6bd];             // 章ごとの色（芝ににじませる淡い色）
-const GROUND_BASE=0x9bd67e,SEA_COL=0x4fb0e0,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
+const GROUND_BASE=0x84d85c,SEA_COL=0x4fb0e0,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
 const FONT='"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP","Roboto",sans-serif';
 const matCache={};
 function mat(c,shin=80,extra){      // つやのあるプラスチック風
   const k=c+'_'+shin+(extra?JSON.stringify(extra):'');
-  return matCache[k]||(matCache[k]=new THREE.MeshPhongMaterial(Object.assign({color:c,shininess:shin,specular:0x777777},extra||{})));
+  const gl=shin>=100;                                   // ガラスだけ少しつや。ほかは、おもちゃのようなマット
+  return matCache[k]||(matCache[k]=new THREE.MeshPhongMaterial(Object.assign({color:c,shininess:gl?shin:Math.min(shin,22),specular:gl?0x777777:0x2e2e2e},extra||{})));
 }
 const geoCache={};
 const G_=(k,f)=>geoCache[k]||(geoCache[k]=f());
 // 色は「sRGBで書いた色」を、計算用のリニア色に1回だけ直す（sRGB出力＋トーンマッピングで正しく見せるため）
 function lin(m){
+  if(Array.isArray(m)){m.forEach(lin);return m}
   if(!m||m.userData.lin)return m;m.userData.lin=1;
   if(m.color)m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear();
   if((m.isMeshBasicMaterial&&m.map)||m.isSpriteMaterial)m.toneMapped=false;      // 看板・お札・文字は色をそのまま出す
@@ -155,13 +157,19 @@ function buildPath(){
   DETOURS.forEach(d=>detour(...d));
 }
 const DETOURS=[['D',8,86,90,1,12,0xf2c14e],['C',8,86,90,-1,14,0x7fb2f0],['G',8,120,124,1,14,0xb06ad9]];   // 置ける場所を総当たりで調べて決めた位置
+function discGeo(R,H,b){                                   // ふちが丸い厚みのあるマス
+  const p=[new THREE.Vector2(0,0),new THREE.Vector2(R-b,0)];
+  for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;p.push(new THREE.Vector2(R-b+Math.sin(a)*b,b-Math.cos(a)*b))}
+  for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;p.push(new THREE.Vector2(R-b+Math.cos(a)*b,H-b+Math.sin(a)*b))}
+  p.push(new THREE.Vector2(0,H));return new THREE.LatheGeometry(p,40);
+}
 function buildTiles(){
   SQDATA.forEach(sq=>{
     const p=POS[sq.id],g=new THREE.Group();g.position.copy(p);
     const gold=sq.c==='gold',R=gold?1.12:.86;
     const dark=new THREE.Color(TILE_COL[sq.c]).multiplyScalar(.62).getHex();
-    mesh(G_('tp'+R,()=>new THREE.CylinderGeometry(R*1.1,R*1.16,.16,40)),mat(dark,60),0,.08,0,g);                 // 濃い色の台座：厚みと輪郭を出す
-    const base=mesh(G_('tb'+R,()=>new THREE.CylinderGeometry(R,R*1.05,.3,40)),mat(TILE_COL[sq.c],110),0,.15,0,g);
+    mesh(G_('tp'+R,()=>discGeo(R*1.13,.16,.06)),mat(dark,22),0,0,0,g);                 // 濃い色の台座：厚みと輪郭を出す（角が丸い）
+    const base=mesh(G_('tb'+R,()=>discGeo(R,.3,.11)),mat(TILE_COL[sq.c],30),0,0,0,g);
     mesh(G_('trim'+R,()=>new THREE.TorusGeometry(R*.97,.045,8,40)),mat(0xffffff,120),0,.3,0,g).rotation.x=Math.PI/2;      // 白いふちどり
     const top=mesh(G_('tt'+R,()=>new THREE.CircleGeometry(R*.93,40)),new THREE.MeshPhongMaterial({map:tileTexture(sq),shininess:60,specular:0x444444}),0,.31,0,g);
     top.rotation.x=-Math.PI/2;

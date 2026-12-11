@@ -8,20 +8,20 @@ function initWorld(){
   const el=$('#stage');
   renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QLOW?1.5:2));              // 端末に応じて解像度を落とす
-  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
   renderer.setSize(innerWidth,innerHeight);el.appendChild(renderer.domElement);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=QLOW?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;          // やわらかい影
   scene=new THREE.Scene();scene.background=linCol(SKY[0]);scene.fog=new THREE.Fog(linCol(SKY[0]),FOG_N,FOG_F);skyCol.copy(scene.background);
   camP=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.5,900);
   camO=new THREE.OrthographicCamera(-1,1,1,-1,1,800);
-  hemi=new THREE.HemisphereLight(0xdcefff,0x9cc48a,.34);scene.add(hemi);
-  sun=new THREE.DirectionalLight(0xfff0d4,.82);sun.position.set(60,120,40);scene.add(sun);scene.add(sun.target);
+  hemi=new THREE.HemisphereLight(0xe6f4ff,0xa8d48e,.6);scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xfff1d6,.9);sun.position.set(60,120,40);scene.add(sun);scene.add(sun.target);
   sun.castShadow=true;const sm=QLOW?1024:2048;sun.shadow.mapSize.set(sm,sm);
   const sc=sun.shadow.camera;sc.left=-46;sc.right=46;sc.top=46;sc.bottom=-46;sc.near=1;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;
-  scene.add(new THREE.AmbientLight(0xffffff,.05));
+  scene.add(new THREE.AmbientLight(0xffffff,.1));
   buildSky();
   withSeed(WORLD_SEED,()=>{buildPath();buildTiles();buildScenery();buildCenter()});scene.add(worldG);   // 固定シード：毎回同じマップ
-  worldG.updateMatrixWorld(true);window.__worldCheck=checkWorld();
+  roundify(worldG);worldG.updateMatrixWorld(true);window.__worldCheck=checkWorld();
   worldG.updateMatrixWorld(true);occ.forEach(o=>{o.box=new THREE.Box3().setFromObject(o.g).expandByScalar(.5);o.hid=false});
   fitOrtho();
   addEventListener('resize',onResize);
@@ -184,7 +184,7 @@ function markShadows(){                                   // 新しく増えた�
   scene.traverse(o=>{
     if(o.isSprite&&o.material)lin(o.material);
     if(!o.isMesh||o.userData.sm)return;o.userData.sm=1;lin(o.material);linGeo(o.geometry);
-    const m=o.material,ok=m&&(m.isMeshPhongMaterial||m.isMeshLambertMaterial)&&!m.transparent;
+    const m=Array.isArray(o.material)?o.material[0]:o.material,ok=m&&(m.isMeshPhongMaterial||m.isMeshLambertMaterial)&&!m.transparent;
     o.castShadow=!!ok&&!o.userData.flat;o.receiveShadow=!!ok;
   });
 }

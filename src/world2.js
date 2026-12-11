@@ -271,13 +271,14 @@ function zoneOk(x,z,r,zone){
 function canPlace(x,z,r,o={}){
   const lim=o.far?420:150;if(Math.abs(x)>lim||z<(o.far?-300:-92))return false;
   const zone=o.zone||'land';if(!zoneOk(x,z,r,zone))return false;
+  if(zone==='sea'){if(islM(x,z)>-r-1)return false}else if(islM(x,z)<r+(o.rim??.6))return false;                 // 島の外にはみ出さない
   const gap=o.gap??ROAD_GAP;
   for(const q of allPts)if((q.x-x)**2+(q.z-z)**2<(r+gap)**2)return false;
   if(zone!=='sea'&&riverDist(x,z)<r+RIVER.w/2+.8)return false;
   for(const q of placed)if((q.x-x)**2+(q.z-z)**2<(q.r+r)**2)return false;
   return true;
 }
-function reg(kind,x,z,r,o={}){const e={kind,x,z,r,zone:o.zone||'land',gap:o.gap??ROAD_GAP,res:!!o.res,g:null};placed.push(e);return e}
+function reg(kind,x,z,r,o={}){const e={kind,x,z,r,zone:o.zone||'land',gap:o.gap??ROAD_GAP,res:!!o.res,deco:!!o.deco,g:null};placed.push(e);return e}
 function freeSpot(ch,_unused,r,rad0=5,rad1=22,tries=140,o={}){             // 章のマスのまわりで、ルールに合う場所を探す
   for(let t=0;t<tries;t++){
     const b=chSquares[ch][rnd(chSquares[ch].length)],a=Math.random()*Math.PI*2,d=rad0+Math.random()*(rad1-rad0);
@@ -304,7 +305,7 @@ function scatter(ch,n,sizeFn,make,rad0,rad1,o={}){
   for(let i=0;i<n;i++){const sz=sizeFn(i),s=freeSpot(ch,0,sz.r,rad0,rad1,140,o);if(s){const g=make(s.x,s.z,sz,i);if(g)s.e.g=g}}
 }
 function checkWorld(){                                                     // 自動チェック：重なり・場違いな配置を数えてconsoleに出す
-  const L=placed.filter(e=>!e.res),EPS=1e-6;let road=0,river=0,zone=0,pair=0,spill=0;
+  const L=placed.filter(e=>!e.res&&!e.deco),EPS=1e-6;let road=0,river=0,zone=0,pair=0,spill=0;
   L.forEach(e=>{
     if(allPts.some(q=>Math.hypot(q.x-e.x,q.z-e.z)<e.r+e.gap-EPS))road++;
     if(e.zone!=='sea'&&riverDist(e.x,e.z)<e.r+RIVER.w/2+.8-EPS)river++;
@@ -312,7 +313,7 @@ function checkWorld(){                                                     // �
     if(e.g){const b=new THREE.Box3().setFromObject(e.g),c=b.getCenter(new V3()),sz=b.getSize(new V3());   // 実物が、登録した半径からはみ出していないか
       if(Math.max(Math.abs(c.x-e.x)+sz.x/2,Math.abs(c.z-e.z)+sz.z/2)>e.r+.6)spill++}
   });
-  for(let i=0;i<placed.length;i++)for(let j=i+1;j<placed.length;j++){const a=placed[i],b=placed[j];if(a.res&&b.res)continue;if(Math.hypot(a.x-b.x,a.z-b.z)<a.r+b.r-EPS)pair++}
+  for(let i=0;i<placed.length;i++)for(let j=i+1;j<placed.length;j++){const a=placed[i],b=placed[j];if(a.res&&b.res)continue;if(a.deco||b.deco)continue;if(Math.hypot(a.x-b.x,a.z-b.z)<a.r+b.r-EPS)pair++}
   const cross=SQDATA.filter(q=>riverDist(POS[q.id].x,POS[q.id].z)<RIVER.w/2+.9&&!RIVER.bridge.includes(q.id)).length;
   let tiles=0;const ids=SQDATA.map(q=>q.id);                                  // マスどうしの重なり・海や施設の上のマス
   for(let i=0;i<ids.length;i++){const a=POS[ids[i]];
@@ -340,33 +341,10 @@ function buildScenery(){
   // 地面・海・川・橋は buildIsland() がつくる
   buildLotterySites();                                                     // 宝くじ売り場・抽選会場（マスのとなり）
   const R=(a,b)=>a+Math.random()*(b-a);
-  const treeSz=(k,a,b)=>()=>{const sc=R(a,b);return{sc,r:(k==='palm'?3.2:k==='pine'?2.45:2.85)*sc}};
-  const mkTree=k=>(x,z,sz)=>tree(x,z,k,sz.sc);
-  // 第1章 春の公園と学校
-  {const s=freeSpot(0,0,7.4,8,22);if(s)s.e.g=school(s.x,s.z,Math.PI*.1);
-   const a=freeSpot(0,0,2.6,6,16);if(a)a.e.g=swings(a.x,a.z,.5);const b=freeSpot(0,0,3.6,6,16);if(b)b.e.g=slide(b.x,b.z,1);
-   {const f=freeSpot(0,0,3.1,6,18);if(f)f.e.g=propFountain(f.x,f.z)}
-   scatter(0,10,treeSz('sakura',.8,1.25),mkTree('sakura'),4,20);scatter(0,6,treeSz('round',.8,1.2),mkTree('round'),4,20);
-   scatter(0,12,()=>({r:1.6}),(x,z)=>flowerPatch(x,z),3,16)}
-  // 第2章 ビル街
-  {const cols=[0x9cc3ea,0xb3d1ee,0xc4b6ee,0xa5dfd0,0xf3c394];
-   {const h=freeSpot(1,0,5.4,8,26);if(h)h.e.g=hospital(h.x,h.z,faceRoad(h.x,h.z))}
-   {const c=freeSpot(1,0,3.9,6,22);if(c){const q=nearestTile(c.x,c.z);c.e.g=cafe(c.x,c.z,Math.round(Math.atan2(q.x-c.x,q.z-c.z)/(Math.PI/2))*Math.PI/2)}}
-   scatter(1,14,()=>{const w=R(4,7),d=R(4,6);return{w,d,h:R(9,25),r:Math.max(w,d)/2+.45}},(x,z,sz,i)=>building(x,z,sz.w,sz.h,sz.d,cols[i%5],i),6,24);
-   scatter(1,6,()=>({r:3.5}),(x,z)=>houseSmall(x,z,0xffe9c2,0xf08a7e,.9,Math.random()*3),4,16)}
-  // 第3章 住宅地
-  {const w=[0xfff3d6,0xffe0e0,0xe0f3ff,0xeaffe0],r=[0xf08a7e,0x7fb2f0,0xb08a6a,0x7fcf9a];
-   scatter(2,16,()=>({r:3.85}),(x,z,sz,i)=>houseSmall(x,z,w[i%4],r[(i*3)%4],1,Math.random()*6),5,22);
-   scatter(2,10,treeSz('round',.8,1.2),mkTree('round'),4,22)}
-  // 第4章 山と川と橋
-  {scatter(3,7,()=>{const rad=R(3.6,6.4);return{rad,h:R(7,14),r:rad*1.92}},(x,z,sz)=>mountain(x,z,sz.rad,sz.h),14,46,{gap:9,kind:'mountain'});   // 山は道から9以上離す（道の見通しをふさがない）
-   scatter(3,18,treeSz('pine',.9,1.5),mkTree('pine'),4,24)}
-  // 第5章 紅葉の町
-  {scatter(4,18,treeSz('autumn',.9,1.4),mkTree('autumn'),4,22);
-   scatter(4,8,()=>({r:4.05}),(x,z)=>houseSmall(x,z,0xe6cba8,0x8a6a5a,1.05,Math.random()*6),5,22)}
+  buildAreas();                                                            // エリアごとの街並み（areas.js）
   // 第6章 夕焼けの海辺：ヤシは陸のきわ、灯台は砂浜、ヨットは海
   {const sunM=mesh(new THREE.SphereGeometry(9,20,16),new THREE.MeshBasicMaterial({color:0xffc58a,fog:false}),-75,7,170,worldG);sunM.userData.sun=1;sunM.userData.noLift=1;
-   scatter(5,10,treeSz('palm',.9,1.1),mkTree('palm'),4,20);
+   {const p0=POS[143],h0=HEAD[143];grove('palm',p0.x-h0.z*-7,p0.z+h0.x*-7,4,3.5,.9,1.1);grove('palm',POS[148].x+h0.z*6,POS[148].z-h0.x*6,3,3,.9,1.1)}
    for(let t=0,n=0;t<200&&n<1;t++){const x=R(-130,-40),z=(coastZ(x)+seaZ(x))/2;if(canPlace(x,z,2.2,{zone:'sand'})){reg('lighthouse',x,z,2.2,{zone:'sand'}).g=lighthouse(x,z);n++}}
    for(let t=0,n=0;t<300&&n<4;t++){const x=R(-140,140),z=seaZ(x)+R(8,34);if(canPlace(x,z,2.4,{zone:'sea'})){reg('boat',x,z,2.4,{zone:'sea'}).g=sailboat(x,z,Math.random()*3);n++}}
    const p=POS[150],h=HEAD[150],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);   // ゴールの門
@@ -393,46 +371,12 @@ function buildScenery(){
   buildWeddingSites();
   buildProps();
   {const p=POS[1],h=HEAD[1],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2})}   // スタートのゲート
-  [[0,'ferris_wheel',5,.9],[1,'amusement_park',6,.84],[3,'hot_spring',5.5,.6]].forEach(([ch,nm,r])=>{                  // 遊園地・観覧車・温泉
-    const sp=landSpot(ch===3?[3,4,5,2]:[ch,2,4,5],0,r,9,34);if(!sp)return;
-    const g=new THREE.Group();g.position.set(sp.x,0,sp.z);worldG.add(g);sp.e.g=g;occ.push({g});glbSwap(g,nm,{r,face:true});
-  });                                                     // 結婚式場（豪華・ちいさなチャペル）と役所                                                         // マンションは先に建てておく（買うと一室がポンと立つ）
   for(let i=0;i<16;i++)cloud((Math.random()-.5)*520,36+Math.random()*18,(Math.random()-.5)*300-10,.9+Math.random()*1.2);
 }
 
 /* ---------- 街の小物：街灯・花壇・ベンチ・車・植え込みなど。建物や道のまわりに意味をもって置く ---------- */
 function nearestTile(x,z){let b=null,m=1e9;for(const q of allPts){const d=(q.x-x)**2+(q.z-z)**2;if(d<m){m=d;b=q}}return b}
 function faceTile(x,z){const q=nearestTile(x,z);return q?Math.atan2(q.x-x,q.z-z):0}
-function buildProps(){
-  const R=(a,b)=>a+Math.random()*(b-a);
-  // 道ぞいの街灯と花壇（マスの進行方向と直角に、少し離して）
-  SQDATA.forEach((sq,k)=>{
-    const p=POS[sq.id],h=HEAD[sq.id];if(!p||!h)return;
-    const nx=-h.z,nz=h.x,side=(k%2)?1:-1;
-    if(k%4===1){for(const sd of [side,-side]){const x=p.x+nx*sd*3.1,z=p.z+nz*sd*3.1;if(canPlace(x,z,.5,{gap:1.5})){reg('lamp',x,z,.5,{gap:1.5}).g=propLamp(x,z);break}}}
-    if(k%7===3){for(const sd of [-side,side]){const x=p.x+nx*sd*3.7,z=p.z+nz*sd*3.7;if(canPlace(x,z,1.45,{gap:1.2})){reg('bed',x,z,1.45,{gap:1.2}).g=propFlowerbed(x,z,2.4,Math.atan2(-h.z,h.x));break}}}
-  });
-  // 公園・住宅・街のまわり
-  const put=(ch,n,r,mk,a,b,o={})=>{for(let i=0;i<n;i++){const sp=freeSpot(ch,0,r,a,b,90,Object.assign({gap:1.5},o));if(sp){const g=mk(sp.x,sp.z,i);if(g)sp.e.g=g}}};
-  put(0,5,1.3,(x,z)=>propBench(x,z,faceTile(x,z)),3,18);put(0,3,.55,(x,z)=>propBin(x,z),3,18);
-  {const sp=freeSpot(0,0,1.0,5,16,90,{gap:1.5});if(sp)sp.e.g=propSign(sp.x,sp.z,'こうえん',0xfff6c8,faceTile(sp.x,sp.z))}
-  put(1,5,1.3,(x,z)=>propBench(x,z,faceTile(x,z)),3,20);put(1,3,.55,(x,z)=>propBin(x,z),3,20);put(1,6,.55,(x,z,i)=>propPlanter(x,z,[0xe8733f,0x4f86e0,0xe8564b][i%3]),3,20);
-  put(1,4,1.8,(x,z,i)=>propCar(x,z,faceTile(x,z)+Math.PI/2,[0xff6b6b,0x4f9de8,0xffcc33,0x5cc9a0][i%4]),3.5,22,{gap:1.9});
-  {const sp=freeSpot(1,0,1.0,5,20,90,{gap:1.5});if(sp)sp.e.g=propSign(sp.x,sp.z,'おみせ',0xffe0e6,faceTile(sp.x,sp.z))}
-  put(2,3,1.3,(x,z)=>propBench(x,z,faceTile(x,z)),3,22);put(2,2,.55,(x,z)=>propBin(x,z),3,22);put(2,5,.6,(x,z)=>propMailbox(x,z,faceTile(x,z)),3,22);
-  put(2,2,1.8,(x,z,i)=>propCar(x,z,faceTile(x,z)+Math.PI/2,[0xffd166,0xb98cff][i%2]),3.5,22,{gap:1.9});
-  put(4,3,1.3,(x,z)=>propBench(x,z,faceTile(x,z)),3,22);
-  for(let c=0;c<6;c++){put(c,12,1.05,(x,z)=>propBush(x,z,.95+Math.random()*.5),2.8,28,{gap:1.3});if(c===3||c===0)put(c,5,1.3,(x,z)=>propRock(x,z,1+Math.random()*.6),4,30,{gap:1.3});put(c,8,1.4,(x,z)=>propFlowerbed(x,z,2.2,Math.random()*6),4,26,{gap:1.3})}
-  // 地面いっぱいの小さな花と草（ひとまとめで軽く）
-  const F=new Parts(),cs=[0xff6b9d,0xffd23f,0xffffff,0xb98cff,0xff8a4f];let nf=0;
-  for(let t=0;t<2200&&nf<420;t++){
-    const c=rnd(6),b=chSquares[c][rnd(chSquares[c].length)],a=Math.random()*6.28,d=2.5+Math.random()*30,x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d;
-    if(!zoneOk(x,z,.3,'land')||!canPlace(x,z,.25,{gap:1.5}))continue;nf++;
-    if(nf%3===0){F.pyr(.17,.26,0x56c24a,x,0,z,{v:.15});F.pyr(.15,.2,0x66d25a,x+.12,0,z+.06);F.pyr(.14,.22,0x4ab540,x-.1,0,z+.08)}
-    else{F.cyl(.018,.018,.3,4,0x4fb843,x,.15,z);F.sph(.1,cs[rnd(5)],x,.34,z,{v:.1})}
-  }
-  F.build(worldG).traverse(o=>{if(o.isMesh)o.userData.flat=1});
-}
 /* ---------- 中央：ルーレット塔 と 銀行 ---------- */
 function buildCenter(){
   const g=new THREE.Group();g.position.copy(ROUL_POS);
@@ -519,7 +463,7 @@ function navBlocked(){
   const {S,x0,z0,nx,nz}=NAV,g=new Uint8Array(nx*nz),p95=POS[95];
   const obs=placed.filter(e=>e.kind!=='patrol'&&e.kind!=='gate'&&e.zone!=='sea');
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-    const x=x0+i*S,z=z0+j*S;let b=z>seaZ(x)-1;
+    const x=x0+i*S,z=z0+j*S;let b=z>seaZ(x)-1||islM(x,z)<1;
     if(!b&&riverDist(x,z)<RIVER.w/2+1&&Math.hypot(x-p95.x,z-p95.z)>RIVER.half)b=true;       // 川は橋の上だけ渡れる
     if(!b)for(const e of obs){if((e.x-x)**2+(e.z-z)**2<(e.r+.9)**2){b=true;break}}
     g[j*nx+i]=b?1:0;

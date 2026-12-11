@@ -8,13 +8,13 @@ function initWorld(){
   const el=$('#stage');
   renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QLOW?1.5:2));              // 端末に応じて解像度を落とす
-  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.setSize(innerWidth,innerHeight);el.appendChild(renderer.domElement);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=QLOW?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;          // やわらかい影
   scene=new THREE.Scene();scene.background=linCol(SKY[0]);scene.fog=new THREE.Fog(linCol(SKY[0]),FOG_N,FOG_F);skyCol.copy(scene.background);
   camP=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.5,2200);
   camO=new THREE.OrthographicCamera(-1,1,1,-1,1,800);
-  hemi=new THREE.HemisphereLight(0xe6f4ff,0xa8d48e,.6);scene.add(hemi);
+  hemi=new THREE.HemisphereLight(0xe6f4ff,0x9ddb78,.62);scene.add(hemi);
   sun=new THREE.DirectionalLight(0xfff1d6,.9);sun.position.set(60,120,40);scene.add(sun);scene.add(sun.target);
   sun.castShadow=true;const sm=QLOW?1024:2048;sun.shadow.mapSize.set(sm,sm);
   const sc=sun.shadow.camera;sc.left=-46;sc.right=46;sc.top=46;sc.bottom=-46;sc.near=1;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;
@@ -69,7 +69,7 @@ function bindInput(c){
 }
 function zoomBy(f){
   if(Cam.is2D){Cam.zoom2=clamp(Cam.zoom2/f,.5,5);fitOrtho()}
-  else Cam.userDist=clamp(Cam.userDist*f,8,420);
+  else Cam.userDist=clamp(Cam.userDist*f,8,280);
 }
 
 /* ---------- 毎フレーム更新（setIntervalで駆動） ---------- */
@@ -85,7 +85,7 @@ function update(){
     const s=(c.baseScale||1)*(Cam.is2D?1.9:1);c.g.scale.setScalar(s);
     c.seatG.children.forEach(d=>{if(!tweens.length)d.position.y=Math.abs(Math.sin(tAcc*2+(d.userData.ph||0)))*.015});
   }
-  if(window.islandTick)islandTick(tAcc);
+  if(window.islandTick)islandTick(tAcc);glbTick(dt);
   sway.forEach(g=>{g.rotation.z=Math.sin(tAcc*1.2+g.userData.ph)*.03});
   clouds.forEach(c=>{c.visible=!Cam.is2D;c.position.x+=c.userData.sp*dt;if(c.position.x>270)c.position.x=-270});
   if(bankCoin)bankCoin.rotation.z+=dt*1.5;
@@ -100,11 +100,11 @@ function update(){
   updateCamera(dt,cur);
   updateOcclusion();
 }
-let sTgt=new V3(),sAz=.6,sEl=.95,sDist=330;
+let sTgt=new V3(),sAz=.6,sEl=.95,sDist=250;
 function updateCamera(dt,cur){
   const k=1-Math.exp(-dt*(Cam.title?2:Cam.followObj?9:4.5));
   let tgt,az,el,dist;
-  if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(0,0,-12);az=Cam.userAz;el=.62;dist=330}
+  if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(10,0,-4);az=Cam.userAz;el=.66;dist=250}
   else if(Cam.is2D){
     camO.position.set(Cam.pan.x,300,Cam.pan.z);camO.up.set(0,0,-1);camO.lookAt(Cam.pan.x,0,Cam.pan.z);return;
   }else if(Cam.peek&&cars[Cam.peek.id]){                                   // とびカメラ：ほかの人（自分も）の表情・現在地をのぞく
@@ -164,7 +164,7 @@ function updateHeaven(dt,cur){
   hemi.intensity=.34+.22*e;
 }
 V.focus=p=>{Cam.focus=p};
-V.setCamDefault=()=>{Cam.title=false;Cam.userDist=30;Cam.userEl=.88;sDist=300};
+V.setCamDefault=()=>{Cam.title=false;Cam.userDist=30;Cam.userEl=.88;sDist=240};
 
 /* ---------- 山・ビル・木などが手前にあって見えないときは、その物体だけ非表示にして貫通して見せる ---------- */
 const occRay=new THREE.Ray(),occHit=new V3(),occDir=new V3();

@@ -1,16 +1,37 @@
 /* ===== 島：外周のある地形・断面・海・川/滝/橋・コースの土台 =====
    ゲームの進行データ（POS/HEAD/マスのID・接続）はそのまま。ここは見た目の高さ(y)と地形だけを作る。 */
-const SEA_Y=-9,ISL_BOT=-22,SLAB_T=.3,TILE_T=.3;
-const ISL={cx:0,cz:-14,rx:200,rz:104,p:3};
-const islF=th=>.96+.06*Math.sin(3*th+1)+.045*Math.sin(5*th+.6)+.03*Math.sin(9*th+2)+.018*Math.sin(15*th+.3);
-const islN=(u,v)=>Math.pow(Math.pow(Math.abs(u),ISL.p)+Math.pow(Math.abs(v),ISL.p),1/ISL.p);
-function islM(x,z){const u=(x-ISL.cx)/ISL.rx,v=(z-ISL.cz)/ISL.rz;return(islF(Math.atan2(v,u))-islN(u,v))*ISL.rz*.75}   // 島の内側がプラス（おおよその距離）
-function islSnap(x,z){const u=(x-ISL.cx)/ISL.rx,v=(z-ISL.cz)/ISL.rz,th=Math.atan2(v,u),k=islF(th)/(islN(u,v)||1e-6);return[ISL.cx+u*k*ISL.rx,ISL.cz+v*k*ISL.rz,th]}
+const SEA_Y=-5,SLAB_T=.75,TILE_T=.3;
+/* ---- 島の形：コースからの距離でつくる（コースに沿ったコンパクトな島） ---- */
+let IFLD=null;
+function islMargin(x,z){return 21+4*Math.sin(x*.05+1)*Math.cos(z*.06)+3.5*Math.sin((x-z)*.09)+2*Math.sin(x*.13+z*.04)+(z>22?Math.min(9,(z-22)*.3):0)}
+function islandField(){
+  const A=CS.map(q=>[q.x,q.z]);for(let x=-84;x<=96;x+=6)A.push([x,0]);for(let x=-60;x<=70;x+=8){A.push([x,-14]);A.push([x,14])}
+  const s=2.5,x0=-190,z0=-150,nx=Math.ceil(380/s),nz=Math.ceil(250/s),d=new Float32Array(nx*nz);
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*s,z=z0+j*s;let m=1e9;for(const a of A){const q=(a[0]-x)**2+(a[1]-z)**2;if(q<m)m=q}d[j*nx+i]=Math.sqrt(m)}
+  for(let pass=0;pass<3;pass++){const t=new Float32Array(d.length);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){let sum=0,c=0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<nx&&jj<nz){sum+=d[jj*nx+ii];c++}}t[j*nx+i]=sum/c}d.set(t)}
+  IFLD={x0,z0,s,nx,nz,d};
+}
+function islD(x,z){const F=IFLD,fx=(x-F.x0)/F.s,fz=(z-F.z0)/F.s,i=Math.floor(fx),j=Math.floor(fz);if(i<0||j<0||i>=F.nx-1||j>=F.nz-1)return 99;
+  const a=fx-i,b=fz-j,H=F.d,n=F.nx;return(H[j*n+i]*(1-a)+H[j*n+i+1]*a)*(1-b)+(H[(j+1)*n+i]*(1-a)+H[(j+1)*n+i+1]*a)*b}
+function islM(x,z){return islMargin(x,z)-islD(x,z)}        // 島の内側がプラス（おおよその距離）
+function islSnap(x,z){                                      // 外周線の上へ寄せる
+  for(let it=0;it<4;it++){const m=islM(x,z),e=.8,gx=(islD(x+e,z)-islD(x-e,z)),gz=(islD(x,z+e)-islD(x,z-e)),l=Math.hypot(gx,gz)||1;x+=gx/l*m;z+=gz/l*m}
+  return[x,z]}
+const ISL_C={x:10,z:-4};
+function islContour(N){                                     // 島の中心から放射状に外周を探す
+  const pts=[];for(let i=0;i<N;i++){const th=i/N*Math.PI*2,c=Math.cos(th),s=Math.sin(th);let r=190;while(r>0&&islM(ISL_C.x+c*r,ISL_C.z+s*r)<=0)r-=1;let lo=r,hi=r+1;for(let k=0;k<8;k++){const mid=(lo+hi)/2;if(islM(ISL_C.x+c*mid,ISL_C.z+s*mid)>0)lo=mid;else hi=mid}pts.push([ISL_C.x+c*lo,ISL_C.z+s*lo])}
+  for(let pass=0;pass<2;pass++){const q=pts.map((p,i)=>{const a=pts[(i+N-1)%N],b=pts[(i+1)%N];return[(a[0]+p[0]*2+b[0])/4,(a[1]+p[1]*2+b[1])/4]});q.forEach((v,i)=>pts[i]=v)}
+  return pts}
+function chamferGeo(c){                                     // 角を面取りしたブロック（軽い：1個108ポリゴン）
+  const g=new THREE.BoxGeometry(1,1,1,3,3,3),p=g.attributes.position,t=[-.5,-.5+c,.5-c,.5];
+  for(let i=0;i<p.count;i++){const v=[p.getX(i),p.getY(i),p.getZ(i)],q=v.map(a=>{const k=Math.round((a+.5)*3);return t[Math.max(0,Math.min(3,k))]}),ex=q.map(a=>Math.abs(a)>.499);
+    if(ex.filter(Boolean).length>=2)for(let j=0;j<3;j++)if(ex[j])q[j]=Math.sign(q[j])*(.5-c);p.setXYZ(i,q[0],q[1],q[2])}
+  g.computeVertexNormals();return g}
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 const lerpN=(a,b,k)=>a+(b-a)*k;
 
 /* ---- コースの高さ（マス番号ごとに決める。ゆるやかな上り下り） ---- */
-const KEYH=[[1,0],[10,0],[22,.9],[34,.4],[46,1.7],[58,3],[70,3.2],[80,2.3],[90,1.6],[97,1.6],[104,2.1],[114,3.5],[124,5],[134,4.2],[144,1.8],[150,.5]];
+const KEYH=[[1,0],[8,.2],[16,1.6],[24,.4],[32,2.6],[40,.8],[48,3.8],[56,5.4],[64,3],[72,5.8],[80,3.2],[88,1.3],[95,2.6],[102,.8],[110,3.6],[118,6.2],[126,7.2],[134,5],[142,2],[150,.6]];
 function keyH(n){
   if(n<=KEYH[0][0])return KEYH[0][1];
   for(let i=1;i<KEYH.length;i++)if(n<=KEYH[i][0]){const a=KEYH[i-1],b=KEYH[i],k=(n-a[0])/(b[0]-a[0]);return lerpN(a[1],b[1],(1-Math.cos(k*Math.PI))/2)}
@@ -26,10 +47,11 @@ function islandInit(){                                    // 道ができた直�
   const addC=(curve,N,hAt,chAt)=>{const arr=[];for(let i=0;i<=N;i++){const t=i/N,p=curve.getPointAt(t),q={x:p.x,z:p.z,y:hAt(t)+SLAB_T,ch:chAt(t)};arr.push(q);CS.push(q)}CURVES.push(arr)};
   addC(curveMain,320,t=>keyH(1+149*t),t=>chapterOf(String(Math.round(1+149*t))));
   for(const pre in BR_ENDS){const [a,b]=BR_ENDS[pre];addC(branchCurves[pre],44,t=>lerpN(keyH(a),keyH(b),t),()=>BR_CH[pre])}
+  islandField();
 }
 
 /* ---- 地形の高さ ---- */
-const BUMPS=[[-120,-105,22,3.2],[20,-112,26,4.2],[135,-100,20,3.4],[-185,-20,20,3.2],[185,-10,22,3.6],[-160,55,16,2.4],[165,60,16,2.6],[-55,5,18,1.8],[95,3,20,1.6],[-10,-60,12,1.2]];
+const BUMPS=[[-92,-48,14,4.2],[118,-30,14,4.8],[104,44,12,3.4],[-90,38,12,3.2],[12,-62,16,5],[-55,5,18,2.6],[95,3,16,2.4],[-20,-20,10,2.6],[62,-15,11,3],[-65,-22,9,2.4],[20,30,9,2.2]];
 function hBase(x,z){let h=.25*Math.sin(x*.05+1)*Math.cos(z*.06);for(const b of BUMPS){const d2=((x-b[0])**2+(z-b[1])**2)/(2*b[2]*b[2]);if(d2<9)h+=b[3]*Math.exp(-d2)}
   if(RIVER.src){const d2=((x-RIVER.src.x)**2+(z-RIVER.src.z)**2)/(2*10*10);if(d2<9)h+=3.6*Math.exp(-d2)}return h}
 let RWY=[],RIV_END=0,FALL_I=0,PLAT=[];                    // 川の水面の高さ、川の終わり、滝の位置、ならした土地
@@ -45,11 +67,12 @@ function riverCarve(x,z,h){
 function Hpre(x,z,nr){
   let h=hBase(x,z),sw=0,sh=0,md=1e9;
   for(const q of CS){const d2=(q.x-x)**2+(q.z-z)**2;if(d2<md)md=d2;if(d2<300){const w=Math.exp(-d2/50);sw+=w;sh+=w*(q.y-SLAB_T)}}
-  if(sw>1e-6)h=lerpN(h,sh/sw,1-sm(5,15,Math.sqrt(md)));
+  if(sw>1e-6){const dd=Math.sqrt(md);h=lerpN(h,sh/sw,1-sm(5,15,dd));h=lerpN(h,Math.round(h/1.2)*1.2,.5*sm(7,15,dd))}      // 道から離れたところは、段差のある芝生に
+  {const m=islM(x,z);h=lerpN(Math.min(h,1.2),h,sm(0,9,m))}                                   // 島のふちはなだらかに低く
   if(!nr)h=riverCarve(x,z,h);
   const s=z-coastZ(x),bt=sm(-3,1,s),yb=-.3*Math.max(s,0)-.55*Math.max(s-3,0);
   h=lerpN(h,yb,bt);
-  return Math.max(h,ISL_BOT+1);
+  return Math.max(h,SEA_Y-6);
 }
 function Hfull(x,z){let h=Hpre(x,z);for(const p of PLAT){const d=Math.hypot(x-p.x,z-p.z);if(d<p.r+3.2)h=lerpN(h,p.y,1-sm(p.r,p.r+3.2,d))}return h}
 let TG=null;                                              // 地形の高さの格子（実行中の高さ検索はこれを使う）
@@ -85,62 +108,62 @@ function buildIsland(){
   const P=RIVER.pts;RIV_END=P.length-1;while(RIV_END>0&&P[RIV_END].z>coastZ(P[RIV_END].x)+1.5)RIV_END--;
   let iB=0,bm=1e9;P.forEach((q,i)=>{const d=q.distanceTo(POS[95]);if(d<bm){bm=d;iB=i}});
   let acc=0;FALL_I=1;for(let i=1;i<=RIV_END;i++){acc+=P[i].distanceTo(P[i-1]);if(acc>16){FALL_I=i;break}}
-  const wyB=POS[95].y-SLAB_T-2.3,hn=P.map(q=>Hpre(q.x,q.z,1)-.45);
+  const wyB=POS[95].y-SLAB_T-3.4,hn=P.map(q=>Hpre(q.x,q.z,1)-.45);
   RWY=[];hn.forEach((h,i)=>RWY.push(i?Math.min(RWY[i-1],h):h));
   for(let i=FALL_I+2;i<RWY.length;i++)RWY[i]=Math.min(RWY[i],RWY[FALL_I]-2.2);          // 滝：ここで一段おちる
   for(let i=iB;i<RWY.length;i++)RWY[i]=Math.min(RWY[i],wyB);
   for(let i=1;i<RWY.length;i++)RWY[i]=Math.min(RWY[i],RWY[i-1]);
   for(let i=0;i<RWY.length;i++)RWY[i]=Math.max(RWY[i],-1.2);
   RWY[FALL_I+1]=lerpN(RWY[FALL_I],RWY[FALL_I+2],.5);
-  // 余白の木・岩（島のへりまで街の外側をうめる）
-  const MT=(x,z,k,sc)=>tree(x,z,k,sc);
-  for(let t=0,n=0;t<900&&n<70;t++){const x=R(-200,200),z=R(-125,60),sc=R(.9,1.4),r=2.9*sc+.35;if(islM(x,z)>r+4&&canPlace(x,z,r,{far:true,gap:1.5})){const k=['round','pine','sakura','round','pine'][n%5],e=reg('margin',x,z,r,{far:true});e.g=MT(x,z,k,sc);n++}}
-  for(let t=0,n=0;t<500&&n<26;t++){const x=R(-200,200),z=R(-125,58),rs=R(1,1.9),r=1.45*rs+.3;if(islM(x,z)>r+3&&canPlace(x,z,r,{far:true,gap:1.5})){const e=reg('margin',x,z,r,{far:true});e.g=propRock(x,z,rs);n++}}
   // ならす土地：建物のまわり
   PLAT=[];placed.forEach(e=>{if(e.res||e.zone!=='land'||!e.g||e.r<1.4||['mountain','farMountain','hill','pond'].includes(e.kind))return;PLAT.push({x:e.x,z:e.z,r:Math.min(e.r,7)*.85,y:Hpre(e.x,e.z)})});
-  // ---- 地形メッシュ ----
-  const S=2.5,x0=-220,z0=-130,nx=Math.ceil(440/S)+1,nz=Math.ceil(232/S)+1,N=nx*nz;
-  const pos=new Float32Array(N*3),col=new Float32Array(N*3),uv=new Float32Array(N*2),type=new Uint8Array(N),hg=new Float32Array(N);
-  const grass=new THREE.Color(GROUND_BASE),tmp=new THREE.Color(),sand=new THREE.Color(SAND_COL),bank=new THREE.Color(RIVER_BANK);
+  // ---- 地形メッシュ（上面だけ。側面は下のブロックでつくる） ----
+  const S=2.5;let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;
+  for(let z=IFLD.z0;z<IFLD.z0+IFLD.nz*IFLD.s;z+=5)for(let x=IFLD.x0;x<IFLD.x0+IFLD.nx*IFLD.s;x+=5)if(islM(x,z)>-4){bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);bz0=Math.min(bz0,z);bz1=Math.max(bz1,z)}
+  const x0=Math.floor((bx0-8)/S)*S,z0=Math.floor((bz0-8)/S)*S,nx=Math.ceil((bx1-x0+8)/S)+1,nz=Math.ceil((bz1-z0+8)/S)+1,N=nx*nz;
+  const pos=new Float32Array(N*3),col=new Float32Array(N*3),type=new Uint8Array(N),hg=new Float32Array(N);
+  const grass=new THREE.Color(GROUND_BASE),tmp=new THREE.Color(),sand=new THREE.Color(SAND_COL),rockC=new THREE.Color(0xb7ad98);
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-    const k=j*nx+i,x=x0+i*S,z=z0+j*S,m=islM(x,z);let px=x,pz=z,py,tp=0,u=0,v=0;
-    if(m<=0){tp=2;const sn=islSnap(x,z);px=sn[0];pz=sn[1];const rim=Hfull(px,pz);py=ISL_BOT;u=sn[2]*150/32;v=1-Math.min(1.25,(rim-ISL_BOT)/22);hg[k]=SEA_Y-1}
-    else if(m<=1.25){tp=1;const sn=islSnap(x,z);px=sn[0];pz=sn[1];py=Hfull(px,pz);u=sn[2]*150/32;v=1;hg[k]=py}
-    else{py=Hfull(x,z);hg[k]=py}
-    type[k]=tp;pos[k*3]=px;pos[k*3+1]=py;pos[k*3+2]=pz;uv[k*2]=u;uv[k*2+1]=v;
-    // 色：芝＋章の色のにじみ＋砂浜・川岸
-    const cp=courseNear(px,pz,26);let ch=0;if(cp)ch=cp.ch;else{let md=1e9;for(const q of CS){const d=(q.x-px)**2+(q.z-pz)**2;if(d<md){md=d;ch=q.ch}}}
-    tmp.copy(grass).lerp(new THREE.Color(GROUND[ch]),.16);
+    const k=j*nx+i,x=x0+i*S,z=z0+j*S,m=islM(x,z);let px=x,pz=z,py,tp=0;
+    if(m<=0){tp=2;[px,pz]=islSnap(x,z)}else if(m<=1.2){tp=1;[px,pz]=islSnap(x,z)}
+    py=Hfull(px,pz);hg[k]=py;type[k]=tp;pos[k*3]=px;pos[k*3+1]=py;pos[k*3+2]=pz;
+    let ch=0,md=1e9;for(const q of CS){const d=(q.x-px)**2+(q.z-pz)**2;if(d<md){md=d;ch=q.ch}}
+    tmp.copy(grass).lerp(new THREE.Color(GROUND[ch]),.07);
     const nz_=Math.sin(px*.21)*Math.sin(pz*.17)*.5+Math.sin(px*.07+2)*Math.cos(pz*.09)*.5;tmp.multiplyScalar(1+nz_*.07+Math.max(0,py)*.012);
-    const s=pz-coastZ(px);if(s>-1)tmp.lerp(sand,sm(-1,1.5,s));
-    if(py<SEA_Y+.6)tmp.lerp(sand,.9);
+    const sc=pz-coastZ(px);if(sc>-1)tmp.lerp(sand,sm(-1,1.5,sc));
+    if(py<SEA_Y+.8)tmp.lerp(sand,.9);
     col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b;
   }
-  const idxT=[],idxW=[];
-  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
-    const a=j*nx+i,b=a+1,c=a+nx,d=c+1,ts=[type[a],type[b],type[c],type[d]];
-    if(ts.every(t=>t===2))continue;
-    const tgt=ts.some(t=>t===2)?idxW:idxT;tgt.push(a,c,b,b,c,d);
-  }
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-  geo.setIndex(idxT.concat(idxW));geo.addGroup(0,idxT.length,0);geo.addGroup(idxT.length,idxW.length,1);geo.computeVertexNormals();
-  {const nr=geo.attributes.normal;for(let k=0;k<N;k++){if(type[k]!==2)continue;const u=(pos[k*3]-ISL.cx)/ISL.rx,v=(pos[k*3+2]-ISL.cz)/ISL.rz,gx=Math.sign(u)*Math.pow(Math.abs(u),ISL.p-1)/ISL.rx,gz=Math.sign(v)*Math.pow(Math.abs(v),ISL.p-1)/ISL.rz,l=Math.hypot(gx,gz)||1;nr.setXYZ(k,gx/l,0,gz/l)}}
-  // 急な斜面は岩の色に
-  {const nr=geo.attributes.normal,rock=new THREE.Color(0x9a9a8e);for(let k=0;k<N;k++){if(type[k]===2)continue;const ny=nr.getY(k);if(ny<.82){const t=Math.min(1,(.82-ny)*3.2);tmp.setRGB(col[k*3],col[k*3+1],col[k*3+2]).lerp(rock,t);col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b}}}
-  const matTop=new THREE.MeshLambertMaterial({vertexColors:true}),matWall=new THREE.MeshLambertMaterial({map:strataTex(),side:THREE.DoubleSide});
-  const land=mesh(geo,[matTop,matWall],0,0,0,worldG);land.userData.noLift=1;land.userData.terrain=1;
+  const idx=[];for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;if(type[a]===2&&type[b]===2&&type[c]===2&&type[d]===2)continue;idx.push(a,c,b,b,c,d)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+  {const nr=geo.attributes.normal,rock=new THREE.Color(0xa59f8e);for(let k=0;k<N;k++){const ny=nr.getY(k);if(ny<.8){const t=Math.min(1,(.8-ny)*3);tmp.setRGB(col[k*3],col[k*3+1],col[k*3+2]).lerp(rock,t);col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b}}}
+  const land=mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),0,0,0,worldG);land.userData.noLift=1;land.userData.terrain=1;
   TG={x0,z0,s:S,nx,nz,h:hg};
+  // ---- 島の側面：面取りブロックを積んだ、土台（芝は上面と薄い縁だけ） ----
+  const cont=islContour(360),cols=[];{let acc=0,last=cont[0];cols.push({p:cont[0]});for(let i=1;i<=cont.length;i++){const q=cont[i%cont.length];acc+=Math.hypot(q[0]-last[0],q[1]-last[1]);last=q;if(acc>=2.7){cols.push({p:q});acc=0}}}
+  cols.forEach((c,i)=>{const a=cols[(i+cols.length-1)%cols.length].p,b=cols[(i+1)%cols.length].p;let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;let nx_=tz,nz_=-tx;if(nx_*(c.p[0]-ISL_C.x)+nz_*(c.p[1]-ISL_C.z)<0){nx_=-nx_;nz_=-nz_}c.t=[tx,tz];c.n=[nx_,nz_];c.rim=Hfull(c.p[0],c.p[1])});
+  {const LH=1.45,pal=[[0xf0d9ab,0xf4dfb4,0xecd09a],[0xe3c08a,0xe8c894,0xdcb67c],[0xcf9f68,0xd8a974,0xc79560],[0xb98551,0xc4905a,0xae7b49],[0xa5784a,0xb0834f,0x9a6e42]],rockP=[0xc2b8a8,0xb3a999,0xa89e90];
+    const blocks=[],caps=[];
+    cols.forEach(c=>{if(c.rim<SEA_Y+.3)return;const top=c.rim;
+      caps.push({c,y:top-.2});
+      for(let k=0;top-(k+1)*LH>SEA_Y-1.6;k++){const y1=top-.3-k*LH,y0=y1-LH,j=Math.random(),rock=k>=1&&Math.random()<.14;
+        blocks.push({c,k,y:(y0+y1)/2,col:rock?rockP[Math.floor(j*3)%3]:pal[Math.min(4,k)][Math.floor(j*3)%3],out:(Math.random()-.5)*.35,hs:1+(Math.random()-.5)*.06})}});
+    const CG=chamferGeo(.1),mkInst=(list,w,h,d,colFn,posFn,ry)=>{if(!list.length)return;const im=new THREE.InstancedMesh(CG,new THREE.MeshLambertMaterial({color:0xffffff}),list.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new V3(0,1,0),C=new THREE.Color();
+      list.forEach((o,i)=>{const [px,py,pz]=posFn(o),[sw,sh,sd]=[w*1.02,o.sh||h,d];Q.setFromAxisAngle(Y,Math.atan2(-o.c.t[1],o.c.t[0]));M.compose(new V3(px,py,pz),Q,new V3(sw,sh,sd));im.setMatrixAt(i,M);C.set(colFn(o)).convertSRGBToLinear();im.setColorAt(i,C)});
+      im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;im.userData.noLift=1;im.userData.sm=1;im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;worldG.add(im);return im};
+    mkInst(blocks,2.9,LH,3.4,o=>o.col,o=>{const D=3.4,sh=o.k*.42;return[o.c.p[0]+o.c.n[0]*(o.out-D/2+.2-sh)*1+0,o.y,o.c.p[1]+o.c.n[1]*(o.out-D/2+.2-sh)]});
+    mkInst(caps,3.0,.5,3.6,()=>0x58d02a,o=>[o.c.p[0]+o.c.n[0]*(-1.5+.2),o.y,o.c.p[1]+o.c.n[1]*(-1.5+.2)]);
+  }
   // ---- 海（島のまわり）：明るい水色。ゆっくり波うつ ----
-  SEA_TEX=rippleTex('#5fcdf2','rgba(255,255,255,.55)');SEA_TEX.wrapS=SEA_TEX.wrapT=THREE.RepeatWrapping;SEA_TEX.repeat.set(70,70);
-  SEA_M=new THREE.MeshPhongMaterial({map:SEA_TEX,color:0xffffff,shininess:70,specular:0xcfeeff,transparent:true,opacity:.86});
+  SEA_TEX=rippleTex('#38bdf6','rgba(255,255,255,.6)');SEA_TEX.wrapS=SEA_TEX.wrapT=THREE.RepeatWrapping;SEA_TEX.repeat.set(70,70);
+  SEA_M=new THREE.MeshPhongMaterial({map:SEA_TEX,color:0xffffff,shininess:70,specular:0xcfeeff,transparent:true,opacity:.95});
   const sea=mesh(new THREE.PlaneGeometry(6000,6000),SEA_M,0,SEA_Y,0,worldG);sea.rotation.x=-Math.PI/2;sea.userData.flat=1;sea.userData.noLift=1;sea.userData.sea=1;
-  {const ring=[];for(let i=0;i<=160;i++){const th=i/160*Math.PI*2,n=islN(Math.cos(th),Math.sin(th)),rho=islF(th)/n;ring.push([ISL.cx+Math.cos(th)*rho*ISL.rx,ISL.cz+Math.sin(th)*rho*ISL.rz,th])}
-    const p=[],ix=[];ring.forEach((q,i)=>{const o=islSnap(q[0],q[1]),k=1.1;p.push(q[0],0,q[1],ISL.cx+(q[0]-ISL.cx)*k,0,ISL.cz+(q[1]-ISL.cz)*k);if(i<160){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}});
+  {const p=[],ix=[],n=cols.length;cols.forEach((c,i)=>{p.push(c.p[0]+c.n[0]*.2,0,c.p[1]+c.n[1]*.2,c.p[0]+c.n[0]*5.5,0,c.p[1]+c.n[1]*5.5);if(i<n){const a=i*2,b=((i+1)%n)*2;ix.push(a,a+1,b,a+1,b+1,b)}});
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
-    SHORE_M=new THREE.MeshBasicMaterial({color:0xc8f4ff,transparent:true,opacity:.5,depthWrite:false});
+    SHORE_M=new THREE.MeshBasicMaterial({color:0xc8f4ff,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide});
     const sh=mesh(g,SHORE_M,0,SEA_Y+.05,0,worldG);sh.userData.flat=1;sh.userData.noLift=1;sh.renderOrder=1}
   // ---- 川・池・滝・橋 ----
-  WATER_TEX=rippleTex('#6fd0f4','rgba(255,255,255,.7)');WATER_TEX.wrapS=WATER_TEX.wrapT=THREE.RepeatWrapping;
+  WATER_TEX=rippleTex('#2fb4f2','rgba(255,255,255,.7)');WATER_TEX.wrapS=WATER_TEX.wrapT=THREE.RepeatWrapping;
   RIV_M=new THREE.MeshPhongMaterial({map:WATER_TEX,shininess:80,specular:0xffffff,side:THREE.DoubleSide});
   {const pp=[],uu=[],ix=[];let L=0;for(let i=0;i<=RIV_END;i++){const q=P[i],q2=P[Math.min(RIV_END,i+1)],q1=P[Math.max(0,i-1)],tx=q2.x-q1.x,tz=q2.z-q1.z,l=Math.hypot(tx,tz)||1,nx_=-tz/l*RIVER.w/2,nz_=tx/l*RIVER.w/2;
       if(i)L+=q.distanceTo(P[i-1]);const y=RWY[i]+.02;pp.push(q.x+nx_,y,q.z+nz_,q.x-nx_,y,q.z-nz_);uu.push(0,L/6,1,L/6);if(i<RIV_END){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}}
@@ -165,7 +188,7 @@ function buildIsland(){
     worldG.add(g)}
   // ---- コースの土台（白〜クリーム色の厚み）：一本の連続した道 ----
   CURVES.forEach(arr=>{
-    const n=arr.length,pp=[],cc=[],ix=[],W=3.5,T=1.05,cTop=[1,.96,.84],cSide=[.95,.87,.7];
+    const n=arr.length,pp=[],cc=[],ix=[],W=3.6,T=1.7,cTop=[1,.96,.84],cSide=[.95,.87,.7];
     arr.forEach((q,i)=>{const a=arr[Math.max(0,i-1)],b=arr[Math.min(n-1,i+1)],tx=b.x-a.x,tz=b.z-a.z,l=Math.hypot(tx,tz)||1,nx_=-tz/l*W/2,nz_=tx/l*W/2;
       pp.push(q.x+nx_,q.y,q.z+nz_, q.x-nx_,q.y,q.z-nz_, q.x+nx_,q.y-T,q.z+nz_, q.x-nx_,q.y-T,q.z-nz_);
       cc.push(...cTop,...cTop,...cSide,...cSide);

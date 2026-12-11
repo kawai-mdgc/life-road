@@ -4,10 +4,10 @@ let renderer,scene,camP,camO,cam,sun,hemi;
 const POS={},HEAD={},TILE={};
 let curveMain=null;const branchCurves={};
 const worldG=new THREE.Group();
-const TILE_COL={yellow:0xffd166,green:0x62d49a,red:0xff7f8a,blue:0x66b2ff,gold:0xf4bd3a};          // やわらかいが、ひと目で見分けられる5色
-const SKY=[0xbfe6ff,0xcfe0f2,0xcdeeff,0xc2e0ff,0xffe0bd,0xffc7ad];
+const TILE_COL={yellow:0xffd43b,green:0x4fdc8c,red:0xff6b7f,blue:0x4aa8ff,gold:0xf7b500};          // やわらかいが、ひと目で見分けられる5色
+const SKY=[0x9bd8ff,0xaed6f5,0xa9e4ff,0x9fd0ff,0xffd9a8,0xffbfa0];
 const GROUND=[0xd6f0b0,0xc8d0e0,0xc2e8b4,0xa9d3a8,0xf4c98e,0xf6e6bd];             // 章ごとの色（芝ににじませる淡い色）
-const GROUND_BASE=0x84d85c,SEA_COL=0x4fb0e0,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
+const GROUND_BASE=0x4fcb1c,SEA_COL=0x3fb4ee,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
 const FONT='"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP","Roboto",sans-serif';
 const matCache={};
 function mat(c,shin=80,extra){      // つやのあるプラスチック風
@@ -95,9 +95,8 @@ function tileTexture(sq){                                // マスの上面（25
   const tex=canvasTex(256,256,(ctx)=>{
     ctx.scale(2,2);
     const g=ctx.createRadialGradient(52,46,6,64,64,70);g.addColorStop(0,'#ffffff');g.addColorStop(.35,hex(base));g.addColorStop(1,hex(base));
-    ctx.fillStyle='#fff';rr(ctx,0,0,128,128,22);ctx.fill();
-    ctx.fillStyle=hex(base);rr(ctx,4,4,120,120,19);ctx.fill();
-    ctx.globalAlpha=.55;ctx.fillStyle=g;rr(ctx,4,4,120,120,19);ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle=hex(base);ctx.fillRect(0,0,128,128);
+    ctx.globalAlpha=.5;ctx.fillStyle=g;ctx.fillRect(0,0,128,128);ctx.globalAlpha=1;
     ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);rr(ctx,11,11,106,106,13);ctx.stroke();ctx.setLineDash([]);
     let icon={yellow:'coin',green:'clover',red:'warn',blue:'q',gold:'flag'}[sq.c];
     if(sq.c==='blue')icon={item:'card',duel:'roulette',family:'heart',job:'tie',event:'q',lottery:'ticket'}[sq.k];
@@ -166,7 +165,8 @@ function buildTiles(){                                   // 厚みのある四�
     const body=mesh(G_('tbody'+W,()=>rbGeo(Lg,.34,W,.13)),mat(0xfff1d4,16),0,.17,0,g);          // 側面は白〜クリーム色
     body.rotation.y=Math.atan2(-h.z,h.x);
     const base=body;
-    const top=mesh(G_('ttop'+W,()=>new THREE.PlaneGeometry(W-.3,W-.3)),new THREE.MeshLambertMaterial({map:tileTexture(sq)}),0,.352,0,g);
+    const yaw=Math.atan2(-h.z,h.x),piv=new THREE.Group();piv.rotation.y=yaw+(h.x<0?Math.PI:0);g.add(piv);     // 上面の色は、下の土台と同じ向きにぴったり合わせる
+    const top=mesh(G_('ttop'+W,()=>new THREE.PlaneGeometry(Lg-.3,W-.3)),new THREE.MeshLambertMaterial({map:tileTexture(sq)}),0,.352,0,piv);
     top.rotation.x=-Math.PI/2;
     if(gold){
       mesh(G_('pole',()=>new THREE.CylinderGeometry(.05,.05,2.2,8)),mat(0xffffff),W*.38,1.4,-W*.38,g);

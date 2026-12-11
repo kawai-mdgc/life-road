@@ -2,11 +2,11 @@
 // 読み込んだモデルは、素材の色を頂点カラーに焼きこんで1つの形にまとめる（建物1つ＝描画1回で軽い）。
 // 読み込み中や失敗時は、それぞれの場所に作ってある簡易モデルをそのまま表示する。
 const GLBC={};
-function glbBake(root,tint){
+function glbBake(root,tint,pick){
   root.updateMatrixWorld(true);
   const B={m:{pos:[],nor:[],col:[],idx:[]},g:{pos:[],nor:[],col:[],idx:[]}};
   root.traverse(o=>{
-    if(!o.isMesh)return;
+    if(!o.isMesh||(pick&&!pick(o)))return;
     const mt=o.material,geo=o.geometry,L=B[(mt.transparent||mt.opacity<1)?'g':'m'],p=geo.attributes.position,n=geo.attributes.normal;
     if(!p||!n)return;
     const base=L.pos.length/3,nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),v=new V3(),nv=new V3();
@@ -31,6 +31,18 @@ function glbBake(root,tint){
   }
   return{g,bb};
 }
+const SPIN=[];                                            // まわる乗り物（観覧車）
+function glbBakeFerris(root,tint){                        // 観覧車：本体・輪・ゴンドラに分けて、輪をまわしてゴンドラは水平をたもつ
+  root.updateMatrixWorld(true);
+  const node=n=>{let r=null;root.traverse(o=>{if(o.name===n)r=o});return r},wp=o=>o.getWorldPosition(new V3());
+  const grp=new THREE.Group(),bb=new THREE.Box3();
+  const part=(name,parent,pivot)=>{const t=glbBake(root,tint,o=>{for(let q=o;q;q=q.parent)if(q.name&&(q.name==='ferris_wheel'||q.name==='ferris_wheel_Wheel'||/^ferris_wheel_Gondola_\d$/.test(q.name)))return q.name===name;return false});t.g.children.forEach(m=>{m.geometry.translate(-pivot.x,-pivot.y,-pivot.z);m.geometry.computeBoundingBox()});bb.union(t.bb);t.g.children.slice().forEach(m=>parent.add(m))};
+  const O=new V3();part('ferris_wheel',grp,O);
+  const wn=node('ferris_wheel_Wheel'),wpos=wp(wn),wg=new THREE.Group();wg.position.copy(wpos);wg.userData.spinWheel=1;grp.add(wg);part('ferris_wheel_Wheel',wg,wpos);
+  for(let i=0;i<10;i++){const gn=node('ferris_wheel_Gondola_'+i);if(!gn)continue;const gp=wp(gn),gg=new THREE.Group();gg.position.copy(gp.clone().sub(wpos));gg.userData.gond=1;wg.add(gg);part('ferris_wheel_Gondola_'+i,gg,gp)}
+  return{g:grp,bb};
+}
+function glbTick(dt){SPIN.forEach(w=>{w.rotation.z+=dt*.22;w.children.forEach(c=>{if(c.userData.gond)c.rotation.z=-w.rotation.z})})}
 function glbLoad(name,tint,tkey,cb){
   const key=name+(tkey||'');
   let e=GLBC[key];
@@ -38,7 +50,7 @@ function glbLoad(name,tint,tkey,cb){
   e=GLBC[key]={t:null,q:[cb],fail:false};
   if(typeof THREE.GLTFLoader==='undefined'){e.fail=true;return}
   new THREE.GLTFLoader().load('assets/'+name+'.glb',gl=>{
-    try{e.t=glbBake(gl.scene,tint)}catch(err){e.fail=true;console.warn('GLB bake failed',name,err);return}
+    try{e.t=name==='ferris_wheel'?glbBakeFerris(gl.scene,tint):glbBake(gl.scene,tint)}catch(err){e.fail=true;console.warn('GLB bake failed',name,err);return}
     e.q.forEach(f=>f(e.t));e.q=[];
     clearTimeout(GLBC.__t);GLBC.__t=setTimeout(()=>{if(window.__worldCheck){worldG.updateMatrixWorld(true);window.__worldCheck=checkWorld()}},2500);   // モデルが入れかわったあとで、配置チェックをやりなおす
   },undefined,()=>{e.fail=true});
@@ -58,6 +70,7 @@ function glbSwap(g,name,o={}){
     if(o.face)g.rotation.y=faceRoad(g.position.x,g.position.z);
     g.updateMatrixWorld(true);
     const oc=occ.find(q=>q.g===g);if(oc)oc.box=new THREE.Box3().setFromObject(g).expandByScalar(.5);
+    w.traverse(q=>{if(q.userData.spinWheel)SPIN.push(q)});
     if(o.done)o.done(w,sxz);
   });
 }

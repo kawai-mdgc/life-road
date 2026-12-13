@@ -138,14 +138,15 @@ function buildIsland(){
   for(let z=IFLD.z0;z<IFLD.z0+IFLD.nz*IFLD.s;z+=5)for(let x=IFLD.x0;x<IFLD.x0+IFLD.nx*IFLD.s;x+=5)if(islM(x,z)>-4){bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);bz0=Math.min(bz0,z);bz1=Math.max(bz1,z)}
   const x0=Math.floor((bx0-8)/S)*S,z0=Math.floor((bz0-8)/S)*S,nx=Math.ceil((bx1-x0+8)/S)+1,nz=Math.ceil((bz1-z0+8)/S)+1,N=nx*nz;
   const pos=new Float32Array(N*3),col=new Float32Array(N*3),type=new Uint8Array(N),hg=new Float32Array(N);
-  const grass=new THREE.Color(GROUND_BASE),tmp=new THREE.Color(),sand=new THREE.Color(SAND_COL),rockC=new THREE.Color(0xb7ad98);
+  const YG=new THREE.Color(0xa9de3c),DG=new THREE.Color(0x3fb83c),grass=new THREE.Color(GROUND_BASE),tmp=new THREE.Color(),sand=new THREE.Color(SAND_COL),rockC=new THREE.Color(0xb7ad98);
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
     const k=j*nx+i,x=x0+i*S,z=z0+j*S,m=islM(x,z);let px=x,pz=z,py,tp=0;
     if(m<=0){tp=2;[px,pz]=islSnap(x,z)}else if(m<=1.2){tp=1;[px,pz]=islSnap(x,z)}
     py=Hfull(px,pz);hg[k]=py;type[k]=tp;pos[k*3]=px;pos[k*3+1]=py;pos[k*3+2]=pz;
     let ch=0,md=1e9;for(const q of CS){const d=(q.x-px)**2+(q.z-pz)**2;if(d<md){md=d;ch=q.ch}}
     tmp.copy(grass).lerp(new THREE.Color(GROUND[ch]),.07);
-    const nz_=Math.sin(px*.21)*Math.sin(pz*.17)*.5+Math.sin(px*.07+2)*Math.cos(pz*.09)*.5;tmp.multiplyScalar(1+nz_*.07+Math.max(0,py)*.012);
+    const nz_=Math.sin(px*.21)*Math.sin(pz*.17)*.5+Math.sin(px*.07+2)*Math.cos(pz*.09)*.5;tmp.multiplyScalar(1+nz_*.07+Math.max(0,py)*.012);{const pn=Math.sin(px*.045+1)*Math.sin(pz*.05+.5)+.5*Math.sin(px*.11-pz*.08);if(pn>.25)tmp.lerp(YG,Math.min(.6,(pn-.25)*.8));else if(pn<-.3)tmp.lerp(DG,Math.min(.5,(-.3-pn)*.7))}      // 草の色にむら：黄緑の日なた／濃い緑の木かげ
+
     const sc=pz-coastZ(px);if(sc>-1)tmp.lerp(sand,sm(-1,1.5,sc));
     if(py<SEA_Y+.8)tmp.lerp(sand,.9);
     col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b;

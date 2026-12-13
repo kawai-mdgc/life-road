@@ -2151,14 +2151,15 @@ function buildIsland(){
   for(let z=IFLD.z0;z<IFLD.z0+IFLD.nz*IFLD.s;z+=5)for(let x=IFLD.x0;x<IFLD.x0+IFLD.nx*IFLD.s;x+=5)if(islM(x,z)>-4){bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);bz0=Math.min(bz0,z);bz1=Math.max(bz1,z)}
   const x0=Math.floor((bx0-8)/S)*S,z0=Math.floor((bz0-8)/S)*S,nx=Math.ceil((bx1-x0+8)/S)+1,nz=Math.ceil((bz1-z0+8)/S)+1,N=nx*nz;
   const pos=new Float32Array(N*3),col=new Float32Array(N*3),type=new Uint8Array(N),hg=new Float32Array(N);
-  const grass=new THREE.Color(GROUND_BASE),tmp=new THREE.Color(),sand=new THREE.Color(SAND_COL),rockC=new THREE.Color(0xb7ad98);
+  const YG=new THREE.Color(0xa9de3c),DG=new THREE.Color(0x3fb83c),grass=new THREE.Color(GROUND_BASE),tmp=new THREE.Color(),sand=new THREE.Color(SAND_COL),rockC=new THREE.Color(0xb7ad98);
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
     const k=j*nx+i,x=x0+i*S,z=z0+j*S,m=islM(x,z);let px=x,pz=z,py,tp=0;
     if(m<=0){tp=2;[px,pz]=islSnap(x,z)}else if(m<=1.2){tp=1;[px,pz]=islSnap(x,z)}
     py=Hfull(px,pz);hg[k]=py;type[k]=tp;pos[k*3]=px;pos[k*3+1]=py;pos[k*3+2]=pz;
     let ch=0,md=1e9;for(const q of CS){const d=(q.x-px)**2+(q.z-pz)**2;if(d<md){md=d;ch=q.ch}}
     tmp.copy(grass).lerp(new THREE.Color(GROUND[ch]),.07);
-    const nz_=Math.sin(px*.21)*Math.sin(pz*.17)*.5+Math.sin(px*.07+2)*Math.cos(pz*.09)*.5;tmp.multiplyScalar(1+nz_*.07+Math.max(0,py)*.012);
+    const nz_=Math.sin(px*.21)*Math.sin(pz*.17)*.5+Math.sin(px*.07+2)*Math.cos(pz*.09)*.5;tmp.multiplyScalar(1+nz_*.07+Math.max(0,py)*.012);{const pn=Math.sin(px*.045+1)*Math.sin(pz*.05+.5)+.5*Math.sin(px*.11-pz*.08);if(pn>.25)tmp.lerp(YG,Math.min(.6,(pn-.25)*.8));else if(pn<-.3)tmp.lerp(DG,Math.min(.5,(-.3-pn)*.7))}      // 草の色にむら：黄緑の日なた／濃い緑の木かげ
+
     const sc=pz-coastZ(px);if(sc>-1)tmp.lerp(sand,sm(-1,1.5,sc));
     if(py<SEA_Y+.8)tmp.lerp(sand,.9);
     col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b;
@@ -2302,9 +2303,9 @@ function buildAreas(){
   // ── 遊び場：ブランコとすべり台（学校のとなり） ──
   {const a=sideSpot(14,-1,3.6,{gap:2.4});if(a){reg('slide',a.x,a.z,3.6);const sl=slide(a.x,a.z,1);const b=sideSpot(15,a.s,2.6,{gap:2.4});if(b){reg('swings',b.x,b.z,2.6);swings(b.x,b.z,.5)}}}
   // ── レジャーエリア：遊園地・観覧車（まとめて） ──
-  {const am=sideSpot(5,-1,6,{gap:5.2})||sideSpot(7,1,6,{gap:5.2});
+  {let am=null;for(const n of [5,7,9,3,11,13,10])for(const sd of [-1,1]){if(!am)am=sideSpot(n,sd,6,{gap:5.2,rim:3})}
    if(am){const e=reg('leisure',am.x,am.z,6),g=new THREE.Group();g.position.set(am.x,0,am.z);worldG.add(g);e.g=g;occ.push({g});glbSwap(g,'amusement_park',{r:6,face:true});
-     for(let t=0;t<24;t++){const a=awayAngle(am.x,am.z)+(t%2?1:-1)*(.5+t*.12),d=11.5,x=am.x+Math.cos(a)*d,z=am.z+Math.sin(a)*d;if(canPlace(x,z,5,{gap:3})){const e2=reg('leisure',x,z,5),g2=new THREE.Group();g2.position.set(x,0,z);worldG.add(g2);e2.g=g2;occ.push({g:g2});glbSwap(g2,'ferris_wheel',{r:5,face:true});break}}
+     for(let t=0;t<80;t++){const a=awayAngle(am.x,am.z)+(t%2?1:-1)*(.4+t*.08),d=11.5+Math.floor(t/20)*2,x=am.x+Math.cos(a)*d,z=am.z+Math.sin(a)*d;if(canPlace(x,z,5,{gap:3,rim:3})){const e2=reg('leisure',x,z,5),g2=new THREE.Group();g2.position.set(x,0,z);worldG.add(g2);e2.g=g2;occ.push({g:g2});glbSwap(g2,'ferris_wheel',{r:5,face:true});break}}
      [-1,1].forEach(sd=>{const q=nearestTile(am.x,am.z),dx=q.x-am.x,dz=q.z-am.z,l=Math.hypot(dx,dz)||1,x=am.x+dx/l*7.6-dz/l*sd*2.8,z=am.z+dz/l*7.6+dx/l*sd*2.8;prop('planter',x,z,.55,()=>propPlanter(x,z,[0xe8564b,0xffc933][sd>0?0:1]),[e])})}}
   // ── 病院：入口に植え込み ──
   {const h=sideSpot(24,1,5.4,{gap:4.8});if(h){const e=reg('hospital',h.x,h.z,5.4);e.g=hospital(h.x,h.z,faceRoad(h.x,h.z));
@@ -2337,6 +2338,31 @@ function buildAreas(){
   {const sp=freeSpot(3,0,5.5,7,26,160);if(sp){const g=new THREE.Group();g.position.set(sp.x,0,sp.z);worldG.add(g);sp.e.g=g;occ.push({g});glbSwap(g,'hot_spring',{r:5.5,face:true});
      for(let i=0;i<3;i++){const a=awayAngle(sp.x,sp.z)+(i-1)*.7,x=sp.x+Math.cos(a)*(5.5+1.2),z=sp.z+Math.sin(a)*(5.5+1.2);prop('rock',x,z,1.1,()=>propRock(x,z,1+i*.15),[sp.e])}}}
 }
+
+// ── 地面の模様：草地だけにせず、石畳・花の草地・砂・畑・グラウンドで変化をつける ──
+const GTEX={};
+function groundTex(kind){
+  if(GTEX[kind])return GTEX[kind];
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const t=canvasTex(128,128,(c,w,h)=>{
+    if(kind==='cobble'){c.fillStyle='#e8dcc4';c.fillRect(0,0,w,h);for(let y=0;y<8;y++)for(let x=0;x<8;x++){const ox=y%2?8:0;c.fillStyle=['#f3e6cf','#e2d2b6','#ecd9c0','#f0dcd0','#dccbb0'][(x*3+y*5)%5];c.fillRect(x*16+ox+1,y*16+1,14,14)}}
+    else if(kind==='meadow'){c.fillStyle='#58bd24';c.fillRect(0,0,w,h);const cl=['#ff8fb0','#ffe14d','#ffffff','#c89bff','#ff9b5e'];for(let i=0;i<110;i++){c.fillStyle=cl[i%5];c.beginPath();c.arc(rnd(4,w-4),rnd(4,h-4),rnd(3,5.5),0,6.3);c.fill()}}
+    else if(kind==='sand'){c.fillStyle='#f4dfa0';c.fillRect(0,0,w,h);c.fillStyle='#e6c987';for(let i=0;i<60;i++)c.fillRect(rnd(0,w),rnd(0,h),2,2)}
+    else if(kind==='farm'){c.fillStyle='#b9824a';c.fillRect(0,0,w,h);for(let y=6;y<h;y+=16){c.fillStyle='#9a6a3a';c.fillRect(0,y,w,5);c.fillStyle='#5fc24a';for(let x=6;x<w;x+=14)c.fillRect(x,y-4,6,5)}}
+    else if(kind==='field'){c.fillStyle='#6cc83c';c.fillRect(0,0,w,h);c.fillStyle='#78d446';for(let x=0;x<w;x+=32)c.fillRect(x,0,16,h);c.strokeStyle='#fff';c.lineWidth=3;c.strokeRect(6,6,w-12,h-12);c.beginPath();c.moveTo(w/2,6);c.lineTo(w/2,h-6);c.stroke();c.beginPath();c.arc(w/2,h/2,20,0,6.3);c.stroke()}
+    else if(kind==='flag'){c.fillStyle='#d8c8b0';c.fillRect(0,0,w,h);for(let i=0;i<14;i++){c.fillStyle=['#e7d8c0','#cdbba0','#efe2cc'][i%3];c.fillRect(rnd(0,w-30),rnd(0,h-22),rnd(18,34),rnd(12,22))}}
+  });t.wrapS=t.wrapT=THREE.RepeatWrapping;return GTEX[kind]=t;
+}
+function decal(kind,x,z,r,o={}){                           // 地面にはる模様（丸 or 四角）。ほかの物をさけて置く
+  const w=o.w,d=o.d,rr=o.w?Math.hypot(o.w,o.d)/2:r;
+  if(!okProp(x,z,rr,o.ign||[]))return null;
+  const e=reg('decal',x,z,rr,{gap:0,deco:true}),H=.6,top=new THREE.MeshLambertMaterial({map:groundTex(kind),color:0xc8c8c8}),side=mat(o.side??0x6fc43a);
+  const geo=o.w?new THREE.BoxGeometry(w,H,d):new THREE.CylinderGeometry(r,r+.25,H,28);
+  const m=new THREE.Mesh(geo,o.w?[side,side,top,side,side,side]:[side,top,side]);
+  m.position.set(x,-.2,z);m.rotation.y=o.ry||0;m.receiveShadow=true;m.userData.flat=1;if(o.w&&o.rot)m.rotation.y=o.rot;
+  if(!o.w){const u=top.map;u.repeat.set(1,1)}
+  worldG.add(m);e.g=m;return e;
+}
 function buildProps(){                                       // 仕上げ：街灯・林・崖の岩（理由のある場所だけ）
   lampsAlong(4,148,9,1);
   // 林：コースから離れたすきまに、種類ごとにまとめて
@@ -2351,6 +2377,15 @@ function buildProps(){                                       // 仕上げ：街�
     if(Math.random()<.5){if(prop('bush',x,z,.8,()=>propBush(x,z,.8+Math.random()*.2)))n++}else{if(prop('bed',x,z,.9,()=>propFlowerbed(x,z,2.0,Math.atan2(-h.z,h.x))))n++}}}
   // 崖と川ぞいの岩：島のふちに少しだけ
   for(let t=0,n=0;t<400&&n<5;t++){const x=R_(-120,140),z=R_(-90,60),m=islM(x,z);if(m>4&&m<9&&canPlace(x,z,1.6,{gap:5,rim:4})){reg('rock',x,z,1.6,{gap:5}).g=propRock(x,z,R_(1.2,1.8));n++}}
+  // 地面の模様
+  {const near=(kind,list)=>{const e=placed.find(q=>q.kind===kind);return e};
+   const sc=placed.find(q=>q.kind==='school'),cf=placed.find(q=>q.kind==='cafe'),pk=placed.find(q=>q.kind==='park'),hp=placed.find(q=>q.kind==='hospital');
+   if(sc){for(const a of [0,1,2,3,4,5,6,7]){const an=awayAngle(sc.x,sc.z)+a*.8,x=sc.x+Math.cos(an)*12,z=sc.z+Math.sin(an)*12;if(decal('field',x,z,0,{w:10,d:6.4,rot:-an,ign:[sc]}))break}}
+   [cf,pk,hp].forEach((e,i)=>{if(!e)return;const q=nearestTile(e.x,e.z),dx=q.x-e.x,dz=q.z-e.z,l=Math.hypot(dx,dz)||1;decal(i===1?'flag':'cobble',e.x+dx/l*(e.r+1.6),e.z+dz/l*(e.r+1.6),3.2,{ign:[e]})});
+   const pts=[];for(let t=0;t<1600;t++){const x=R_(-130,150),z=R_(-90,70);if(islM(x,z)<8)continue;pts.push([x,z])}
+   const kinds=['meadow','meadow','farm','sand','meadow','farm','meadow','sand','meadow','meadow'];let n=0;
+   for(const [x,z] of pts){if(n>=kinds.length)break;const k=kinds[n],r=k==='farm'?3.4:R_(3.2,4.4);let md=1e9;for(const q of allPts)md=Math.min(md,Math.hypot(q.x-x,q.z-z));if(md<5)continue;
+     if(k==='farm'){if(decal('farm',x,z,0,{w:7,d:4.6,rot:R_(0,3),side:0xa9743f}))n++}else if(k==='sand'){if(decal('sand',x,z,r,{side:0xe9cf8a}))n++}else if(decal('meadow',x,z,r))n++}}
 }
 // ===== 3D ワールド（後半）：背景・ルーレット・銀行・車・人形・お札・カメラ =====
 const BANK_POS=new V3(-32,0,0),ROUL_POS=new V3(0,0,0);

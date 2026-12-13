@@ -1,6 +1,6 @@
 // ===== 3D ワールド（後半）：背景・ルーレット・銀行・車・人形・お札・カメラ =====
-const BANK_POS=new V3(-32,0,0),ROUL_POS=new V3(0,0,0);
-const POLICE_POS=new V3(34,0,-6),JAIL_POS=new V3(34,0,6),PATROL_HOME=new V3(26,0,-6),JAIL_GATE=new V3(27,0,6);
+const BANK_POS=new V3(-19,0,-8),ROUL_POS=new V3(0,0,-8);
+const POLICE_POS=new V3(19,0,-14),JAIL_POS=new V3(19,0,-2),PATROL_HOME=new V3(11,0,-14),JAIL_GATE=new V3(12,0,-2);
 let patrol=null;
 const RAINBOW=[0xff3b3b,0xff8a1f,0xffd21f,0xa6e22e,0x2fd36f,0x1fd0d6,0x2f8cff,0x5b5bff,0x9b4dff,0xff4fb0];
 const Roul={free:false,speed:0,max:8,last:-1};
@@ -251,11 +251,10 @@ const coastZ=x=>51+2.4*Math.sin(x*.045)+1.3*Math.sin(x*.11+1.3);          // 陸
 const seaZ=x=>coastZ(x)+12+1.2*Math.sin(x*.07+2);                          // 砂浜と海の境目
 const zoneAt=(x,z)=>z>seaZ(x)?'sea':z>coastZ(x)?'sand':'land';
 const RIVER={w:6,pts:[],curve:null,src:null,bridge:[],half:4};
-function buildRiverPath(){                                                 // 川：水源の池 → マス95の橋 → 海まで途切れない
-  const p=POS[95],h=HEAD[95];let d=new V3(-h.z,0,h.x).normalize();if(d.z<0)d.multiplyScalar(-1);   // 海（南）へ向かう向き
+function buildRiverPath(){                                                 // 川：北東の池 → マス95の橋 → 東の海へ（橋は1本だけ）
+  const p=POS[BRIDGE_N],h=HEAD[BRIDGE_N];let d=new V3(-h.z,0,h.x).normalize();if(d.z>0)d.multiplyScalar(-1);   // 北（海）へ向かう向き
   const side=new V3(h.x,0,h.z).normalize(),P=(t,sd=0)=>p.clone().addScaledVector(d,t).addScaledVector(side,sd).setY(0);
-  const pts=[P(-31,5),P(-24,1.5),P(-16,-2.5),P(-8,0),P(0,0),P(7,0)];
-  let t=12,sd=0;for(let i=0;i<40;i++){const q=P(t,sd);pts.push(q);if(q.z>seaZ(q.x)+7)break;t+=5;sd=Math.sin(i*1.1)*2}
+  const pts=[P(-11,1),P(-7,-1.2),P(-3,.6),P(0,0),P(5,0),P(10,.5),P(16,1),P(24,1),P(34,1)];
   RIVER.curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.5);RIVER.pts=RIVER.curve.getSpacedPoints(160);RIVER.src=pts[0];
   RIVER.bridge=SQDATA.map(q=>q.id).filter(id=>riverDist(POS[id].x,POS[id].z)<RIVER.w/2+1.4);          // 橋の上になるマス
   RIVER.half=Math.max(4,...RIVER.bridge.map(id=>POS[id].distanceTo(p)))+1.6;
@@ -279,6 +278,10 @@ function canPlace(x,z,r,o={}){
   return true;
 }
 function reg(kind,x,z,r,o={}){const e={kind,x,z,r,zone:o.zone||'land',gap:o.gap??ROAD_GAP,res:!!o.res,deco:!!o.deco,g:null};placed.push(e);return e}
+function nearSpot(cx,cz,r,o={},maxd=14){                                  // 設計図の位置のいちばん近くで、ルールに合う場所を探す
+  for(let d=0;d<=maxd;d+=1.2){const n=d<1?1:Math.ceil(d*1.6);for(let k=0;k<n;k++){const a=k/n*6.2832+d*.7,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(canPlace(x,z,r,o))return{x,z,e:reg(o.kind||'obj',x,z,r,o)}}}
+  return null;
+}
 function freeSpot(ch,_unused,r,rad0=5,rad1=22,tries=140,o={}){             // 章のマスのまわりで、ルールに合う場所を探す
   for(let t=0;t<tries;t++){
     const b=chSquares[ch][rnd(chSquares[ch].length)],a=Math.random()*Math.PI*2,d=rad0+Math.random()*(rad1-rad0);
@@ -344,7 +347,7 @@ function buildScenery(){
   buildAreas();                                                            // エリアごとの街並み（areas.js）
   // 第6章 夕焼けの海辺：ヤシは陸のきわ、灯台は砂浜、ヨットは海
   {const sunM=mesh(new THREE.SphereGeometry(9,20,16),new THREE.MeshBasicMaterial({color:0xffc58a,fog:false}),-75,7,170,worldG);sunM.userData.sun=1;sunM.userData.noLift=1;
-   {const p0=POS[143],h0=HEAD[143];grove('palm',p0.x-h0.z*-7,p0.z+h0.x*-7,4,3.5,.9,1.1);grove('palm',POS[148].x+h0.z*6,POS[148].z-h0.x*6,3,3,.9,1.1)}
+   
    for(let t=0,n=0;t<200&&n<1;t++){const x=R(-130,-40),z=(coastZ(x)+seaZ(x))/2;if(canPlace(x,z,2.2,{zone:'sand'})){reg('lighthouse',x,z,2.2,{zone:'sand'}).g=lighthouse(x,z);n++}}
    for(let t=0,n=0;t<300&&n<4;t++){const x=R(-140,140),z=seaZ(x)+R(8,34);if(canPlace(x,z,2.4,{zone:'sea'})){reg('boat',x,z,2.4,{zone:'sea'}).g=sailboat(x,z,Math.random()*3);n++}}
    const p=POS[150],h=HEAD[150],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);   // ゴールの門
@@ -371,7 +374,7 @@ function buildScenery(){
   buildWeddingSites();
   buildProps();
   {const p=POS[1],h=HEAD[1],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2})}   // スタートのゲート
-  for(let i=0;i<16;i++)cloud((Math.random()-.5)*520,36+Math.random()*18,(Math.random()-.5)*300-10,.9+Math.random()*1.2);
+  for(let i=0;i<14;i++){const a=i/14*6.283+Math.random()*.3,rr=120+Math.random()*130;cloud(Math.cos(a)*rr*1.3,36+Math.random()*18,Math.sin(a)*rr*.8-6,.9+Math.random()*1.2)}   // 雲は島のまわりだけ（コースやプレイ画面にかからない）
 }
 
 /* ---------- 街の小物：街灯・花壇・ベンチ・車・植え込みなど。建物や道のまわりに意味をもって置く ---------- */
@@ -460,7 +463,7 @@ const JAIL_OFF=[[-1.6,-1.1],[0,-1.1],[1.6,-1.1],[-1.6,1.1],[0,1.1],[1.6,1.1]];
 /* ---------- 障害物をよけて進む：台帳 placed の物・海・川（橋以外）を通らない道すじを探す ---------- */
 const NAV={S:2,x0:-156,z0:-96,nx:157,nz:84};
 function navBlocked(){
-  const {S,x0,z0,nx,nz}=NAV,g=new Uint8Array(nx*nz),p95=POS[95];
+  const {S,x0,z0,nx,nz}=NAV,g=new Uint8Array(nx*nz),p95=POS[BRIDGE_N];
   const obs=placed.filter(e=>e.kind!=='patrol'&&e.kind!=='gate'&&e.zone!=='sea');
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
     const x=x0+i*S,z=z0+j*S;let b=z>seaZ(x)-1||islM(x,z)<1;
@@ -1310,7 +1313,7 @@ const mansions={};                                            // 先に建てて
 function buildMansions(){
   HOUSES.filter(h=>h.n==='ワンルームマンション'||h.n==='タワーマンション').forEach(h=>{
     const g=houseModel(h),b=new THREE.Box3().setFromObject(g),sz=b.getSize(new V3()),r=Math.hypot(sz.x,sz.z)/2+.8;
-    const sp=landSpot(shuffle([1,2,0,4]),0,r,8,20,{kind:'mansion'});
+    const sp=nearSpot(-14,-30,r,{kind:'mansion'},45)||landSpot(shuffle([1,2,0,4]),0,r,8,20,{kind:'mansion'});
     g.position.set(sp.x,0,sp.z);g.rotation.y=facePath(sp);worldG.add(g);sp.e.g=g;   // 透かし対象にはしない（一室が立つ場面で本体が消えないように）
     mansions[h.n]={g,used:[],h};
   });
@@ -1664,18 +1667,17 @@ function carPhoto(p,title){                                    // 新車：リ�
 }
 
 /* ---------- 結婚式場・役所（地上に実物を建てる）と、結婚式の動画・写真 ---------- */
-const WEDSPOT={},WEDSITE={},WED_R={0:14,1:11.5,2:9},ARCHZ=gr=>gr===2?-2.6:-.6;
+const WEDSPOT={},WEDSITE={},WED_R={0:14,1:11.5,2:9},WS=.72,ARCHZ=gr=>gr===2?-2.6:-.6;
 const WED_NAME={0:'グランドウェディング',1:'ちいさなチャペル',2:'市役所'};
-function weddingSpots(){                                      // 場所を先に確保する（このあと木や建物がよける）
-  [[0,14],[1,11.5],[2,9]].forEach(([gr,r])=>{
-    const sp=landSpot(shuffle([1,2,3,4,0]),0,r,12,34,{kind:'wedding'});
+function weddingSpots(){                                      // 場所を先に確保する：役所は中央の街区、式場は高級住宅街
+  [[2,9,0,-26],[0,14,22,-27],[1,11.5,-22,-27]].forEach(([gr,R,cx,cz])=>{const r=R*WS,sp=nearSpot(cx,cz,r,{kind:'wedding'},45);
     if(sp)WEDSPOT[gr]={x:sp.x,z:sp.z,r,rot:facePath(sp),e:sp.e};
   });
 }
 function buildWeddingSites(){                                 // 場所に、式場・役所を建てる（いちばん近い道のほうが正面）
   for(const gr of [0,1,2]){
     const sp=WEDSPOT[gr];if(!sp)continue;
-    const g=new THREE.Group();g.rotation.y=sp.rot;g.position.set(sp.x+2*Math.sin(sp.rot),0,sp.z+2*Math.cos(sp.rot));     // ローカル(0,0,-2)が登録した円の中心
+    const g=new THREE.Group();g.rotation.y=sp.rot;g.scale.setScalar(WS);g.position.set(sp.x+2*WS*Math.sin(sp.rot),0,sp.z+2*WS*Math.cos(sp.rot));     // ローカル(0,0,-2)が登録した円の中心
     buildVenue(g,gr,true);worldG.add(g);WEDSITE[gr]={g,rot:sp.rot};      // ※ 実物は登録した円の中におさまる（回転した大きな箱は、はみ出し判定が実際より大きく出るので、ひもづけない）
   }
 }

@@ -1,14 +1,20 @@
 /* ===== 島：外周のある地形・断面・海・川/滝/橋・コースの土台 =====
    ゲームの進行データ（POS/HEAD/マスのID・接続）はそのまま。ここは見た目の高さ(y)と地形だけを作る。 */
-const SEA_Y=-5,SLAB_T=.75,TILE_T=.3;
+const BRIDGE_N=98,SEA_Y=-5,SLAB_T=.75,TILE_T=.3;
 /* ---- 島の形：コースからの距離でつくる（コースに沿ったコンパクトな島） ---- */
 let IFLD=null;
-function islMargin(x,z){return 19+4*Math.sin(x*.05+1)*Math.cos(z*.06)+3.5*Math.sin((x-z)*.09)+2*Math.sin(x*.13+z*.04)+(z>22?Math.min(9,(z-22)*.3):0)}
-function islandField(){
-  const A=CS.map(q=>[q.x,q.z]);for(let x=-84;x<=96;x+=6)A.push([x,0]);for(let x=-60;x<=70;x+=8){A.push([x,-14]);A.push([x,14])}
-  const s=2.5,x0=-190,z0=-150,nx=Math.ceil(380/s),nz=Math.ceil(250/s),d=new Float32Array(nx*nz);
-  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*s,z=z0+j*s;let m=1e9;for(const a of A){const q=(a[0]-x)**2+(a[1]-z)**2;if(q<m)m=q}d[j*nx+i]=Math.sqrt(m)}
-  for(let pass=0;pass<3;pass++){const t=new Float32Array(d.length);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){let sum=0,c=0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<nx&&jj<nz){sum+=d[jj*nx+ii];c++}}t[j*nx+i]=sum/c}d.set(t)}
+const ISL_OUT=[[-78,43],[-58,48],[-30,42],[0,41],[30,42],[56,45],[72,35],[78,15],[77,-5],[80,-24],[76,-46],[50,-57],[20,-59],[-10,-57],[-40,-51],[-64,-45],[-75,-31],[-80,-10],[-80,12],[-80,30]];   // 島の外周（設計図）
+function islMargin(x,z){return 0}
+let ISL_POLY=null;
+function islPoly(){if(ISL_POLY)return ISL_POLY;const P=ISL_OUT,N=P.length,o=[];
+  for(let i=0;i<N;i++){const p0=P[(i-1+N)%N],p1=P[i],p2=P[(i+1)%N],p3=P[(i+2)%N];for(let k=0;k<10;k++){const u=k/10,u2=u*u,u3=u2*u,f=(a,b,c,d)=>.5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u2+(-a+3*b-3*c+d)*u3);o.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
+  return ISL_POLY=o}
+function islandField(){                                    // 外周ポリゴンまでの符号つき距離（外がプラス、内がマイナス）
+  const poly=islPoly(),n=poly.length,s=2.5,x0=-190,z0=-150,nx=Math.ceil(380/s),nz=Math.ceil(250/s),d=new Float32Array(nx*nz);
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*s,z=z0+j*s;let m=1e18,c=false;
+    for(let k=0,l=n-1;k<n;l=k++){const a=poly[l],b=poly[k],ex=b[0]-a[0],ez=b[1]-a[1];let t=((x-a[0])*ex+(z-a[1])*ez)/(ex*ex+ez*ez);t=Math.max(0,Math.min(1,t));const dx=x-a[0]-ex*t,dz=z-a[1]-ez*t,q=dx*dx+dz*dz;if(q<m)m=q;
+      if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}
+    d[j*nx+i]=c?-Math.sqrt(m):Math.sqrt(m)}
   IFLD={x0,z0,s,nx,nz,d};
 }
 function islD(x,z){const F=IFLD,fx=(x-F.x0)/F.s,fz=(z-F.z0)/F.s,i=Math.floor(fx),j=Math.floor(fz);if(i<0||j<0||i>=F.nx-1||j>=F.nz-1)return 99;
@@ -17,7 +23,7 @@ function islM(x,z){return islMargin(x,z)-islD(x,z)}        // 島の内側がプ
 function islSnap(x,z){                                      // 外周線の上へ寄せる
   for(let it=0;it<4;it++){const m=islM(x,z),e=.8,gx=(islD(x+e,z)-islD(x-e,z)),gz=(islD(x,z+e)-islD(x,z-e)),l=Math.hypot(gx,gz)||1;x+=gx/l*m;z+=gz/l*m}
   return[x,z]}
-const ISL_C={x:10,z:-4};
+const ISL_C={x:0,z:-6};
 function islContour(N){                                     // 島の中心から放射状に外周を探す
   const pts=[];for(let i=0;i<N;i++){const th=i/N*Math.PI*2,c=Math.cos(th),s=Math.sin(th);let r=190;while(r>0&&islM(ISL_C.x+c*r,ISL_C.z+s*r)<=0)r-=1;let lo=r,hi=r+1;for(let k=0;k<8;k++){const mid=(lo+hi)/2;if(islM(ISL_C.x+c*mid,ISL_C.z+s*mid)>0)lo=mid;else hi=mid}pts.push([ISL_C.x+c*lo,ISL_C.z+s*lo])}
   for(let pass=0;pass<2;pass++){const q=pts.map((p,i)=>{const a=pts[(i+N-1)%N],b=pts[(i+1)%N];return[(a[0]+p[0]*2+b[0])/4,(a[1]+p[1]*2+b[1])/4]});q.forEach((v,i)=>pts[i]=v)}
@@ -45,11 +51,14 @@ const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t
 const lerpN=(a,b,k)=>a+(b-a)*k;
 
 /* ---- コースの高さ（マス番号ごとに決める。ゆるやかな上り下り） ---- */
-const KEYH=[[1,0],[8,.2],[16,1.6],[24,.4],[32,2.6],[40,.8],[48,3.8],[56,5.4],[64,3],[72,5.8],[80,3.2],[88,1.3],[95,2.6],[102,.8],[110,3.6],[118,6.2],[126,7.2],[134,5],[142,2],[150,.6]];
-function keyH(n){
-  if(n<=KEYH[0][0])return KEYH[0][1];
-  for(let i=1;i<KEYH.length;i++)if(n<=KEYH[i][0]){const a=KEYH[i-1],b=KEYH[i],k=(n-a[0])/(b[0]-a[0]);return lerpN(a[1],b[1],(1-Math.cos(k*Math.PI))/2)}
-  return KEYH[KEYH.length-1][1];
+/* 地形の高さの設計：南の低地(1) → 中段(3) → 北の高台(6) → 城の丘(9)。北東（遊園地・川）は中段のまま */
+function designH(x,z){
+  const lowMid=1-sm(14,26,z),midHigh=(1-sm(-26,-12,z))*(1-.9*sm(34,50,x)),hd=Math.hypot(x+55,z+28);
+  return 1.0+2.0*lowMid+3.0*midHigh+3.5*Math.exp(-hd*hd/200);
+}
+function keyH(n){                                          // コースの高さ：その場所の設計高さにそって、ゆるやかに
+  const i=Math.max(1,Math.min(150,n)),a=Math.floor(i),b=Math.min(150,a+1),k=i-a,pa=POS[a],pb=POS[b];
+  return lerpN(designH(pa.x,pa.z),designH(pb.x,pb.z),k);
 }
 const BR_ENDS={U:[20,21],W:[20,21],S:[80,81],R:[80,81],D:[86,90],C:[86,90],G:[120,124]},BR_CH={U:0,W:0,S:2,R:2,D:3,C:3,G:4};
 let CS=[],CURVES=[];                                      // コース上の点：{x,z,y(土台の上面),ch}
@@ -65,9 +74,7 @@ function islandInit(){                                    // 道ができた直�
 }
 
 /* ---- 地形の高さ ---- */
-const BUMPS=[[-92,-48,14,4.2],[118,-30,14,4.8],[104,44,12,3.4],[-90,38,12,3.2],[12,-62,16,5],[-55,5,18,2.6],[95,3,16,2.4],[-20,-20,10,2.6],[62,-15,11,3],[-65,-22,9,2.4],[20,30,9,2.2]];
-function hBase(x,z){let h=.25*Math.sin(x*.05+1)*Math.cos(z*.06);for(const b of BUMPS){const d2=((x-b[0])**2+(z-b[1])**2)/(2*b[2]*b[2]);if(d2<9)h+=b[3]*Math.exp(-d2)}
-  if(RIVER.src){const d2=((x-RIVER.src.x)**2+(z-RIVER.src.z)**2)/(2*10*10);if(d2<9)h+=3.6*Math.exp(-d2)}return h}
+function hBase(x,z){return designH(x,z)+.25*Math.sin(x*.05+1)*Math.cos(z*.06)}
 let RWY=[],RIV_END=0,FALL_I=0,PLAT=[];                    // 川の水面の高さ、川の終わり、滝の位置、ならした土地
 const PONDS=[];                                            // 池：{x,z,r,wy}  くぼませて水をはる
 function riverCarve(x,z,h){
@@ -84,7 +91,6 @@ function Hpre(x,z,nr){
   let h=hBase(x,z),sw=0,sh=0,md=1e9;
   for(const q of CS){const d2=(q.x-x)**2+(q.z-z)**2;if(d2<md)md=d2;if(d2<300){const w=Math.exp(-d2/50);sw+=w;sh+=w*(q.y-SLAB_T)}}
   if(sw>1e-6){const dd=Math.sqrt(md);h=lerpN(h,sh/sw,1-sm(5,15,dd));h=lerpN(h,Math.round(h/1.5)*1.5,.6*sm(7,15,dd))}      // 道から離れたところは、段差のある芝生に
-  {const m=islM(x,z);h=lerpN(Math.min(h,1.2),h,sm(0,9,m))}                                   // 島のふちはなだらかに低く
   if(!nr)h=riverCarve(x,z,h);
   const s=z-coastZ(x),bt=sm(-3,1,s),yb=-.3*Math.max(s,0)-.55*Math.max(s-3,0);
   h=lerpN(h,yb,bt);
@@ -121,10 +127,10 @@ function rippleTex(base,line){return canvasTex(256,256,(c,w,h)=>{c.fillStyle=bas
 function buildIsland(){
   const R=(a,b)=>a+Math.random()*(b-a);
   // 川の水面の高さ：池 → 滝 → 橋 → 海ぎわ
-  const P=RIVER.pts;RIV_END=P.length-1;while(RIV_END>0&&P[RIV_END].z>coastZ(P[RIV_END].x)+1.5)RIV_END--;
-  let iB=0,bm=1e9;P.forEach((q,i)=>{const d=q.distanceTo(POS[95]);if(d<bm){bm=d;iB=i}});
+  const P=RIVER.pts;RIV_END=P.length-1;while(RIV_END>0&&islM(P[RIV_END].x,P[RIV_END].z)<1.2)RIV_END--;
+  let iB=0,bm=1e9;P.forEach((q,i)=>{const d=q.distanceTo(POS[BRIDGE_N]);if(d<bm){bm=d;iB=i}});
   let acc=0;FALL_I=1;for(let i=1;i<=RIV_END;i++){acc+=P[i].distanceTo(P[i-1]);if(acc>16){FALL_I=i;break}}
-  const wyB=POS[95].y-SLAB_T-3.4,hn=P.map(q=>Hpre(q.x,q.z,1)-.45);
+  const wyB=POS[BRIDGE_N].y-SLAB_T-3.4,hn=P.map(q=>Hpre(q.x,q.z,1)-.45);
   RWY=[];hn.forEach((h,i)=>RWY.push(i?Math.min(RWY[i-1],h):h));
   for(let i=FALL_I+2;i<RWY.length;i++)RWY[i]=Math.min(RWY[i],RWY[FALL_I]-2.2);          // 滝：ここで一段おちる
   for(let i=iB;i<RWY.length;i++)RWY[i]=Math.min(RWY[i],wyB);
@@ -204,7 +210,7 @@ function buildIsland(){
     const fg=new THREE.PlaneGeometry(RIVER.w*.92,yTop-yBot+.5),fm=mesh(fg,FALL_M,(f.x+f2.x)/2,(yTop+yBot)/2+.1,(f.z+f2.z)/2,worldG);fm.rotation.y=Math.atan2(dx,dz)+Math.PI/2*0;fm.userData.noLift=1;fm.userData.flat=1;fm.lookAt(fm.position.x+dx,fm.position.y,fm.position.z+dz);
     for(let i=0;i<4;i++){const rk=propRock(f.x+dz/dl*(RIVER.w/2+.9)*(i%2?1:-1)+dx/dl*i*.8,f.z-dx/dl*(RIVER.w/2+.9)*(i%2?1:-1),1+Math.random()*.7);rk.userData.noLift=1;rk.position.y=Hfull(rk.position.x,rk.position.z)-.3}
   }
-  {const p=POS[95],h=HEAD[95],g=new THREE.Group(),L=Math.max(RIVER.half*2,14);g.position.copy(p);g.rotation.y=Math.atan2(-h.z,h.x);g.userData.lifted=1;       // 橋：クリーム色の石のアーチ橋（コースと一体）
+  {const p=POS[BRIDGE_N],h=HEAD[BRIDGE_N],g=new THREE.Group(),L=Math.max(RIVER.half*2,14);g.position.copy(p);g.rotation.y=Math.atan2(-h.z,h.x);g.userData.lifted=1;       // 橋：クリーム色の石のアーチ橋（コースと一体）
     const cream=mat(0xf6e6c2,18),dk=mat(0xe6d2a6,14),bedY=RWY[iB]-.9-p.y;
     mesh(new THREE.BoxGeometry(L,1.1,3.7),cream,0,-1.1,0,g);
     [-1,1].forEach(sd=>{mesh(new THREE.BoxGeometry(L,.5,.35),dk,0,.55+.0,sd*1.75,g);for(let x=-L/2+.5;x<=L/2-.4;x+=2){mesh(new THREE.BoxGeometry(.4,.6,.4),cream,x,.55,sd*1.75,g)}});

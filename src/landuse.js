@@ -4,7 +4,11 @@
    建物の置き場所が決まったあとに描くので、道路や広場は建物をよけ、建物の玄関は道路に向く。 */
 let LU=null;
 const LU_PAL=[['cobble','#f4e8cc','#d6c39b'],['brick','#f5dfc9','#d9b896'],['tile','#f0ead8','#d0c5a8'],['tile','#e6e3da','#c4c0b4'],['brick','#f0d9b6','#d0b085'],['tile','#f4f1e6','#d6d0bb']];
-const STREETS=[[8,16],[22,27],[28,50],[52,76]];            // 生活道路（アスファルト）を通すマスの範囲：通学路・病院前・商店街とオフィス街・住宅街
+/* 街区（舗装する所）：[名前, x0,z0,x1,z1, 柄, ふちの色]  それ以外はすべて芝生。建物ごとの円形舗装や、コースと並走する道路はつくらない */
+const BLOCKS=[
+  ['school',-70,19,-50,45,2],['station',-50,17.5,-38,29,0],['shops',-38,18,27,34,1],
+  ['offices',-34,2,34,13,3],['civic',-31,-34,32,2,5],['alley',39,3,67,7.2,3],
+  ['amuse',42,22,74,41,0],['spa',30,26,50,40,0],['castle',-64,-35,-46,-21,0]];
 function luPattern(c,type,c1,c2){
   const p=document.createElement('canvas');p.width=p.height=48;const g=p.getContext('2d');g.fillStyle=c2;g.fillRect(0,0,48,48);g.fillStyle=c1;
   if(type==='cobble'){for(let y=0;y<4;y++)for(let x=0;x<4;x++){const ox=y%2?6:0;g.fillRect(x*12+ox+1,y*12+1,10,10);g.fillRect(x*12+ox-11,y*12+1,10,10)}}
@@ -13,53 +17,23 @@ function luPattern(c,type,c1,c2){
   return c.createPattern(p,'repeat');
 }
 function paintLandUse(){
-  if(!CS.length)return;
-  const xs=CS.map(q=>q.x),zs=CS.map(q=>q.z),M=34,x0=Math.min(...xs)-M,x1=Math.max(...xs)+M,z0=Math.min(...zs)-M,z1=Math.max(...zs)+M;
-  const S=Math.min(9,3072/(x1-x0),3072/(z1-z0)),W=Math.ceil((x1-x0)*S),H=Math.ceil((z1-z0)*S);
+  const x0=-86,x1=86,z0=-64,z1=52,S=Math.min(9,3072/(x1-x0),3072/(z1-z0)),W=Math.ceil((x1-x0)*S),H=Math.ceil((z1-z0)*S);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
   const X=x=>(x-x0)*S,Z=z=>(z-z0)*S,pats=LU_PAL.map(p=>luPattern(c,...p));
   const circ=(x,z,r)=>{c.beginPath();c.arc(X(x),Z(z),r*S,0,6.2832);c.fill()};
-  const poly=(pts,w,col)=>{c.strokeStyle=col;c.lineWidth=w*S;c.lineJoin=c.lineCap='round';c.beginPath();pts.forEach((p,i)=>i?c.lineTo(X(p.x),Z(p.z)):c.moveTo(X(p.x),Z(p.z)));c.stroke()};
-  const obst=placed.filter(e=>e.r>=.9&&!e.deco);
-  // 1) 街区の舗装：コースにそった帯。章ごとに石畳・レンガ・タイルを切りかえる
-  CS.forEach((q,i)=>{c.fillStyle=pats[Math.min(5,q.ch)];circ(q.x,q.z,[8,8.5,10,11,9,9][Math.min(5,q.ch)]*(1+.16*Math.sin(i*.31)))});
-  // 2) 芝生にする所：住宅の庭・公園・山・池・川岸・島のふち
+  const rect=(a,b,x,z,rad)=>{const r=rad*S;c.beginPath();c.moveTo(X(a)+r,Z(b));c.arcTo(X(x),Z(b),X(x),Z(z),r);c.arcTo(X(x),Z(z),X(a),Z(z),r);c.arcTo(X(a),Z(z),X(a),Z(b),r);c.arcTo(X(a),Z(b),X(x),Z(b),r);c.closePath();c.fill()};
+  // 1) 街区ぜんたいを、ひとつづきの舗装に（縁取りの歩道＋石畳／レンガ／タイル）
+  BLOCKS.forEach(([nm,a,b,x,z,p])=>{c.fillStyle='#dccdab';rect(a-.5,b-.5,x+.5,z+.5,2.2);c.fillStyle=pats[p];rect(a,b,x,z,1.8)});
+  // 2) 学校の校庭（砂）
+  c.fillStyle='#e6d09a';rect(-69,21,-55,31,1.5);
+  // 3) 中央のルーレット広場（街区の中の円形の広場）
+  {const R=12.2,cx=0,cz=-8;c.fillStyle='#dccdab';circ(cx,cz,R+.5);c.fillStyle=pats[0];circ(cx,cz,R);c.fillStyle='#f6bdc8';circ(cx,cz,R-1.5);c.fillStyle=pats[2];circ(cx,cz,R-2.2)}
+  // 4) 水辺・島のふちは芝生・砂に戻す
   c.globalCompositeOperation='destination-out';c.fillStyle='#000';
-  placed.forEach(e=>{
-    if(e.kind==='house'||e.kind==='mansion')circ(e.x,e.z,e.r+1.4);
-    else if(e.kind==='park')circ(e.x,e.z,e.r+3.2);
-    else if(e.kind==='mountain'||e.kind==='pond')circ(e.x,e.z,e.r+1.5);
-  });
-  RIVER.pts.forEach((p,i)=>{if(i%2===0&&i<=RIV_END)circ(p.x,p.z,RIVER.w/2+3.6)});
-  for(let z=z0;z<z1;z+=2)for(let x=x0;x<x1;x+=2)if(islM(x,z)<4.8)circ(x,z,2.4);
+  RIVER.pts.forEach((p,i)=>{if(i<=RIV_END)circ(p.x,p.z,RIVER.w/2+1.2)});
+  PONDS.forEach(q=>circ(q.x,q.z,q.r+2.2));
+  for(let z=z0;z<z1;z+=2)for(let x=x0;x<x1;x+=2)if(islM(x,z)<3.2)circ(x,z,2.2);
   c.globalCompositeOperation='source-over';
-  // 3) コースのまわりの歩道（コースが主役：クリーム色の細い縁どり）
-  CURVES.forEach(arr=>{poly(arr,7.4,'#dccdab');poly(arr,6.6,'#f4ead0')});
-  // 4) 生活道路：コースの両がわに、柔らかいグレーのアスファルト＋縁石＋歩道
-  const L=curveMain.getLength(),streets=[];
-  STREETS.forEach(([a,b])=>{
-    const N=Math.max(4,Math.round((b-a)/149*L/1.2)),sides=[[],[]];
-    for(let i=0;i<=N;i++){const u=(a-1+(b-a)*i/N)/149,p=curveMain.getPointAt(u),t=curveMain.getTangentAt(u);t.y=0;t.normalize();
-      [-1,1].forEach((sd,k)=>sides[k].push({x:p.x-t.z*sd*4.2,z:p.z+t.x*sd*4.2,tx:t.x,tz:t.z,nx:-t.z*sd,nz:t.x*sd}))}
-    sides.forEach(s=>{poly(s,13.6-8.4+5.6,'#f4ead0');streets.push(s)});
-    sides.forEach(s=>poly(s,3.4,'#f7f0dc'));sides.forEach(s=>poly(s,2.8,'#aaa8a2'));
-  });
-  // 5) 横断歩道：建物の玄関まえのアスファルトに
-  const zeb=(p)=>{c.save();c.translate(X(p.x),Z(p.z));c.rotate(Math.atan2(p.tz,p.tx));c.fillStyle='#fbf8f0';for(let k=-1;k<=1;k++)c.fillRect((k*1.05-.3)*S,-1.4*S,.6*S,2.8*S);c.restore()};
-  const zs_=[];
-  placed.forEach(e=>{if(!['house','building','bank','cafe','hospital','school','police'].includes(e.kind))return;let best=null,bd=11;
-    streets.forEach(s=>s.forEach(p=>{const d=Math.hypot(p.x-e.x,p.z-e.z);if(d<bd){bd=d;best=p}}));
-    if(best&&zs_.every(q=>Math.hypot(q.x-best.x,q.z-best.z)>7)){zs_.push(best);zeb(best)}});
-  // 6) 建物の敷地（広場・駐車場・校庭）
-  placed.forEach(e=>{
-    if(['bank','building','cafe','hospital','mansion','wedding','leisure','police'].includes(e.kind)){c.fillStyle='#dccdab';circ(e.x,e.z,e.r+1.7);c.fillStyle=pats[e.kind==='building'||e.kind==='bank'?3:e.kind==='cafe'?0:2];circ(e.x,e.z,e.r+1.3)}
-    if(e.kind==='school'){const q=nearestTile(e.x,e.z),dx=e.x-q.x,dz=e.z-q.z,l=Math.hypot(dx,dz)||1;c.fillStyle='#e6d09a';circ(e.x+dx/l*5,e.z+dz/l*5,e.r+3.2)}     // 校庭（砂）
-  });
-  // 7) 中央のルーレット広場（円形の石畳）と、そこからのびる歩道
-  {const R=10.5;c.fillStyle='#dccdab';circ(0,0,R+.55);c.fillStyle=pats[0];circ(0,0,R);c.fillStyle='#f6bdc8';circ(0,0,R-1.4);c.fillStyle=pats[2];circ(0,0,R-2.1);
-    for(let k=0;k<10;k++){const an=k/10*6.2832+.31,pts=[];let ok=true;
-      for(let d=R-.5;d<46;d+=1){const x=Math.cos(an)*d,z=Math.sin(an)*d;if(islM(x,z)<5||obst.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+1.2)||CS.some(q=>Math.hypot(q.x-x,q.z-z)<4.4)||riverDist(x,z)<RIVER.w/2+2){break}pts.push({x,z})}
-      if(pts.length>6){poly(pts,2.8,'#dccdab');poly(pts,2.2,'#f1e6ca')}}}
   // 絵を地形に貼れるように、アルファだけ保存（芝生かどうかを調べるため）
   const a=new Uint8Array(W*H),im=c.getImageData(0,0,W,H).data;for(let i=0;i<a.length;i++)a[i]=im[i*4+3];
   const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.premultiplyAlpha=true;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;

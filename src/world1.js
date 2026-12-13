@@ -123,11 +123,11 @@ function ribbon(curve,n,w,color,y){
   return new THREE.Mesh(g,new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide}));
 }
 function buildPath(){
-  const X=70,st=17.5,pts=[];
-  for(let i=0;i<=8;i++)pts.push(new V3(-X+i*st,0,-36+(i%2?-7:7)));
-  pts.push(new V3(X+14,0,-20),new V3(X+18,0,0),new V3(X+14,0,20));
-  for(let i=8;i>=0;i--)pts.push(new V3(-X+i*st,0,36+(i%2?7:-7)));
-  const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.4);curve.arcLengthDivisions=3000;curveMain=curve;
+  // 新マップ：街区のあいだを縫って進む1本の道（設計図の通り。南西スタート→東→北東(橋)→北→北西の城の丘でゴール）
+  const pts=[[-66,46],[-73,38],[-73,25],[-65,14],[-50,13],[-38,16],[-24,14],[-8,16],[8,14],[24,16],[40,14],[53,17],
+    [66,17],[75,9],[71,-3],[57,-7],[44,-4],[34,-10],[43,-18],[55,-20],[66,-25],[65,-31],[64,-38],[58,-46],[44,-48],
+    [26,-46],[8,-41],[-10,-43],[-26,-38],[-39,-42],[-51,-40],[-61,-33],[-61,-22],[-54,-15],[-46,-21],[-46,-29]].map(p=>new V3(p[0],0,p[1]));
+  const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.5);curve.arcLengthDivisions=3000;curveMain=curve;
   for(let n=1;n<=150;n++){const t=(n-1)/149;POS[n]=curve.getPointAt(t);HEAD[n]=curve.getTangentAt(t).setY(0).normalize()}
   // 分岐ルート
   function branch(prefix,count,fromN,toN,side,out){
@@ -140,8 +140,8 @@ function buildPath(){
     c.arcLengthDivisions=800;branchCurves[prefix]=c;
     for(let j=1;j<=count;j++){const t=j/(count+1);POS[prefix+j]=c.getPointAt(t);HEAD[prefix+j]=c.getTangentAt(t).setY(0).normalize()}
   }
-  branch('U',12,20,21,-1,17);branch('W',8,20,21,1,12);
-  branch('S',10,80,81,1,15);branch('R',10,80,81,-1,15);
+  branch('U',12,20,21,-1,13);branch('W',8,20,21,1,9);
+  branch('S',10,80,81,1,10);branch('R',10,80,81,-1,10);
   // 追加コース：本線から外へふくらんで、少し先で合流する
   function detour(prefix,count,fromN,toN,side,out,col){
     const A=POS[fromN].clone(),B=POS[toN].clone(),f=B.clone().sub(A).setY(0).normalize(),nrm=new V3(-f.z,0,f.x).multiplyScalar(side),M=A.clone().add(B).multiplyScalar(.5);
@@ -151,7 +151,7 @@ function buildPath(){
   }
   DETOURS.forEach(d=>detour(...d));
 }
-const DETOURS=[['D',8,86,90,1,12,0xf2c14e],['C',8,86,90,-1,14,0x7fb2f0],['G',8,120,124,1,14,0xb06ad9]];   // 置ける場所を総当たりで調べて決めた位置
+const DETOURS=[['D',8,86,90,1,6,0xf2c14e],['C',8,86,90,-1,8,0x7fb2f0],['G',8,120,124,-1,8,0xb06ad9]];   // 置ける場所を総当たりで調べて決めた位置
 function discGeo(R,H,b){                                   // ふちが丸い厚みのあるマス
   const p=[new THREE.Vector2(0,0),new THREE.Vector2(R-b,0)];
   for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;p.push(new THREE.Vector2(R-b+Math.sin(a)*b,b-Math.cos(a)*b))}

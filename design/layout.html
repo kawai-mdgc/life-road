@@ -1,0 +1,42 @@
+<!doctype html><meta charset=utf-8><title>LIFE ROAD 新マップ設計図</title>
+<style>body{margin:0;background:#f7f1e3;font-family:Hiragino Sans,Noto Sans JP,sans-serif;color:#3a2e20}
+.w{max-width:1500px;margin:0 auto;padding:20px}h1{font-size:26px}h2{font-size:19px;margin:26px 0 8px;border-left:6px solid #e8527a;padding-left:10px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}td,th{border:1px solid #e0d4b8;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3e6c8}
+img{width:100%;border-radius:14px;box-shadow:0 4px 14px #0003}.k{display:inline-block;padding:2px 8px;border-radius:8px;background:#fde7ee;margin:2px}</style>
+<div class=w><h1>LIFE ROAD 新マップ設計図（北が上・実装前の確認用）</h1>
+<img src="layout.svg">
+<h2>1. 島の大きさと縮尺</h2>
+<table><tr><th></th><th>いま</th><th>新設計</th></tr>
+<tr><td>島の面積</td><td>約25,100</td><td>約15,359（約39%削減）</td></tr>
+<tr><td>本線コースの長さ</td><td>440（マスの間隔2.95）</td><td>431（マスの間隔2.89。マスの数150・順番・分岐は同じ）</td></tr>
+<tr><td>島の大きさ</td><td>約280×170</td><td>約160×105</td></tr>
+<tr><td>建物・アバター・マスの大きさ</td><td colspan=2>変えない（GLBもそのまま）。島とコースを縮めるので、建物の存在感は相対的に大きくなる</td></tr></table>
+<h2>2. 街区（エリア）と、マス番号の対応</h2>
+<table><tr><th>街区</th><th>マス</th><th>高さ</th><th>内容</th><th>地面</th></tr>
+<tr><td>学校街区（南西）</td><td>1〜20</td><td>低地 1.5</td><td>学校・校庭・桜並木。スタートゲート。卒業/就職の分岐U・Wはここから駅前広場と公園へ</td><td>校庭・広場の舗装（街区ぜんたい）</td></tr>
+<tr><td>商店街＋オフィス街（本通り）</td><td>21〜50</td><td>低地→中段 1.5→3</td><td>コースの南がわに病院・カフェ・コンビニ・パン屋・雑貨店・宝くじ売り場、北がわにオフィス6棟。同じ通りに向かい合う</td><td>南は石畳の街区、北はタイル舗装</td></tr>
+<tr><td>中央の街区（島の中央）</td><td>—</td><td>中段 3</td><td>ルーレット塔（広場の中心）、銀行・警察署・市役所・留置所。オフィス街の裏手にまとめる</td><td>円形の石畳広場＋街区ぜんたいのタイル</td></tr>
+<tr><td>住宅街（東）</td><td>51〜80</td><td>中段 3→2</td><td>住宅6棟が行き止まりの路地をはさんで向かい合う。庭つき。コースがぐるっとまわる</td><td>路地・庭・生け垣</td></tr>
+<tr><td>遊園地・川・橋（北東）</td><td>81〜110</td><td>低地 2→0.5</td><td>遊園地と観覧車を1つの街区に。川の橋(95)、滝、温泉。寄り道D・C</td><td>園内通路の舗装</td></tr>
+<tr><td>高級住宅街（北の高台）</td><td>111〜135</td><td>高台 6</td><td>豪邸2棟・結婚式場2つ（標準・豪華）が、石畳の庭園に面する。寄り道G。中段から階段でのぼる</td><td>庭園の石畳＋芝</td></tr>
+<tr><td>城の丘（北西）</td><td>136〜150</td><td>丘 9</td><td>お城。コースがらせん状にのぼる。ゴール</td><td>丘の芝生</td></tr>
+<tr><td>公園（西）</td><td>—</td><td>中段 3</td><td>池・噴水・ベンチ・桜。分岐Uが通り抜ける</td><td>芝生（ここと丘が主な緑地）</td></tr></table>
+<h2>3. 地面の配分（設計図を格子で数えた値）</h2>
+<table><tr><th>種類</th><th>割合</th><th>目安</th></tr>
+<tr><td>芝生・自然（公園・丘・庭・斜面）</td><td>37%</td><td>30%</td></tr>
+<tr><td>舗装（街区・広場・石畳・歩道）</td><td>29%</td><td>35%</td></tr>
+<tr><td>すごろくコース</td><td>14%</td><td rowspan=2>道路・建物の敷地 25%</td></tr>
+<tr><td>建物</td><td>12%</td></tr>
+<tr><td>砂浜</td><td>6%</td><td>—</td></tr>
+<tr><td>川・池</td><td>2%</td><td>10%（足りない。池を増やすか川を太くするか、要相談）</td></tr></table>
+<h2>4. 地形の高低差</h2>
+<table><tr><th>高さ</th><th>場所</th></tr><tr><td>低地 0〜1.5</td><td>南の海ぞい（学校・商店街・港）</td></tr><tr><td>中段 3</td><td>中央の街区・オフィス街・公園・住宅街</td></tr><tr><td>高台 6</td><td>北の高級住宅街（結婚式場・豪邸）。中段から<b>階段</b>でのぼる</td></tr><tr><td>丘 9</td><td>城の丘。コースが<b>坂道</b>をのぼってゴール</td></tr>
+<tr><td>川</td><td>北東の池（高台のふもと）→滝→橋(95)→東の海。橋は1本（今と同じ）</td></tr></table>
+<h2>5. この設計の考え方</h2>
+<ul><li>コースは、街区のあいだを<b>1本の道として縫う</b>（本通りでは南に商店街、北にオフィス街が向かい合う）。コースと並走する道路は作らない。</li>
+<li>地面は<b>街区ぜんたい</b>を1つの舗装・緑地にする（建物ごとの円形の敷地は作らない）。</li>
+<li>道路は住宅街の路地だけ（行き止まり）。コースに接する所に横断歩道。</li>
+<li>木は意味のある所だけ：学校の桜並木・公園・高級住宅街の庭・温泉の森。ランダム配置と余白埋めはしない。雲はコースやプレイ画面にかからない高さ・位置に限る。</li>
+<li>分岐U・W・S・R・D・C・Gの位置は、設計図の通り。形は今のルールで自動で作られるので、実装時に街区とぶつからないか調整する。</li></ul>
+<h2>6. 確認したいこと</h2>
+<ol><li>全体の向き（南西スタート→東→北東→北→北西ゴール）で良いか</li><li>中央の街区に、ルーレット・銀行・警察・市役所・留置所をまとめる案で良いか</li><li>水辺が2%と少ない。池や運河を足すか</li><li>ゴールは「城の丘」の頂上で良いか</li></ol></div>

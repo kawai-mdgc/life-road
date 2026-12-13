@@ -2383,9 +2383,18 @@ function buildProps(){                                       // 仕上げ：街�
    if(sc){for(const a of [0,1,2,3,4,5,6,7]){const an=awayAngle(sc.x,sc.z)+a*.8,x=sc.x+Math.cos(an)*12,z=sc.z+Math.sin(an)*12;if(decal('field',x,z,0,{w:10,d:6.4,rot:-an,ign:[sc]}))break}}
    [cf,pk,hp].forEach((e,i)=>{if(!e)return;const q=nearestTile(e.x,e.z),dx=q.x-e.x,dz=q.z-e.z,l=Math.hypot(dx,dz)||1;decal(i===1?'flag':'cobble',e.x+dx/l*(e.r+1.6),e.z+dz/l*(e.r+1.6),3.2,{ign:[e]})});
    const pts=[];for(let t=0;t<1600;t++){const x=R_(-130,150),z=R_(-90,70);if(islM(x,z)<8)continue;pts.push([x,z])}
-   const kinds=['meadow','meadow','farm','sand','meadow','farm','meadow','sand','meadow','meadow'];let n=0;
+   const kinds=['farm','sand','farm','sand'];let n=0;
    for(const [x,z] of pts){if(n>=kinds.length)break;const k=kinds[n],r=k==='farm'?3.4:R_(3.2,4.4);let md=1e9;for(const q of allPts)md=Math.min(md,Math.hypot(q.x-x,q.z-z));if(md<5)continue;
      if(k==='farm'){if(decal('farm',x,z,0,{w:7,d:4.6,rot:R_(0,3),side:0xa9743f}))n++}else if(k==='sand'){if(decal('sand',x,z,r,{side:0xe9cf8a}))n++}else if(decal('meadow',x,z,r))n++}}
+  // 空いた草地をうめる：いちばん広い空きから順に、林・花・低木をひとまとまりずつ置く（草だけの広場をなくす）
+  {const T=['round','flowers','pine','bushes','autumn','flowers','sakura','bushes'],bad=[];let n=0;
+   for(let it=0;it<260;it++){let best=null,bm=0;
+     for(let t=0;t<260;t++){const x=R_(-130,150),z=R_(-90,70);if(islM(x,z)<7||riverDist(x,z)<6||!zoneOk(x,z,3,'land')||bad.some(q=>Math.hypot(q[0]-x,q[1]-z)<4))continue;let m=1e9;for(const q of placed){if(q.kind==='decal')continue;m=Math.min(m,Math.hypot(q.x-x,q.z-z)-q.r*(q.kind==='wedding'?.62:1))}for(const q of allPts)m=Math.min(m,Math.hypot(q.x-x,q.z-z)-1.6);if(m>bm){bm=m;best={x,z}}}
+     if(!best||bm<3.6)break;const {x,z}=best,k=T[n++%T.length],n0=placed.length;
+     if(k==='flowers'){for(let i=0;i<3;i++){const a=i*2.1+Math.random(),bx=x+Math.cos(a)*1.5,bz=z+Math.sin(a)*1.5;prop('bed',bx,bz,.9,()=>propFlowerbed(bx,bz,1.9,a))}}
+     else if(k==='bushes'){for(let i=0;i<3;i++){const a=i*2.1+Math.random(),bx=x+Math.cos(a)*1.3,bz=z+Math.sin(a)*1.3;prop('bush',bx,bz,.8,()=>propBush(bx,bz,.8+Math.random()*.3))}}
+     else grove(k,x,z,3,2.4,.85,1.2);
+     if(placed.length===n0)bad.push([x,z])}}
 }
 // ===== 3D ワールド（後半）：背景・ルーレット・銀行・車・人形・お札・カメラ =====
 const BANK_POS=new V3(-32,0,0),ROUL_POS=new V3(0,0,0);

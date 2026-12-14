@@ -224,7 +224,7 @@ function courseAudit(){
 
 /* 完全監査：重なり／すきま／浮き・埋まり／擁壁・階段との干渉／建物との干渉 をまとめて数える（0がのぞましい）*/
 function courseAuditFull(){
-  const s=LAT.s,hs=s/2,ids=SQDATA.map(q=>q.id),R={overlap:[],gap:[],bury:[],wall:[],stair:[],bldg:[]},INFO={skirt:[]};
+  const s=LAT.s,hs=s/2,ids=SQDATA.map(q=>q.id),R={overlap:[],gap:[],bury:[],wall:[],stair:[],bldg:[],deadStair:[],lonelyWall:[]},INFO={skirt:[]};
   const seen=new Map();ids.forEach(id=>{const c=LATINFO.cellOf[id],k=cKey(c[0],c[1]);if(seen.has(k))R.overlap.push(id+'='+seen.get(k));else seen.set(k,id)});
   LATCONN.forEach(cn=>{const k=cKey(cn.cell[0],cn.cell[1]);if(seen.has(k))R.overlap.push('joint='+seen.get(k));else seen.set(k,'J')});
   // つながり：本線は n→n+1、分岐は 本線A→1→…→最後→本線B が辺で接しているか
@@ -242,6 +242,12 @@ function courseAuditFull(){
     WALLSEGS.forEach(q=>{const ex=q.ax==='x'?.2:TG.s/2,ez=q.ax==='x'?TG.s/2:.2;if(Math.abs(q.x-POS[id].x)<hs+ex&&Math.abs(q.z-POS[id].z)<hs+ez)R.wall.push(id)});
     STAIR_LINKS.forEach(L=>{const w=L.w/2+.3,D=L.D+.5,x0=Math.min(L.x,L.x+L.dx*D)-(L.dz?w:0),x1=Math.max(L.x,L.x+L.dx*D)+(L.dz?w:0),z0=Math.min(L.z,L.z+L.dz*D)-(L.dx?w:0),z1=Math.max(L.z,L.z+L.dz*D)+(L.dx?w:0);
       if(POS[id].x+hs>x0&&POS[id].x-hs<x1&&POS[id].z+hs>z0&&POS[id].z-hs<z1)R.stair.push(id)})});
+  // 階段：両端が「用途のちがう街区」にあり、上下とも歩道（舗装）で終わっているか（行き止まりの階段・意味のない壁の検出）
+  STAIR_LINKS.forEach((L,k)=>{const lo={x:L.x-L.dx*1.6,z:L.z-L.dz*1.6},hi={x:L.x+L.dx*(L.D+1.6),z:L.z+L.dz*(L.D+1.6)};
+    const a=districtAt(lo.x,lo.z),b=districtAt(hi.x,hi.z);
+    if(a===b||!a.built||!b.built)R.deadStair.push('階段'+(k+1)+':街区が同じ/空き地');
+    else if(isGrass(lo.x,lo.z,1.0)||isGrass(hi.x,hi.z,1.0))R.deadStair.push('階段'+(k+1)+':上下どちらかが歩道に続かない('+a.id+'→'+b.id+')')});
+  WALLSEGS.forEach(q=>{let n=0;for(const o of WALLSEGS)if(o!==q&&Math.hypot(o.x-q.x,o.z-q.z)<TG.s*1.6)n++;if(n<1&&!STAIR_LINKS.some(L=>Math.hypot(L.x-q.x,L.z-q.z)<L.w+4))R.lonelyWall.push(Math.round(q.x)+','+Math.round(q.z))});   // 孤立した擁壁（となりに続く壁が1枚もない）
   // 建物（実際の外形）とブロックの重なり
   placed.forEach(e=>{if(!e.g||e.deco||e.kind==='lamp'||e.kind==='boat'||e.kind==='tree'||e.kind==='bench'||e.kind==='bed'||e.kind==='mail'||e.kind==='fence'||e.kind==='gate'||e.kind==='pond')return;
     e.g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(e.g);

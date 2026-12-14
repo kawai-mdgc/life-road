@@ -4,8 +4,6 @@
    建物の置き場所が決まったあとに描くので、道路や広場は建物をよけ、建物の玄関は道路に向く。 */
 let LU=null;
 const LU_PAL=[['cobble','#f4e8cc','#d6c39b'],['brick','#f5dfc9','#d9b896'],['tile','#f0ead8','#d0c5a8'],['tile','#e6e3da','#c4c0b4'],['brick','#f0d9b6','#d0b085'],['tile','#f4f1e6','#d6d0bb']];
-/* 街区（舗装する所）：[名前, x0,z0,x1,z1, 柄, ふちの色]  それ以外はすべて芝生。建物ごとの円形舗装や、コースと並走する道路はつくらない */
-const BLOCKS=[['amuse',48,24,80,42,0],['spa',30,26,50,40,0],['castle',-64,-35,-46,-21,0]];   // 試作エリア以外（あとで作り直す）
 function luPattern(c,type,c1,c2){
   const p=document.createElement('canvas');p.width=p.height=48;const g=p.getContext('2d');g.fillStyle=c2;g.fillRect(0,0,48,48);g.fillStyle=c1;
   if(type==='cobble'){for(let y=0;y<4;y++)for(let x=0;x<4;x++){const ox=y%2?6:0;g.fillRect(x*12+ox+1,y*12+1,10,10);g.fillRect(x*12+ox-11,y*12+1,10,10)}}
@@ -20,15 +18,11 @@ function paintLandUse(){
   const circ=(x,z,r)=>{c.beginPath();c.arc(X(x),Z(z),r*S,0,6.2832);c.fill()};
   const rect=(a,b,x,z,rad)=>{const r=rad*S;c.beginPath();c.moveTo(X(a)+r,Z(b));c.arcTo(X(x),Z(b),X(x),Z(z),r);c.arcTo(X(x),Z(z),X(a),Z(z),r);c.arcTo(X(a),Z(z),X(a),Z(b),r);c.arcTo(X(a),Z(b),X(x),Z(b),r);c.closePath();c.fill()};
   // 1) 街区ぜんたいを、ひとつづきの舗装に（縁取りの歩道＋石畳／レンガ／タイル）
-  BLOCKS.forEach(([nm,a,b,x,z,p])=>{c.fillStyle='#dccdab';rect(a-.5,b-.5,x+.5,z+.5,2.2);c.fillStyle=pats[p];rect(a,b,x,z,1.8)});
-  // 2) 学校の校庭（砂）
-  c.fillStyle='#e6d09a';rect(-69,21,-55,31,1.5);
+  DISTRICTS.forEach(d=>d.paving.forEach(p=>{if(p[0]!=='pat')return;const [,pi,a,b,x,z]=p;if(d.id==='shop'){return}c.fillStyle='#dccdab';rect(a-.5,b-.5,x+.5,z+.5,2.2);c.fillStyle=pats[pi];rect(a,b,x,z,1.8)}));   // 街区表の舗装（石畳・タイル）
   // 3) 試作エリアの地面：敷地・歩道・道路をはっきり分ける（白い大きなタイル張りの広場はつくらない）
   const LOT='#cfc2a4',LOT2='#b9ac8e';
   const lot=(a,b,x,z)=>{c.fillStyle=LOT2;rect(a-.3,b-.3,x+.3,z+.3,.6);c.fillStyle=LOT;rect(a,b,x,z,.5)};
-  lot(-50,9,40,32.2);                                               // 商店街の敷地（店の前の舗装）
-  c.fillStyle=pats[0];rect(-50,32.8,40,38,.5);                    // 水辺の遊歩道（南の海べ）
-  lot(-31,-19,28,.2);lot(-38,.5,38,11.5);lot(-70,19,-50,45);                                               // オフィス街の敷地
+  DISTRICTS.forEach(d=>d.paving.forEach(p=>{if(p[0]==='lot')lot(p[1],p[2],p[3],p[4]);else if(p[0]==='pat'&&d.id==='shop'){c.fillStyle=pats[p[1]];rect(p[2],p[3],p[4],p[5],.5)}}));   // 敷地・遊歩道は街区表から
   {const R=12.2,cx=0,cz=-8;c.fillStyle='#dccdab';circ(cx,cz,R+.5);c.fillStyle=pats[0];circ(cx,cz,R);c.fillStyle='#f0d9a0';circ(cx,cz,R-1.5);c.fillStyle=pats[2];circ(cx,cz,R-2.2)}   // 中央広場（円）
   [[BANK_POS,6.6],[POLICE_POS,5.9],[JAIL_POS,5.9]].forEach(([p,r])=>{c.fillStyle=LOT2;rect(p.x-r*.78-.3,p.z-r*.78-.3,p.x+r*.78+.3,p.z+r*.78+.3,.6);c.fillStyle=LOT;rect(p.x-r*.78,p.z-r*.78,p.x+r*.78,p.z+r*.78,.5)});
   placed.forEach(e=>{if(e.kind==='mansion'&&e.g){const q=e.r*.9;lot(e.x-q,e.z-q,e.x+q,e.z+q)}});          // 高台の豪邸の敷地（石の庭）

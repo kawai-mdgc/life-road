@@ -15,7 +15,7 @@ const loops={};const defs=[['U',12,20,21,1,'sine'],['W',8,20,21,0,'line'],['S',1
 const plen=Q=>{let a=0;for(let i=1;i<Q.length;i++)a+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);return a};
 function resamp(Q,n){const c=[0];for(let i=1;i<Q.length;i++)c.push(c[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]));const L=c[c.length-1];const o=[];let k=1;for(let i=0;i<n;i++){const dd=L*i/(n-1);while(k<c.length-1&&c[k]<dd)k++;const u=(dd-c[k-1])/Math.max(1e-9,c[k]-c[k-1]);o.push([Q[k-1][0]+(Q[k][0]-Q[k-1][0])*u,Q[k-1][1]+(Q[k][1]-Q[k-1][1])*u])}return o}
 function bumpPath(a,b,side,B,kind){const ex=[b[0]-a[0],b[1]-a[1]],c=Math.hypot(...ex),u=[ex[0]/c,ex[1]/c],v=[-u[1]*side,u[0]*side];const Q=[];
-  if(kind==='sine'){for(let k=0;k<=60;k++){const t=k/60;Q.push([a[0]+ex[0]*t+v[0]*B*Math.pow(Math.sin(Math.PI*t),1),a[1]+ex[1]*t+v[1]*B*Math.pow(Math.sin(Math.PI*t),1)])}return Q}
+  if(kind==='sine'){for(let k=0;k<=60;k++){const t=k/60;Q.push([a[0]+ex[0]*t+v[0]*B*Math.pow(Math.sin(Math.PI*t),.6),a[1]+ex[1]*t+v[1]*B*Math.pow(Math.sin(Math.PI*t),.6)])}return Q}
   const W=(x,y)=>[(a[0]+b[0])/2+u[0]*x+v[0]*y,(a[1]+b[1])/2+u[1]*x+v[1]*y];if(kind==='flare'){const e=2.4,h=3;return fillet([W(-c/2,-.001),W(-c/2,h),W(-c/2-e,h+e),W(-c/2-e,B),W(c/2+e,B),W(c/2+e,h+e),W(c/2,h),W(c/2,-.001)],3.4)}return fillet([W(-c/2,-.001),W(-c/2,B),W(c/2,B),W(c/2,-.001)],3.4)}
 const mainSeg=(a,b)=>{const o=[];for(let k=0;k<=40;k++)o.push(at(arc[a]+(arc[b]-arc[a])*k/40));return o};
 for(const [pre,cnt,a,b,side,kind] of defs){const pa=[tiles[a].x,tiles[a].z],pb=[tiles[b].x,tiles[b].z],target=(cnt+1)*SP;

@@ -30,7 +30,7 @@ const rows=[
 const pre=[...F.map(o=>({...o,type:'facility'})),...LOTS.map(o=>({...o,type:'lot'}))];
 const ZONES=[[60,555,420,765],[380,675,830,768],[1000,285,1215,545],[960,615,1215,735],[60,330,330,400],[900,300,1000,360]];
 const cand=[];for(const [x1,y1,x2,y2] of ZONES){const [ax,az]=tr([x1,y1]),[bx,bz]=tr([x2,y2]);for(let x=ax;x<=bx;x+=6.9)for(let z=az;z<=bz;z+=6.6)cand.push([x,z])}
-for(const [x,z] of cand){let rd=1e9;for(const r of ROADS)for(let q=1;q<r.pts.length;q++)rd=Math.min(rd,dSeg(x,z,r.pts[q-1],r.pts[q])-r.w/2);if(rd<2.4||rd>11)continue;
+for(const [x,z] of cand){let rd=1e9;for(const r of ROADS)for(let q=1;q<r.pts.length;q++)rd=Math.min(rd,dSeg(x,z,r.pts[q-1],r.pts[q])-r.w/2);if(rd<2.4||rd>14)continue;
   const h={id:'h'+(++hi),name:'住宅',kind:'house',glb:GL[hi%GL.length],x:+x.toFixed(1),z:+z.toFixed(1),w:5.8,d:5.2,rot:0,block:true,area:0};const R=rect(h);
   if(!inIsl(R)||nearTile(R,2.1)||onRiver(R))continue;if([...F,...LOTS,...houses].some(o=>ov(rect(o),R,1)))continue;houses.push(h)}
 // ---- 橋：本線が川を横切る所に自動で架ける

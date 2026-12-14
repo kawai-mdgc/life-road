@@ -4,7 +4,6 @@
 const TIER={low:1.2,mid:3.0,high:5.0};
 const TERR=DISTRICTS.filter(d=>d.tier).map(d=>[d.tier,...d.rect]);          // 段の長方形は街区表(districts.js)から作る       // 城の丘
 const RAMPS=[                      // コースが段を越える所：まわりごと長い坂にする
-  {x0:-58,x1:-42,z0:0,z1:32,ax:'x'},
   {x0:30,x1:46,z0:11.5,z1:19,ax:'x'},
   {x0:46,x1:74,z0:-29,z1:-11,ax:'z'}];
 /* 階段：高い側の土地を階段のかたちに「切りこむ」。切りこんだ床は低い側の高さ、奥までいくと高い側の高さにつながる。

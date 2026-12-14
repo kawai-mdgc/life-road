@@ -88,6 +88,7 @@ function buildAreas(){
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
   {const c=glbRect('castle','castle_house',-54,-27,{gap:1,rim:1,mg:.6,maxd:14});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
   ensureRequired();
+  try{buildTown()}catch(e){console.error('town',e)}                // 年代ごとの街（必須施設を置いたあと、残った土地に）
   contactShadows();
   setTimeout(facilityReport,0);
 }
@@ -104,7 +105,7 @@ function contactShadows(){
     m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
 }
 /* 四角い敷地の必須品：足りなければ、島ぜんたいを順に探して、条件をだんだんゆるめて置く */
-const REQ_RECT=[['castle','castle_house',1,-60,-34],['hospital','hospital',1,32.5,6],['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
+const REQ_RECT=[['seaside','beach_house',1,-24,36],['castle','castle_house',1,-60,-34],['hospital','hospital',1,32.5,6],['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
 function ensureRects(){
   for(const [kind,name,n,ax,az] of REQ_RECT){
     let have=placed.filter(e=>e.asset===name&&e.g).length;

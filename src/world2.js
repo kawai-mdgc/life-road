@@ -273,7 +273,7 @@ function canPlaceRect(x,z,o){
   if(Math.abs(x)>150||z<-92)return false;
   const rr=Math.min(hw,hd);if(!zoneOk(x,z,rr,zone))return false;
   for(const [a,b] of [[0,0],[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]])if(islM(x+a,z+b)<(o.rim??2.5))return false;
-  const h0=designH(x,z);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)if(Math.abs(designH(x+i/3*(hw+.1),z+j/3*(hd+.1))-h0)>.02)return false;   // 敷地ぜんたいが水平
+  const h0=designH(x,z);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)if(Math.abs(designH(x+i/3*(hw+.1),z+j/3*(hd+.1))-h0)>(o.tol??.02))return false;   // 敷地ぜんたいが水平（tol：ゆるい坂まで許す。土台でうめる）
   const gap=o.gap??1.2,TH=LAT.s/2;
   for(const q of allPts)if(Math.abs(q.x-x)<hw+gap+TH&&Math.abs(q.z-z)<hd+gap+TH)return false;       // マス（正方形ブロック）に近すぎない
   if(riverDist(x,z)<Math.hypot(hw,hd)+RIVER.w/2+.8)return false;

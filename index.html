@@ -2147,15 +2147,15 @@ function buildPath(){
   branch('U',12,20,21,-1,13);branch('W',8,20,21,1,9);
   branch('S',10,80,81,1,10);branch('R',10,80,81,-1,10);
   // 追加コース：本線から外へふくらんで、少し先で合流する
-  function detour(prefix,count,fromN,toN,side,out,col){
+  function detour(prefix,count,fromN,toN,side,out,col,ov=.25){
     const A=POS[fromN].clone(),B=POS[toN].clone(),f=B.clone().sub(A).setY(0).normalize(),nrm=new V3(-f.z,0,f.x).multiplyScalar(side),M=A.clone().add(B).multiplyScalar(.5);
-    const c=new THREE.CatmullRomCurve3([A,A.clone().addScaledVector(nrm,out*.6).addScaledVector(f,-out*.25),M.clone().addScaledVector(nrm,out),B.clone().addScaledVector(nrm,out*.6).addScaledVector(f,out*.25),B],false,'catmullrom',.5);
+    const c=new THREE.CatmullRomCurve3([A,A.clone().addScaledVector(nrm,out*.6).addScaledVector(f,-out*.25),M.clone().addScaledVector(nrm,out),B.clone().addScaledVector(nrm,out*.6).addScaledVector(f,out*ov),B],false,'catmullrom',.5);
     c.arcLengthDivisions=800;branchCurves[prefix]=c;
     for(let j=1;j<=count;j++){const t=j/(count+1);POS[prefix+j]=c.getPointAt(t);HEAD[prefix+j]=c.getTangentAt(t).setY(0).normalize()}
   }
   DETOURS.forEach(d=>detour(...d));
 }
-const DETOURS=[['D',8,86,90,1,6,0xf2c14e],['C',8,86,90,-1,8,0x7fb2f0],['G',8,120,124,-1,8,0xb06ad9]];   // 置ける場所を総当たりで調べて決めた位置
+const DETOURS=[['D',8,86,90,1,6,0xf2c14e,.25],['C',8,86,90,-1,8,0x7fb2f0,-.4],['G',8,120,124,-1,8,0xb06ad9]];   // 置ける場所を総当たりで調べて決めた位置
 function discGeo(R,H,b){                                   // ふちが丸い厚みのあるマス
   const p=[new THREE.Vector2(0,0),new THREE.Vector2(R-b,0)];
   for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;p.push(new THREE.Vector2(R-b+Math.sin(a)*b,b-Math.cos(a)*b))}

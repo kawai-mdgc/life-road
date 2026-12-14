@@ -5,7 +5,7 @@
 let LU=null;
 const LU_PAL=[['cobble','#f4e8cc','#d6c39b'],['brick','#f5dfc9','#d9b896'],['tile','#f0ead8','#d0c5a8'],['tile','#e6e3da','#c4c0b4'],['brick','#f0d9b6','#d0b085'],['tile','#f4f1e6','#d6d0bb']];
 /* 街区（舗装する所）：[名前, x0,z0,x1,z1, 柄, ふちの色]  それ以外はすべて芝生。建物ごとの円形舗装や、コースと並走する道路はつくらない */
-const BLOCKS=[['school',-70,19,-50,45,2],['amuse',48,24,80,42,0],['spa',30,26,50,40,0],['castle',-64,-35,-46,-21,0]];   // 試作エリア以外（あとで作り直す）
+const BLOCKS=[['amuse',48,24,80,42,0],['spa',30,26,50,40,0],['castle',-64,-35,-46,-21,0]];   // 試作エリア以外（あとで作り直す）
 function luPattern(c,type,c1,c2){
   const p=document.createElement('canvas');p.width=p.height=48;const g=p.getContext('2d');g.fillStyle=c2;g.fillRect(0,0,48,48);g.fillStyle=c1;
   if(type==='cobble'){for(let y=0;y<4;y++)for(let x=0;x<4;x++){const ox=y%2?6:0;g.fillRect(x*12+ox+1,y*12+1,10,10);g.fillRect(x*12+ox-11,y*12+1,10,10)}}
@@ -28,9 +28,10 @@ function paintLandUse(){
   const lot=(a,b,x,z)=>{c.fillStyle=LOT2;rect(a-.3,b-.3,x+.3,z+.3,.6);c.fillStyle=LOT;rect(a,b,x,z,.5)};
   lot(-50,9,40,32.2);                                               // 商店街の敷地（店の前の舗装）
   c.fillStyle=pats[0];rect(-50,32.8,40,38,.5);                    // 水辺の遊歩道（南の海べ）
-  lot(-31,-19,28,.2);lot(-33,.5,33,9);                                               // オフィス街の敷地
+  lot(-31,-19,28,.2);lot(-33,.5,33,9);lot(-70,19,-50,45);                                               // オフィス街の敷地
   {const R=12.2,cx=0,cz=-8;c.fillStyle='#dccdab';circ(cx,cz,R+.5);c.fillStyle=pats[0];circ(cx,cz,R);c.fillStyle='#f0d9a0';circ(cx,cz,R-1.5);c.fillStyle=pats[2];circ(cx,cz,R-2.2)}   // 中央広場（円）
   [[BANK_POS,6.6],[POLICE_POS,5.9],[JAIL_POS,5.9]].forEach(([p,r])=>{c.fillStyle=LOT2;rect(p.x-r*.78-.3,p.z-r*.78-.3,p.x+r*.78+.3,p.z+r*.78+.3,.6);c.fillStyle=LOT;rect(p.x-r*.78,p.z-r*.78,p.x+r*.78,p.z+r*.78,.5)});
+  placed.forEach(e=>{if(e.kind==='mansion'&&e.g){const q=e.r*.9;lot(e.x-q,e.z-q,e.x+q,e.z+q)}});          // 高台の豪邸の敷地（石の庭）
   // 道路（やわらかいグレー）と、その両がわの歩道（ベージュの石畳）：コースぜんぶに
   c.lineJoin='round';c.lineCap='round';
   const strokeAll=(w,st)=>{c.lineWidth=w*S;c.strokeStyle=st;CURVES.forEach(arr=>{c.beginPath();arr.forEach((q,i)=>i?c.lineTo(X(q.x),Z(q.z)):c.moveTo(X(q.x),Z(q.z)));c.stroke()})};

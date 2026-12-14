@@ -185,7 +185,7 @@ function cafeProc(x,z,rot){                                       // カフェ�
 function cafe(x,z,rot){                                        // カフェ：Blender製モデル。読み込み中（または失敗時）は簡易版を表示
   const g=cafeProc(x,z,rot);glbSwap(g,'cafe',{r:3.9});return g;
 }
-function hospital(x,z,rot){                                   // 病院：白い建物・赤十字・青い窓・入口の屋根・救急車
+function hospital(x,z,rot,hr=5.4){                                   // 病院：白い建物・赤十字・青い窓・入口の屋根・救急車
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const P=new Parts(),W=0xffffff,red=0xe8433b;
   P.box(7.4,.22,4.2,.08,0xd9d6cf,0,.11,0);
   P.box(6.2,4.2,3.2,.3,0xf4f7fb,0,2.3,-.4);P.box(6.5,.3,3.5,.12,0xd7e2f2,0,4.5,-.4);P.box(2.2,5.4,2.6,.3,0xf4f7fb,-2.6,2.9,-.4);
@@ -198,7 +198,7 @@ function hospital(x,z,rot){                                   // 病院：白い
   P.box(2.42,.14,1.12,.04,red,ax,.62,az);P.box(.5,.1,.1,.03,red,ax-.2,1.0,az+.56);P.box(.1,.5,.1,.03,red,ax-.2,1.0,az+.56);P.box(.35,.2,.3,.08,0xff4d5a,ax-.5,1.5,az,{},'e');
   [[.7,.55],[-.7,.55],[.7,-.55],[-.7,-.55]].forEach(a=>P.cyl(.26,.26,.2,10,0x333340,ax+a[0]+.1,.27,az+a[1],{rx:Math.PI/2}));
   P.box(1.7,.12,.8,.04,0x6fcf6f,2.4,.2,3.6);P.sph(.35,0x5cc94c,2.0,.5,3.6);P.sph(.28,0x5cc94c,2.8,.42,3.5);
-  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,'hospital',{r:5.4});return g;
+  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,'hospital',{r:hr});return g;
 }
 function swings(x,z,rot){
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const P=new Parts();
@@ -1674,7 +1674,7 @@ function carPhoto(p,title){                                    // 新車：リ�
 const WEDSPOT={},WEDSITE={},WED_R={0:14,1:11.5,2:9},WS=.72,ARCHZ=gr=>gr===2?-2.6:-.6;
 const WED_NAME={0:'グランドウェディング',1:'ちいさなチャペル',2:'市役所'};
 function weddingSpots(){                                      // 場所を先に確保する：役所は中央の街区、式場は高級住宅街
-  [[2,9,0,-26],[0,14,22,-27],[1,11.5,-22,-27]].forEach(([gr,R,cx,cz])=>{const r=R*WS,sp=nearSpot(cx,cz,r,{kind:'wedding'},45);
+  [[2,9,0,-28],[0,14,21,-32],[1,11.5,-30,-31]].forEach(([gr,R,cx,cz])=>{const r=R*WS,sp=nearSpot(cx,cz,r,{kind:'wedding'},45);
     if(sp)WEDSPOT[gr]={x:sp.x,z:sp.z,r,rot:facePath(sp),e:sp.e};
   });
 }

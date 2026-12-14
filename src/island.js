@@ -243,7 +243,7 @@ function buildWalls(){
     runs.push(run);
   });
   const skip=new Set();
-  runs.forEach(run=>{const L=run.length*S,m=run[Math.floor(run.length/2)];if(L<9||m.hi-m.lo>4.2)return;
+  runs.forEach(run=>{const L=run.length*S,m=run[Math.floor(run.length/2)];if(L<9||m.hi-m.lo>4.2||RAMPS.some(r=>m.x>r.x0-3&&m.x<r.x1+3&&m.z>r.z0-3&&m.z<r.z1+3))return;
     const rise=m.hi-m.lo,nst=Math.ceil(rise/.26),w=3.2;
     // 低い側の壁ぎわに立つ（壁の面は低い側の頂点の位置にある）
     const px=m.ax==='x'?m.x-m.dx*S/2:m.x,pz=m.ax==='z'?m.z-m.dz*S/2:m.z;

@@ -44,12 +44,13 @@ function buildAreas(){
   {const s=nearSpot(-62,36,7.4,{kind:'school',rim:1.5},8);if(s){s.e.g=school(s.x,s.z,Math.PI);
      for(let x=-70;x<=-52;x+=4.5)prop('tree',x,20.5,2.2,()=>tree(x,20.5,'sakura',1.05));
      const a=nearSpot(-54,28,3.6,{kind:'slide',gap:2.4},6);if(a){a.e.g=slide(a.x,a.z,1)}
-     const b=nearSpot(-44,23,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
+     const b=nearSpot(-52,38,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
   // ── 商店街（低地）：本通りの南がわに、店が壁のようにすき間なく並ぶ。玄関はぜんぶ北の通りへ。店ごとに高さ・色・種類を変える ──
-  {const T=[['hospital',5.4],['cafe',3.9],['shop',3.7,6.4,6,0,0xf3c6a5,'studio_apartment',1],['conv',3.6],['shop',3.85,6.8,7.5,1,0xb9d6f0,'office',.62],['cafeP',3.5],
+  {const T=[['shop',3.7,6.4,6,0,0xf3c6a5,'studio_apartment',1],['cafe',3.9],['conv',3.6],['shop',3.85,6.8,7.5,1,0xb9d6f0,'office',.62],['cafeP',3.5],
      ['shop',3.7,6.4,6,2,0xf6e1a0,'studio_apartment',1],['shop',3.85,6.8,7,3,0xc8e6c0,'office',.55],['shop',3.7,6.4,6.5,0,0xe8c0d8,'studio_apartment',1]];
-   let cx=-41;                                                      // 西はしから、となりとの間をほぼ詰めて東へ（半径の合計ぶんずつ進む）
+   let cx=-36;                                                      // 西はしから、となりとの間をほぼ詰めて東へ（半径の合計ぶんずつ進む）
    T.forEach(([k,r,w,h,v,cf,gn,ky],i)=>{const z=26.4;if(i)cx+=T[i-1][1]+r+.15;
+     if(k==='hospital'){const s=nearSpot(cx,z,r,{kind:'hospital',gap:1.2},1.5);if(s)s.e.g=hospital(s.x,s.z,Math.PI);return}
      if(k==='hospital'){const s=nearSpot(cx,z,r,{kind:'hospital',gap:1.2},1.5);if(s)s.e.g=hospital(s.x,s.z,Math.PI)}
      else if(k==='cafe'){const s=nearSpot(cx,z,r,{kind:'cafe',gap:1.2},1.5);if(s)s.e.g=cafe(s.x,s.z,Math.PI)}
      else if(k==='cafeP'){const s=nearSpot(cx,z,r,{kind:'cafe',gap:1.2},1.5);if(s)s.e.g=cafeProc(s.x,s.z,Math.PI)}
@@ -58,6 +59,7 @@ function buildAreas(){
    // 通りに面した店先の小物（歩道ぞいのベンチ・花壇）
    [[-27,20.8],[-12,20.8],[3,20.8],[17.5,20.8],[26,20.8]].forEach(([x,z],i)=>{if(i%2===0)prop('bench',x,z,.9,()=>propBench(x,z,Math.PI));else prop('bed',x,z,.9,()=>propFlowerbed(x,z,1.9,0))});}
   // ── オフィス街（中段の台地）：商店街を見下ろす位置に、背の高いビルだけを一列に。玄関は南（階段のある擁壁の上） ──
+  {const h=nearSpot(36,4.5,3.5,{kind:'hospital',gap:.8},3);if(h)h.e.g=hospital(h.x,h.z,Math.PI,3.5)}   // 病院（中段・オフィス街のとなり）
   {[-28,-21,-14,-7,7,14,21,28].forEach((x,i)=>{const w=4.4,d=4.2,r=Math.max(w,d)/2+.45,s=nearSpot(x,5,r,{kind:'building',gap:1.2},3);if(!s)return;
      s.e.g=building(s.x,s.z,w,[17,22,15,24,20,16,23,18][i],d,cols[i%6],i+1,{name:i%3===1?'tower_apartment':'office',ky:i%3===1?1.1:1.55})})}
   // ── 住宅街（中段・東）：二列の家が、それぞれ前の通り（コース）に玄関を向けて並ぶ。前に柵・門まわり、うらに庭 ──
@@ -69,14 +71,13 @@ function buildAreas(){
    // 住宅の裏の共同の庭（芝生は庭・公園だけ）
    [[48,4.6],[56,4.6],[64,4.6]].forEach(([x,z],i)=>prop('bed',x,z,.9,()=>propFlowerbed(x,z,2,0)));}
   // ── 遊園地・観覧車・温泉（北東）：ひとまとまりの街区 ──
-  {const am=glbBldg('leisure','amusement_park',61,32,6,{gap:3,rim:3,maxd:12});
-   const fw=glbBldg('leisure','ferris_wheel',73,30,5,{gap:3,rim:3,maxd:12});
-   const hs=glbBldg('hotspring','hot_spring',49,32,5.5,{gap:2.5,rim:2,maxd:12});
+  {const am=glbBldg('leisure','amusement_park',58.5,34,6,{gap:3,rim:3,maxd:12});
+   const fw=glbBldg('leisure','ferris_wheel',67,25,5,{gap:3,rim:3,maxd:16});
+   const hs=glbBldg('hotspring','hot_spring',46.5,31,5.5,{gap:2.5,rim:2,maxd:12});
    if(hs){for(let i=0;i<3;i++){const a=-1.2+i*.7,x=hs.x+Math.cos(a)*7,z=hs.z+Math.sin(a)*7;prop('rock',x,z,1.1,()=>propRock(x,z,1+i*.15),[hs.e])}}}
   // ── 公園（西）：池・噴水・ベンチ・花壇・桜 ──
-  {const f=nearSpot(-52,-1,3.4,{kind:'park',gap:2.4},6);if(f){padAt(f.x,f.z,3.6,0xe2d6bd);f.e.g=propFountain(f.x,f.z);
+  {const f=nearSpot(-50,-6,3.4,{kind:'park',gap:2.4},6);if(f){padAt(f.x,f.z,3.6,0xe2d6bd);f.e.g=propFountain(f.x,f.z);
      for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,x=f.x+Math.cos(a)*4.6,z=f.z+Math.sin(a)*4.6;prop('bench',x,z,.9,()=>propBench(x,z,Math.atan2(f.x-x,f.z-z)),[f.e])}
-     const r=4.6,x=-65,z=0,q=reg('pond',x,z,r+3.2,{gap:0,deco:true});q.g=new THREE.Group();let wy=1e9;for(let k=0;k<8;k++)wy=Math.min(wy,Hpre(x+Math.cos(k*.785)*(r+2.5),z+Math.sin(k*.785)*(r+2.5),1));PONDS.push({x,z,r,wy:wy-1.0});
      grove('sakura',-72,-6,3,2.6,1,1.2);grove('round',-54,5,3,2.6,.9,1.15)}}
   // ── 高級住宅街（北の高台）：豪邸・式場が石畳の庭に面して並ぶ。庭木は式場のまわりだけ ──
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──

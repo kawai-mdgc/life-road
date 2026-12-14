@@ -30,6 +30,9 @@ function paintLandUse(){
     for(const r of DESIGN.roads){c.beginPath();r.pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));c.lineWidth=(r.w+2.2)*S;c.strokeStyle='#e9d9b4';c.stroke()}
     for(const r of DESIGN.roads){c.beginPath();r.pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));c.lineWidth=r.w*S;c.strokeStyle='#b8bbc3';c.stroke()}
     for(const o of DESIGN.facilities){if(['gate','ground','park','plaza','tower'].includes(o.kind))continue;const q=o.kind==='parking'?0:.7;lot(o.x-o.w/2-q,o.z-o.d/2-q,o.x+o.w/2+q,o.z+o.d/2+q)}
+    for(const o of DESIGN.facilities){const x0_=o.x-o.w/2,x1_=o.x+o.w/2,z0_=o.z-o.d/2,z1_=o.z+o.d/2;
+      if(o.kind==='ground'){c.fillStyle='#e7d3a4';rect(x0_,z0_,x1_,z1_,1);c.fillStyle=o.id==='field'?'#d9bb86':'#f0c9a0';rect(x0_+.8,z0_+.8,x1_-.8,z1_-.8,.8);c.strokeStyle='#fff';c.lineWidth=.2*S;c.strokeRect(X(x0_+1.6),Z(z0_+1.6),(o.w-3.2)*S,(o.d-3.2)*S)}
+      else if(o.kind==='parking'){c.fillStyle='#b8bbc3';rect(x0_,z0_,x1_,z1_,.6);c.strokeStyle='#fff';c.lineWidth=.12*S;for(let k=1;k<5;k++){const px=x0_+k*o.w/5;c.beginPath();c.moveTo(X(px),Z(z0_+.6));c.lineTo(X(px),Z(z0_+o.d*.45));c.stroke()}}}
     for(const o of DESIGN.lots){c.fillStyle='#d9efb4';rect(o.x-o.w/2,o.z-o.d/2,o.x+o.w/2,o.z+o.d/2,.5)}}
   // 道路（やわらかいグレー）と、その両がわの歩道（ベージュの石畳）：コースぜんぶに
   c.lineJoin='round';c.lineCap='round';
@@ -37,7 +40,7 @@ function paintLandUse(){
   // （マスの下には道路も歩道もつくらない：ブロックがそのままコースになる）
   STAIR_LINKS.forEach(L=>{c.save();c.translate(X(L.x),Z(L.z));c.rotate(Math.atan2(L.dz,L.dx));c.fillStyle='#bfae88';c.fillRect(-3.8*S,-(L.w/2+.4)*S,(3.8+L.D+4.2)*S,(L.w+.8)*S);c.fillStyle=pats[0];c.fillRect(-3.8*S,-L.w/2*S,(3.8+L.D+4.2)*S,L.w*S);c.restore()});   // 階段の上と下の歩道（行き先のない階段をつくらない）
   // 住宅の玄関から歩道へ、アプローチ（ベージュの小道）
-  placed.forEach(e=>{if(e.kind!=='house')return;const q=nearestTile(e.x,e.z);if(!q)return;const a=Math.atan2(q.x-e.x,q.z-e.z),d=Math.hypot(q.x-e.x,q.z-e.z);
+  placed.forEach(e=>{if(e.kind!=='house'||DM)return;const q=nearestTile(e.x,e.z);if(!q)return;const a=Math.atan2(q.x-e.x,q.z-e.z),d=Math.hypot(q.x-e.x,q.z-e.z);
     c.strokeStyle='#e8dcc0';c.lineWidth=1.5*S;c.beginPath();c.moveTo(X(e.x+Math.sin(a)*2.2),Z(e.z+Math.cos(a)*2.2));c.lineTo(X(e.x+Math.sin(a)*(d-4.2)),Z(e.z+Math.cos(a)*(d-4.2)));c.stroke()});
   // 4) 水辺・島のふちは芝生・砂に戻す
   c.globalCompositeOperation='destination-out';c.fillStyle='#000';

@@ -7,7 +7,7 @@ const worldG=new THREE.Group();
 const TILE_COL={yellow:0xffd43b,green:0x4fdc8c,red:0xff6b7f,blue:0x4aa8ff,gold:0xf7b500};          // やわらかいが、ひと目で見分けられる5色
 const SKY=[0x9bd8ff,0xaed6f5,0xa9e4ff,0x9fd0ff,0xffd9a8,0xffbfa0];
 const GROUND=[0xd6f0b0,0xc8d0e0,0xc2e8b4,0xa9d3a8,0xf4c98e,0xf6e6bd];             // 章ごとの色（芝ににじませる淡い色）
-const GROUND_BASE=0x4fcb1c,SEA_COL=0x3fb4ee,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
+const GROUND_BASE=0x6cb440,SEA_COL=0x3fb4ee,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
 const FONT='"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP","Roboto",sans-serif';
 const matCache={};
 function mat(c,shin=80,extra){      // つやのあるプラスチック風

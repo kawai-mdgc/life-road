@@ -52,10 +52,6 @@ const lerpN=(a,b,k)=>a+(b-a)*k;
 
 /* ---- コースの高さ（マス番号ごとに決める。ゆるやかな上り下り） ---- */
 /* 地形の高さの設計：南の低地(1) → 中段(3) → 北の高台(6) → 城の丘(9)。北東（遊園地・川）は中段のまま */
-function designH(x,z){
-  const lowMid=1-sm(14,26,z),midHigh=(1-sm(-26,-12,z))*(1-.9*sm(34,50,x)),hd=Math.hypot(x+55,z+28);
-  return 1.0+2.0*lowMid+3.0*midHigh+3.5*Math.exp(-hd*hd/200);
-}
 function keyH(n){                                          // コースの高さ：その場所の設計高さにそって、ゆるやかに
   const i=Math.max(1,Math.min(150,n)),a=Math.floor(i),b=Math.min(150,a+1),k=i-a,pa=POS[a],pb=POS[b];
   return lerpN(designH(pa.x,pa.z),designH(pb.x,pb.z),k);
@@ -74,7 +70,7 @@ function islandInit(){                                    // 道ができた直�
 }
 
 /* ---- 地形の高さ ---- */
-function hBase(x,z){return designH(x,z)+.25*Math.sin(x*.05+1)*Math.cos(z*.06)}
+function hBase(x,z){return designH(x,z)}
 let RWY=[],RIV_END=0,FALL_I=0,PLAT=[];                    // 川の水面の高さ、川の終わり、滝の位置、ならした土地
 const PONDS=[];                                            // 池：{x,z,r,wy}  くぼませて水をはる
 function riverCarve(x,z,h){
@@ -88,9 +84,7 @@ function riverCarve(x,z,h){
   return h;
 }
 function Hpre(x,z,nr){
-  let h=hBase(x,z),sw=0,sh=0,md=1e9;
-  for(const q of CS){const d2=(q.x-x)**2+(q.z-z)**2;if(d2<md)md=d2;if(d2<300){const w=Math.exp(-d2/50);sw+=w;sh+=w*(q.y-SLAB_T)}}
-  if(sw>1e-6){const dd=Math.sqrt(md);h=lerpN(h,sh/sw,1-sm(5,15,dd));h=lerpN(h,Math.round(h/1.5)*1.5,.6*sm(7,15,dd))}      // 道から離れたところは、段差のある芝生に
+  let h=designH(x,z);
   if(!nr)h=riverCarve(x,z,h);
   const s=z-coastZ(x),bt=sm(-3,1,s),yb=-.3*Math.max(s,0)-.55*Math.max(s-3,0);
   h=lerpN(h,yb,bt);
@@ -138,9 +132,9 @@ function buildIsland(){
   for(let i=0;i<RWY.length;i++)RWY[i]=Math.max(RWY[i],-1.2);
   RWY[FALL_I+1]=lerpN(RWY[FALL_I],RWY[FALL_I+2],.5);
   // ならす土地：建物のまわり
-  PLAT=[];placed.forEach(e=>{if(e.res||e.zone!=='land'||!e.g||e.r<1.4||['mountain','farMountain','hill','pond'].includes(e.kind))return;PLAT.push({x:e.x,z:e.z,r:Math.min(e.r,7)*.85,y:Hpre(e.x,e.z)})});
+  PLAT=[];if(0)placed.forEach(e=>{if(e.res||e.zone!=='land'||!e.g||e.r<1.4||['mountain','farMountain','hill','pond'].includes(e.kind))return;PLAT.push({x:e.x,z:e.z,r:Math.min(e.r,7)*.85,y:Hpre(e.x,e.z)})});
   // ---- 地形メッシュ（上面だけ。側面は下のブロックでつくる） ----
-  const S=2.5;let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;
+  const S=1.25;let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;
   for(let z=IFLD.z0;z<IFLD.z0+IFLD.nz*IFLD.s;z+=5)for(let x=IFLD.x0;x<IFLD.x0+IFLD.nx*IFLD.s;x+=5)if(islM(x,z)>-4){bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);bz0=Math.min(bz0,z);bz1=Math.max(bz1,z)}
   const x0=Math.floor((bx0-8)/S)*S,z0=Math.floor((bz0-8)/S)*S,nx=Math.ceil((bx1-x0+8)/S)+1,nz=Math.ceil((bz1-z0+8)/S)+1,N=nx*nz;
   const pos=new Float32Array(N*3),col=new Float32Array(N*3),type=new Uint8Array(N),hg=new Float32Array(N);
@@ -150,8 +144,7 @@ function buildIsland(){
     if(m<=0){tp=2;[px,pz]=islSnap(x,z)}else if(m<=1.2){tp=1;[px,pz]=islSnap(x,z)}
     py=Hfull(px,pz);hg[k]=py;type[k]=tp;pos[k*3]=px;pos[k*3+1]=py;pos[k*3+2]=pz;
     let ch=0,md=1e9;for(const q of CS){const d=(q.x-px)**2+(q.z-pz)**2;if(d<md){md=d;ch=q.ch}}
-    tmp.copy(grass).lerp(new THREE.Color(GROUND[ch]),.07);
-    const nz_=Math.sin(px*.21)*Math.sin(pz*.17)*.5+Math.sin(px*.07+2)*Math.cos(pz*.09)*.5;tmp.multiplyScalar(1+nz_*.07+Math.max(0,py)*.012);{const pn=Math.sin(px*.045+1)*Math.sin(pz*.05+.5)+.5*Math.sin(px*.11-pz*.08);if(pn>.25)tmp.lerp(YG,Math.min(.6,(pn-.25)*.8));else if(pn<-.3)tmp.lerp(DG,Math.min(.5,(-.3-pn)*.7))}      // 草の色にむら：黄緑の日なた／濃い緑の木かげ
+    tmp.copy(grass).lerp(new THREE.Color(GROUND[ch]),.05);      // 草の色は一様（むらや起伏のノイズなし）
 
     const sc=pz-coastZ(px);if(sc>-1)tmp.lerp(sand,sm(-1,1.5,sc));
     if(py<SEA_Y+.8)tmp.lerp(sand,.9);
@@ -164,7 +157,7 @@ function buildIsland(){
   if(LU){const uv=new Float32Array(N*2);for(let k=0;k<N;k++){uv[k*2]=(pos[k*3]-LU.x0)*LU.S/LU.W;uv[k*2+1]=1-(pos[k*3+2]-LU.z0)*LU.S/LU.H}geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));lmat.map=LU.tex;
     lmat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>','vec4 lu=texture2D(map,vUv);lu=mapTexelToLinear(lu);diffuseColor.rgb*=vColor*(1.0-lu.a)+lu.rgb;')}}      // 土地利用の絵：色のある所は舗装、透明な所は芝生（頂点の色）
   const land=mesh(geo,lmat,0,0,0,worldG);land.userData.noLift=1;land.userData.terrain=1;
-  TG={x0,z0,s:S,nx,nz,h:hg};
+  TG={x0,z0,s:S,nx,nz,h:hg};buildWalls();
   // ---- 島の側面：面取りブロックを積んだ、土台（芝は上面と薄い縁だけ） ----
   const cont=islContour(360),cols=[];{let acc=0,last=cont[0];cols.push({p:cont[0]});for(let i=1;i<=cont.length;i++){const q=cont[i%cont.length];acc+=Math.hypot(q[0]-last[0],q[1]-last[1]);last=q;if(acc>=1.1){cols.push({p:q});acc=0}}}
   cols.forEach((c,i)=>{const a=cols[(i+cols.length-1)%cols.length].p,b=cols[(i+1)%cols.length].p;let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;let nx_=tz,nz_=-tx;if(nx_*(c.p[0]-ISL_C.x)+nz_*(c.p[1]-ISL_C.z)<0){nx_=-nx_;nz_=-nz_}c.t=[tx,tz];c.n=[nx_,nz_];c.rim=Hfull(c.p[0],c.p[1])});
@@ -229,6 +222,54 @@ function buildIsland(){
   });
   liftWorld();
 }
+
+/* ---- 段のさかいの擁壁と階段 ---- */
+function buildWalls(){
+  const T=TG,S=T.s,n=T.nx,runs=[];
+  const vx=i=>T.x0+i*S,vz=j=>T.z0+j*S,hv=(i,j)=>designH(vx(i),vz(j)),land=(i,j)=>islM(vx(i),vz(j))>2.5;
+  const segs=[];                                              // 段差のある辺：{x,z,ax(法線の向き),lo,hi,dir(低→高の向き)}
+  for(let j=0;j<T.nz-1;j++)for(let i=0;i<n-1;i++){
+    if(!land(i,j))continue;const h=hv(i,j);
+    if(land(i+1,j)){const h2=hv(i+1,j);if(Math.abs(h2-h)>.45)segs.push({x:(vx(i)+vx(i+1))/2,z:vz(j),ax:'x',lo:Math.min(h,h2),hi:Math.max(h,h2),dx:h2>h?1:-1,dz:0})}
+    if(land(i,j+1)){const h2=hv(i,j+1);if(Math.abs(h2-h)>.45)segs.push({x:vx(i),z:(vz(j)+vz(j+1))/2,ax:'z',lo:Math.min(h,h2),hi:Math.max(h,h2),dx:0,dz:h2>h?1:-1})}
+  }
+  // 階段：長い擁壁には、まんなかに1か所つける
+  const used=new Set(),stairs=[];
+  const key=q=>q.ax+Math.round(q.x*4)+'_'+Math.round(q.z*4);const idx=new Map();segs.forEach(q=>idx.set(key(q),q));
+  segs.forEach(q=>{
+    if(used.has(q))return;const run=[q];used.add(q);
+    const step=q.ax==='x'?[0,S]:[S,0];let c=q;
+    for(const sg of [1,-1]){c=q;for(;;){const nk=q.ax+Math.round((c.x+step[0]*sg)*4)+'_'+Math.round((c.z+step[1]*sg)*4),nq=idx.get(nk);if(!nq||used.has(nq)||Math.abs(nq.hi-q.hi)>.01||Math.abs(nq.lo-q.lo)>.01)break;used.add(nq);run[sg>0?'push':'unshift'](nq);c=nq}}
+    runs.push(run);
+  });
+  const skip=new Set();
+  runs.forEach(run=>{const L=run.length*S,m=run[Math.floor(run.length/2)];if(L<9||m.hi-m.lo>4.2)return;
+    const rise=m.hi-m.lo,nst=Math.ceil(rise/.26),w=3.2;
+    // 低い側の壁ぎわに立つ（壁の面は低い側の頂点の位置にある）
+    const px=m.ax==='x'?m.x-m.dx*S/2:m.x,pz=m.ax==='z'?m.z-m.dz*S/2:m.z;
+    stairs.push({x:px,z:pz,dx:m.dx,dz:m.dz,lo:m.lo,hi:m.hi,n:nst,w});
+    run.forEach(q=>{if(Math.hypot(q.x-m.x,q.z-m.z)<w/2+.8)skip.add(q)})});
+  const list=segs.filter(q=>!skip.has(q)),N=list.length;
+  const stone=new THREE.MeshLambertMaterial({color:0xffffff}),cop=new THREE.MeshLambertMaterial({color:0xffffff});
+  const bx=new THREE.BoxGeometry(1,1,1);
+  const W=new THREE.InstancedMesh(bx,stone,N),C=new THREE.InstancedMesh(bx,cop,N),m4=new THREE.Matrix4(),col=new THREE.Color();
+  list.forEach((q,k)=>{
+    const top=q.hi+.04,bot=q.lo-.7,hgt=top-bot,sx=q.ax==='x'?S:S+.02,sz=q.ax==='x'?S+.02:S;
+    m4.makeScale(sx,hgt,sz);m4.setPosition(q.x,bot+hgt/2,q.z);W.setMatrixAt(k,m4);
+    col.setHex([0xbfae8c,0xb5a380,0xc7b793,0xaa9874][(Math.round(q.x*.8)+Math.round(q.z*1.3)+4000)%4]);col.multiplyScalar(.9+.1*((k*7)%5)/4);W.setColorAt(k,col);
+    m4.makeScale(sx+.3,.2,sz+.3);m4.setPosition(q.x,top+.1,q.z);C.setMatrixAt(k,m4);col.setHex(0xe6dabd);C.setColorAt(k,col);
+  });
+  [W,C].forEach(o=>{o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;o.userData.noLift=1;o.userData.flat=1;worldG.add(o)});
+  // 階段（低い側から高い側へ）
+  const stepM=new THREE.MeshLambertMaterial({color:0xe8dcc0}),sideM=new THREE.MeshLambertMaterial({color:0xcbbd9c});
+  stairs.forEach(st=>{
+    const nn=st.n,rise=(st.hi-st.lo)/nn,run=.5,g=new THREE.Group(),ang=Math.atan2(st.dx,st.dz);g.position.set(st.x,0,st.z);g.rotation.y=ang;g.userData.noLift=1;
+    for(let k=0;k<nn;k++){const h=(k+1)*rise,d=(nn-k)*run-run/2;       // 局所座標：+z が高い側
+      const b=new THREE.Mesh(bx,stepM);b.scale.set(st.w,h+.6,run+.02);b.position.set(0,st.lo+h/2-.3,-d);g.add(b)}
+    [-1,1].forEach(sd=>{const c=new THREE.Mesh(bx,sideM);c.scale.set(.3,st.hi-st.lo+.9,nn*run);c.position.set(sd*(st.w/2+.15),(st.lo+st.hi)/2-.1,-nn*run/2);g.add(c)});
+    worldG.add(g);STAIRS.push(st)});
+}
+const STAIRS=[];
 function liftWorld(){                                     // 置いたものを、地面の高さに合わせて持ち上げる
   worldG.children.forEach(o=>{
     if(o.userData.lifted||o.userData.noLift||o.userData.terrain)return;

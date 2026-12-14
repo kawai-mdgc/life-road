@@ -82,7 +82,7 @@ function houseSmall(x,z,wall,roof,s=1,rot=0){                 // おうち：角
   P.box(.15,.9,.15,.04,0x8a6a4a,1.95,.45,2.35);P.box(.5,.4,.36,.15,0xe8433b,1.95,1.0,2.35);
   P.build(g);worldG.add(g);occ.push({g});glbSwap(g,HOUSE_GLB[houseN++%6],{r:3.85,face:true});return g;
 }
-function building(x,z,w,h,d,col,i=0){                        // オフィスビル：窓わくの壁・ふちどり・1階のお店・屋上の設備。形は4種類
+function building(x,z,w,h,d,col,i=0,go=null){                        // オフィスビル：窓わくの壁・ふちどり・1階のお店・屋上の設備。形は4種類
   const g=new THREE.Group();g.position.set(x,0,z);
   const P=new Parts(),cw=Math.max(2,Math.round(w/1.5)),cd=Math.max(2,Math.round(d/1.5)),rows=Math.max(3,Math.round(h/1.6));
   const tex={w:facadeTex(col,cw,rows),d:facadeTex(col,cd,rows),t:facadeTex(col,1,1)},mk=t=>new THREE.MeshPhongMaterial({map:t,shininess:10,specular:0x222222});
@@ -103,7 +103,7 @@ function building(x,z,w,h,d,col,i=0){                        // オフィスビ�
   else if(v===2){top=body(main,h,d,0,.9,0);P.cyl(.7,.7,.9,12,0xc9b89a,w*.22,top+.45,0);P.cyl(.78,.5,.4,12,0xa0907a,w*.22,top+1.1,0);P.box(1.2,.7,.9,.2,0xd8dde6,-w*.22,top+.35,0)}
   else if(v===3){top=body(main,h,d,-w*.19,.9,0);const t2=body(w*.34,h*.5,d*.8,w*.33,.9,0);P.box(.7,.5,.6,.15,0xd8dde6,w*.33,t2+.25,0);P.cyl(.04,.04,1.8,5,0x777788,-w*.19,top+.9,0)}
   else{top=body(main,h,d,0,.9,0);P.box(1.2,.7,.9,.2,0xd8dde6,w*.2,top+.35,0);P.box(.9,.5,.7,.15,0xd8dde6,-w*.2,top+.25,.1);P.cyl(.05,.05,1.2,5,0x777788,0,top+.6,0)}
-  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,OFFICE_GLB[(typeof i==='number'?i:0)%6],{r:Math.max(w,d)/2+.45,face:true});return g;
+  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,(go&&go.name)||OFFICE_GLB[(typeof i==='number'?i:0)%6],{r:Math.max(w,d)/2+.45,face:true,ky:go&&go.ky});return g;
 }
 /* ---------- 山：ごつごつした岩山。ふもとは森、中腹は岩肌、頂上は雪（1つの形に色を塗り分ける） ---------- */
 function peakGeo(r,h,sd,snow){
@@ -271,6 +271,7 @@ function canPlace(x,z,r,o={}){
   const lim=o.far?420:150;if(Math.abs(x)>lim||z<(o.far?-300:-92))return false;
   const zone=o.zone||'land';if(!zoneOk(x,z,r,zone))return false;
   if(zone==='sea'){if(islM(x,z)>-r-1)return false}else if(islM(x,z)<r+(o.rim??4.5))return false;                 // 島の外にはみ出さない
+  if(!flatOk(x,z,r))return false;
   const gap=o.gap??ROAD_GAP;
   for(const q of allPts)if((q.x-x)**2+(q.z-z)**2<(r+gap)**2)return false;
   if(zone!=='sea'&&riverDist(x,z)<r+RIVER.w/2+.8)return false;
@@ -383,9 +384,12 @@ function faceTile(x,z){const q=nearestTile(x,z);return q?Math.atan2(q.x-x,q.z-z)
 /* ---------- 中央：ルーレット塔 と 銀行 ---------- */
 function buildCenter(){
   const g=new THREE.Group();g.position.copy(ROUL_POS);
-  mesh(new THREE.CylinderGeometry(7,7.6,.8,36),mat(0x3a2f6e,60),0,.4,0,g);   // 濃い色の台座：白いピンと盤が見やすい
-  mesh(new THREE.CylinderGeometry(1.8,2.4,5,20),mat(0xffffff,90),0,3.2,0,g);
-  [1.2,3,5].forEach(y=>mesh(new THREE.TorusGeometry(2.1-(y>4?.2:0),.14,8,24),mat(0xff4f86),0,y+.4,0,g).rotation.x=Math.PI/2);
+  mesh(new THREE.CylinderGeometry(8.4,8.8,.3,48),mat(0xf2e8d0,40),0,.15,0,g);                 // 街のシンボル：アイボリーの二段の台座＋金のふち
+  mesh(new THREE.CylinderGeometry(6.9,7.4,.7,40),mat(0xeadcb8,40),0,.65,0,g);
+  mesh(new THREE.TorusGeometry(7.15,.17,8,48),mat(0xe9b94a,120,{emissive:0x5a4300}),0,1.0,0,g).rotation.x=Math.PI/2;
+  mesh(new THREE.TorusGeometry(8.6,.14,8,48),mat(0xe9b94a,120,{emissive:0x5a4300}),0,.32,0,g).rotation.x=Math.PI/2;
+  mesh(new THREE.CylinderGeometry(1.8,2.4,5,20),mat(0xf7efdc,60),0,3.5,0,g);
+  [1.5,3.3,5.2].forEach(y=>mesh(new THREE.TorusGeometry(2.1-(y>4?.2:0),.14,8,24),mat(0xe9b94a,120,{emissive:0x5a4300}),0,y+.4,0,g).rotation.x=Math.PI/2);
   roulDisc=new THREE.Group();roulDisc.position.y=6.1;g.add(roulDisc);
   roulCloud=new THREE.Group();roulCloud.position.y=5.35;roulCloud.visible=false;g.add(roulCloud);        // 天界のルーレット：盤の下を雲の海でおおう（下の世界は見えない）
   {const fl=mesh(new THREE.CircleGeometry(160,40),new THREE.MeshBasicMaterial({color:0xffffff,fog:false}),0,0,0,roulCloud);fl.rotation.x=-Math.PI/2;fl.userData.flat=1;

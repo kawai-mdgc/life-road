@@ -62,7 +62,7 @@ function glbSwap(g,name,o={}){
   const old=g.children.filter(c=>!(o.keep&&o.keep.includes(c)));
   glbLoad(name,o.tint,o.tkey,t=>{
     const b=t.bb,ex=b.max.x-b.min.x,ez=b.max.z-b.min.z;
-    const sxz=o.sx??o.s??((o.r||3)*1.05/Math.hypot(ex/2,ez/2)),sy=o.sy??o.s??sxz;
+    const sxz=o.sx??o.s??((o.r||3)*1.05/Math.hypot(ex/2,ez/2)),sy=(o.sy??o.s??sxz)*(o.ky||1);
     old.forEach(c=>g.remove(c));
     const m=t.g.clone(true),w=new THREE.Group();
     m.scale.set(sxz,sy,sxz);m.position.set(o.origin?0:-(b.min.x+b.max.x)/2*sxz,-b.min.y*sy+(o.y||0),o.origin?0:-(b.min.z+b.max.z)/2*sxz);

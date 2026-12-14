@@ -1612,7 +1612,7 @@ const worldG=new THREE.Group();
 const TILE_COL={yellow:0xffd43b,green:0x4fdc8c,red:0xff6b7f,blue:0x4aa8ff,gold:0xf7b500};          // やわらかいが、ひと目で見分けられる5色
 const SKY=[0x9bd8ff,0xaed6f5,0xa9e4ff,0x9fd0ff,0xffd9a8,0xffbfa0];
 const GROUND=[0xd6f0b0,0xc8d0e0,0xc2e8b4,0xa9d3a8,0xf4c98e,0xf6e6bd];             // 章ごとの色（芝ににじませる淡い色）
-const GROUND_BASE=0x4fcb1c,SEA_COL=0x3fb4ee,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
+const GROUND_BASE=0x6cb440,SEA_COL=0x3fb4ee,SHALLOW_COL=0x7fd4e4,SAND_COL=0xf2dca6,RIVER_COL=0x66bfe8,RIVER_BANK=0xcfd49a;   // パステルの地形色
 const FONT='"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP","Roboto",sans-serif';
 const matCache={};
 function mat(c,shin=80,extra){      // つやのあるプラスチック風
@@ -1994,7 +1994,7 @@ function glbSwap(g,name,o={}){
   const old=g.children.filter(c=>!(o.keep&&o.keep.includes(c)));
   glbLoad(name,o.tint,o.tkey,t=>{
     const b=t.bb,ex=b.max.x-b.min.x,ez=b.max.z-b.min.z;
-    const sxz=o.sx??o.s??((o.r||3)*1.05/Math.hypot(ex/2,ez/2)),sy=o.sy??o.s??sxz;
+    const sxz=o.sx??o.s??((o.r||3)*1.05/Math.hypot(ex/2,ez/2)),sy=(o.sy??o.s??sxz)*(o.ky||1);
     old.forEach(c=>g.remove(c));
     const m=t.g.clone(true),w=new THREE.Group();
     m.scale.set(sxz,sy,sxz);m.position.set(o.origin?0:-(b.min.x+b.max.x)/2*sxz,-b.min.y*sy+(o.y||0),o.origin?0:-(b.min.z+b.max.z)/2*sxz);
@@ -2011,6 +2011,33 @@ const OFFICE_GLB=['office','office','tower_apartment','studio_apartment','office
 const autumnTint=h=>c=>{const hsl={};c.getHSL(hsl);if(hsl.h>.17&&hsl.h<.48&&hsl.s>.15)c.setHSL(h,Math.min(1,hsl.s*1.15),hsl.l)};   // 緑の葉を紅葉の色にする
 
 function glbPreload(){['wedding_luxury','wedding_standard','city_hall','single_story_house','log_house','family_house','beach_house','castle_house'].forEach(n=>glbLoad(n,null,'',()=>{}))}   // 家カードの写真などで、すぐ使えるように先に読んでおく
+/* ===== 段々の土地（計画的な造成）=====
+   地面の高さは「低地・中段・高台」の3段だけ。ランダムな起伏やノイズは使わない。
+   同じ段の地面は完全に水平。段と段のさかいには石の擁壁（と階段）、コースが通る所だけ長い坂（RAMPS）にする。 */
+const TIER={low:1.2,mid:3.0,high:5.0};
+const TERR=[                       // [段, x0,z0,x1,z1]  後ろにあるものが優先。どこにも入らない所は中段
+  ['low',-50,9,40,80],             // 商店街の谷（カフェ・コンビニ・店が本通りに並ぶ）
+  ['low',-34,-20,28,.5],           // 中央広場の谷（ルーレット広場・銀行・警察・役所）
+  ['high',-42,-70,95,-20],         // 北の高台（高級住宅・結婚式場・お城へのコース）
+  ['high',-95,-70,-40,-10]];       // 城の丘
+const RAMPS=[                      // コースが段を越える所：まわりごと長い坂にする
+  {x0:-58,x1:-42,z0:8,z1:19,ax:'x'},
+  {x0:30,x1:46,z0:9,z1:19,ax:'x'},
+  {x0:57,x1:73,z0:-37,z1:-22,ax:'z'}];
+function tierBase(x,z){let t='mid';for(const [k,a,b,c,d] of TERR)if(x>=a&&x<c&&z>=b&&z<d)t=k;return TIER[t]}
+function designH(x,z){
+  for(const r of RAMPS)if(x>=r.x0&&x<r.x1&&z>=r.z0&&z<r.z1){
+    const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,X=r.ax==='x';
+    const a=X?tierBase(r.x0-.6,cz):tierBase(cx,r.z0-.6),b=X?tierBase(r.x1+.6,cz):tierBase(cx,r.z1+.6);
+    let t=X?(x-r.x0)/(r.x1-r.x0):(z-r.z0)/(r.z1-r.z0);t=t*t*(3-2*t);return a+(b-a)*t;
+  }
+  return tierBase(x,z);
+}
+function flatOk(x,z,r){                    // 敷地ぜんたいが同じ高さ（段のさかい・坂にかからない）か
+  const h=designH(x,z),R=r+.6;
+  for(let k=0;k<12;k++){const a=k/12*6.2832;if(Math.abs(designH(x+Math.cos(a)*R,z+Math.sin(a)*R)-h)>.02)return false}
+  return true;
+}
 /* ===== 島：外周のある地形・断面・海・川/滝/橋・コースの土台 =====
    ゲームの進行データ（POS/HEAD/マスのID・接続）はそのまま。ここは見た目の高さ(y)と地形だけを作る。 */
 const BRIDGE_N=98,SEA_Y=-5,SLAB_T=.75,TILE_T=.3;
@@ -2065,10 +2092,6 @@ const lerpN=(a,b,k)=>a+(b-a)*k;
 
 /* ---- コースの高さ（マス番号ごとに決める。ゆるやかな上り下り） ---- */
 /* 地形の高さの設計：南の低地(1) → 中段(3) → 北の高台(6) → 城の丘(9)。北東（遊園地・川）は中段のまま */
-function designH(x,z){
-  const lowMid=1-sm(14,26,z),midHigh=(1-sm(-26,-12,z))*(1-.9*sm(34,50,x)),hd=Math.hypot(x+55,z+28);
-  return 1.0+2.0*lowMid+3.0*midHigh+3.5*Math.exp(-hd*hd/200);
-}
 function keyH(n){                                          // コースの高さ：その場所の設計高さにそって、ゆるやかに
   const i=Math.max(1,Math.min(150,n)),a=Math.floor(i),b=Math.min(150,a+1),k=i-a,pa=POS[a],pb=POS[b];
   return lerpN(designH(pa.x,pa.z),designH(pb.x,pb.z),k);
@@ -2087,7 +2110,7 @@ function islandInit(){                                    // 道ができた直�
 }
 
 /* ---- 地形の高さ ---- */
-function hBase(x,z){return designH(x,z)+.25*Math.sin(x*.05+1)*Math.cos(z*.06)}
+function hBase(x,z){return designH(x,z)}
 let RWY=[],RIV_END=0,FALL_I=0,PLAT=[];                    // 川の水面の高さ、川の終わり、滝の位置、ならした土地
 const PONDS=[];                                            // 池：{x,z,r,wy}  くぼませて水をはる
 function riverCarve(x,z,h){
@@ -2101,9 +2124,7 @@ function riverCarve(x,z,h){
   return h;
 }
 function Hpre(x,z,nr){
-  let h=hBase(x,z),sw=0,sh=0,md=1e9;
-  for(const q of CS){const d2=(q.x-x)**2+(q.z-z)**2;if(d2<md)md=d2;if(d2<300){const w=Math.exp(-d2/50);sw+=w;sh+=w*(q.y-SLAB_T)}}
-  if(sw>1e-6){const dd=Math.sqrt(md);h=lerpN(h,sh/sw,1-sm(5,15,dd));h=lerpN(h,Math.round(h/1.5)*1.5,.6*sm(7,15,dd))}      // 道から離れたところは、段差のある芝生に
+  let h=designH(x,z);
   if(!nr)h=riverCarve(x,z,h);
   const s=z-coastZ(x),bt=sm(-3,1,s),yb=-.3*Math.max(s,0)-.55*Math.max(s-3,0);
   h=lerpN(h,yb,bt);
@@ -2151,9 +2172,9 @@ function buildIsland(){
   for(let i=0;i<RWY.length;i++)RWY[i]=Math.max(RWY[i],-1.2);
   RWY[FALL_I+1]=lerpN(RWY[FALL_I],RWY[FALL_I+2],.5);
   // ならす土地：建物のまわり
-  PLAT=[];placed.forEach(e=>{if(e.res||e.zone!=='land'||!e.g||e.r<1.4||['mountain','farMountain','hill','pond'].includes(e.kind))return;PLAT.push({x:e.x,z:e.z,r:Math.min(e.r,7)*.85,y:Hpre(e.x,e.z)})});
+  PLAT=[];if(0)placed.forEach(e=>{if(e.res||e.zone!=='land'||!e.g||e.r<1.4||['mountain','farMountain','hill','pond'].includes(e.kind))return;PLAT.push({x:e.x,z:e.z,r:Math.min(e.r,7)*.85,y:Hpre(e.x,e.z)})});
   // ---- 地形メッシュ（上面だけ。側面は下のブロックでつくる） ----
-  const S=2.5;let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;
+  const S=1.25;let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;
   for(let z=IFLD.z0;z<IFLD.z0+IFLD.nz*IFLD.s;z+=5)for(let x=IFLD.x0;x<IFLD.x0+IFLD.nx*IFLD.s;x+=5)if(islM(x,z)>-4){bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);bz0=Math.min(bz0,z);bz1=Math.max(bz1,z)}
   const x0=Math.floor((bx0-8)/S)*S,z0=Math.floor((bz0-8)/S)*S,nx=Math.ceil((bx1-x0+8)/S)+1,nz=Math.ceil((bz1-z0+8)/S)+1,N=nx*nz;
   const pos=new Float32Array(N*3),col=new Float32Array(N*3),type=new Uint8Array(N),hg=new Float32Array(N);
@@ -2163,8 +2184,7 @@ function buildIsland(){
     if(m<=0){tp=2;[px,pz]=islSnap(x,z)}else if(m<=1.2){tp=1;[px,pz]=islSnap(x,z)}
     py=Hfull(px,pz);hg[k]=py;type[k]=tp;pos[k*3]=px;pos[k*3+1]=py;pos[k*3+2]=pz;
     let ch=0,md=1e9;for(const q of CS){const d=(q.x-px)**2+(q.z-pz)**2;if(d<md){md=d;ch=q.ch}}
-    tmp.copy(grass).lerp(new THREE.Color(GROUND[ch]),.07);
-    const nz_=Math.sin(px*.21)*Math.sin(pz*.17)*.5+Math.sin(px*.07+2)*Math.cos(pz*.09)*.5;tmp.multiplyScalar(1+nz_*.07+Math.max(0,py)*.012);{const pn=Math.sin(px*.045+1)*Math.sin(pz*.05+.5)+.5*Math.sin(px*.11-pz*.08);if(pn>.25)tmp.lerp(YG,Math.min(.6,(pn-.25)*.8));else if(pn<-.3)tmp.lerp(DG,Math.min(.5,(-.3-pn)*.7))}      // 草の色にむら：黄緑の日なた／濃い緑の木かげ
+    tmp.copy(grass).lerp(new THREE.Color(GROUND[ch]),.05);      // 草の色は一様（むらや起伏のノイズなし）
 
     const sc=pz-coastZ(px);if(sc>-1)tmp.lerp(sand,sm(-1,1.5,sc));
     if(py<SEA_Y+.8)tmp.lerp(sand,.9);
@@ -2177,7 +2197,7 @@ function buildIsland(){
   if(LU){const uv=new Float32Array(N*2);for(let k=0;k<N;k++){uv[k*2]=(pos[k*3]-LU.x0)*LU.S/LU.W;uv[k*2+1]=1-(pos[k*3+2]-LU.z0)*LU.S/LU.H}geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));lmat.map=LU.tex;
     lmat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>','vec4 lu=texture2D(map,vUv);lu=mapTexelToLinear(lu);diffuseColor.rgb*=vColor*(1.0-lu.a)+lu.rgb;')}}      // 土地利用の絵：色のある所は舗装、透明な所は芝生（頂点の色）
   const land=mesh(geo,lmat,0,0,0,worldG);land.userData.noLift=1;land.userData.terrain=1;
-  TG={x0,z0,s:S,nx,nz,h:hg};
+  TG={x0,z0,s:S,nx,nz,h:hg};buildWalls();
   // ---- 島の側面：面取りブロックを積んだ、土台（芝は上面と薄い縁だけ） ----
   const cont=islContour(360),cols=[];{let acc=0,last=cont[0];cols.push({p:cont[0]});for(let i=1;i<=cont.length;i++){const q=cont[i%cont.length];acc+=Math.hypot(q[0]-last[0],q[1]-last[1]);last=q;if(acc>=1.1){cols.push({p:q});acc=0}}}
   cols.forEach((c,i)=>{const a=cols[(i+cols.length-1)%cols.length].p,b=cols[(i+1)%cols.length].p;let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;let nx_=tz,nz_=-tx;if(nx_*(c.p[0]-ISL_C.x)+nz_*(c.p[1]-ISL_C.z)<0){nx_=-nx_;nz_=-nz_}c.t=[tx,tz];c.n=[nx_,nz_];c.rim=Hfull(c.p[0],c.p[1])});
@@ -2242,6 +2262,54 @@ function buildIsland(){
   });
   liftWorld();
 }
+
+/* ---- 段のさかいの擁壁と階段 ---- */
+function buildWalls(){
+  const T=TG,S=T.s,n=T.nx,runs=[];
+  const vx=i=>T.x0+i*S,vz=j=>T.z0+j*S,hv=(i,j)=>designH(vx(i),vz(j)),land=(i,j)=>islM(vx(i),vz(j))>2.5;
+  const segs=[];                                              // 段差のある辺：{x,z,ax(法線の向き),lo,hi,dir(低→高の向き)}
+  for(let j=0;j<T.nz-1;j++)for(let i=0;i<n-1;i++){
+    if(!land(i,j))continue;const h=hv(i,j);
+    if(land(i+1,j)){const h2=hv(i+1,j);if(Math.abs(h2-h)>.45)segs.push({x:(vx(i)+vx(i+1))/2,z:vz(j),ax:'x',lo:Math.min(h,h2),hi:Math.max(h,h2),dx:h2>h?1:-1,dz:0})}
+    if(land(i,j+1)){const h2=hv(i,j+1);if(Math.abs(h2-h)>.45)segs.push({x:vx(i),z:(vz(j)+vz(j+1))/2,ax:'z',lo:Math.min(h,h2),hi:Math.max(h,h2),dx:0,dz:h2>h?1:-1})}
+  }
+  // 階段：長い擁壁には、まんなかに1か所つける
+  const used=new Set(),stairs=[];
+  const key=q=>q.ax+Math.round(q.x*4)+'_'+Math.round(q.z*4);const idx=new Map();segs.forEach(q=>idx.set(key(q),q));
+  segs.forEach(q=>{
+    if(used.has(q))return;const run=[q];used.add(q);
+    const step=q.ax==='x'?[0,S]:[S,0];let c=q;
+    for(const sg of [1,-1]){c=q;for(;;){const nk=q.ax+Math.round((c.x+step[0]*sg)*4)+'_'+Math.round((c.z+step[1]*sg)*4),nq=idx.get(nk);if(!nq||used.has(nq)||Math.abs(nq.hi-q.hi)>.01||Math.abs(nq.lo-q.lo)>.01)break;used.add(nq);run[sg>0?'push':'unshift'](nq);c=nq}}
+    runs.push(run);
+  });
+  const skip=new Set();
+  runs.forEach(run=>{const L=run.length*S,m=run[Math.floor(run.length/2)];if(L<9||m.hi-m.lo>4.2)return;
+    const rise=m.hi-m.lo,nst=Math.ceil(rise/.26),w=3.2;
+    // 低い側の壁ぎわに立つ（壁の面は低い側の頂点の位置にある）
+    const px=m.ax==='x'?m.x-m.dx*S/2:m.x,pz=m.ax==='z'?m.z-m.dz*S/2:m.z;
+    stairs.push({x:px,z:pz,dx:m.dx,dz:m.dz,lo:m.lo,hi:m.hi,n:nst,w});
+    run.forEach(q=>{if(Math.hypot(q.x-m.x,q.z-m.z)<w/2+.8)skip.add(q)})});
+  const list=segs.filter(q=>!skip.has(q)),N=list.length;
+  const stone=new THREE.MeshLambertMaterial({color:0xffffff}),cop=new THREE.MeshLambertMaterial({color:0xffffff});
+  const bx=new THREE.BoxGeometry(1,1,1);
+  const W=new THREE.InstancedMesh(bx,stone,N),C=new THREE.InstancedMesh(bx,cop,N),m4=new THREE.Matrix4(),col=new THREE.Color();
+  list.forEach((q,k)=>{
+    const top=q.hi+.04,bot=q.lo-.7,hgt=top-bot,sx=q.ax==='x'?S:S+.02,sz=q.ax==='x'?S+.02:S;
+    m4.makeScale(sx,hgt,sz);m4.setPosition(q.x,bot+hgt/2,q.z);W.setMatrixAt(k,m4);
+    col.setHex([0xbfae8c,0xb5a380,0xc7b793,0xaa9874][(Math.round(q.x*.8)+Math.round(q.z*1.3)+4000)%4]);col.multiplyScalar(.9+.1*((k*7)%5)/4);W.setColorAt(k,col);
+    m4.makeScale(sx+.3,.2,sz+.3);m4.setPosition(q.x,top+.1,q.z);C.setMatrixAt(k,m4);col.setHex(0xe6dabd);C.setColorAt(k,col);
+  });
+  [W,C].forEach(o=>{o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;o.userData.noLift=1;o.userData.flat=1;worldG.add(o)});
+  // 階段（低い側から高い側へ）
+  const stepM=new THREE.MeshLambertMaterial({color:0xe8dcc0}),sideM=new THREE.MeshLambertMaterial({color:0xcbbd9c});
+  stairs.forEach(st=>{
+    const nn=st.n,rise=(st.hi-st.lo)/nn,run=.5,g=new THREE.Group(),ang=Math.atan2(st.dx,st.dz);g.position.set(st.x,0,st.z);g.rotation.y=ang;g.userData.noLift=1;
+    for(let k=0;k<nn;k++){const h=(k+1)*rise,d=(nn-k)*run-run/2;       // 局所座標：+z が高い側
+      const b=new THREE.Mesh(bx,stepM);b.scale.set(st.w,h+.6,run+.02);b.position.set(0,st.lo+h/2-.3,-d);g.add(b)}
+    [-1,1].forEach(sd=>{const c=new THREE.Mesh(bx,sideM);c.scale.set(.3,st.hi-st.lo+.9,nn*run);c.position.set(sd*(st.w/2+.15),(st.lo+st.hi)/2-.1,-nn*run/2);g.add(c)});
+    worldG.add(g);STAIRS.push(st)});
+}
+const STAIRS=[];
 function liftWorld(){                                     // 置いたものを、地面の高さに合わせて持ち上げる
   worldG.children.forEach(o=>{
     if(o.userData.lifted||o.userData.noLift||o.userData.terrain)return;
@@ -2263,10 +2331,7 @@ function islandTick(t){                                   // 水面のやわら�
 let LU=null;
 const LU_PAL=[['cobble','#f4e8cc','#d6c39b'],['brick','#f5dfc9','#d9b896'],['tile','#f0ead8','#d0c5a8'],['tile','#e6e3da','#c4c0b4'],['brick','#f0d9b6','#d0b085'],['tile','#f4f1e6','#d6d0bb']];
 /* 街区（舗装する所）：[名前, x0,z0,x1,z1, 柄, ふちの色]  それ以外はすべて芝生。建物ごとの円形舗装や、コースと並走する道路はつくらない */
-const BLOCKS=[
-  ['school',-70,19,-50,45,2],['station',-50,17.5,-38,29,0],['shops',-38,18,27,34,1],
-  ['offices',-34,2,34,13,3],['civic',-31,-34,32,2,5],['alley',39,3,67,7.2,3],
-  ['amuse',42,22,74,41,0],['spa',30,26,50,40,0],['castle',-64,-35,-46,-21,0]];
+const BLOCKS=[['school',-70,19,-50,45,2],['amuse',48,24,80,42,0],['spa',30,26,50,40,0],['castle',-64,-35,-46,-21,0]];   // 試作エリア以外（あとで作り直す）
 function luPattern(c,type,c1,c2){
   const p=document.createElement('canvas');p.width=p.height=48;const g=p.getContext('2d');g.fillStyle=c2;g.fillRect(0,0,48,48);g.fillStyle=c1;
   if(type==='cobble'){for(let y=0;y<4;y++)for(let x=0;x<4;x++){const ox=y%2?6:0;g.fillRect(x*12+ox+1,y*12+1,10,10);g.fillRect(x*12+ox-11,y*12+1,10,10)}}
@@ -2284,8 +2349,21 @@ function paintLandUse(){
   BLOCKS.forEach(([nm,a,b,x,z,p])=>{c.fillStyle='#dccdab';rect(a-.5,b-.5,x+.5,z+.5,2.2);c.fillStyle=pats[p];rect(a,b,x,z,1.8)});
   // 2) 学校の校庭（砂）
   c.fillStyle='#e6d09a';rect(-69,21,-55,31,1.5);
-  // 3) 中央のルーレット広場（街区の中の円形の広場）
-  {const R=12.2,cx=0,cz=-8;c.fillStyle='#dccdab';circ(cx,cz,R+.5);c.fillStyle=pats[0];circ(cx,cz,R);c.fillStyle='#f6bdc8';circ(cx,cz,R-1.5);c.fillStyle=pats[2];circ(cx,cz,R-2.2)}
+  // 3) 試作エリアの地面：敷地・歩道・道路をはっきり分ける（白い大きなタイル張りの広場はつくらない）
+  const LOT='#cfc2a4',LOT2='#b9ac8e';
+  const lot=(a,b,x,z)=>{c.fillStyle=LOT2;rect(a-.3,b-.3,x+.3,z+.3,.6);c.fillStyle=LOT;rect(a,b,x,z,.5)};
+  lot(-50,9,40,32.2);                                               // 商店街の敷地（店の前の舗装）
+  c.fillStyle=pats[0];rect(-50,32.8,40,38,.5);                    // 水辺の遊歩道（南の海べ）
+  lot(-31,-19,28,.2);lot(-33,.5,33,9);                                               // オフィス街の敷地
+  {const R=12.2,cx=0,cz=-8;c.fillStyle='#dccdab';circ(cx,cz,R+.5);c.fillStyle=pats[0];circ(cx,cz,R);c.fillStyle='#f0d9a0';circ(cx,cz,R-1.5);c.fillStyle=pats[2];circ(cx,cz,R-2.2)}   // 中央広場（円）
+  [[BANK_POS,6.6],[POLICE_POS,5.9],[JAIL_POS,5.9]].forEach(([p,r])=>{c.fillStyle=LOT2;rect(p.x-r*.78-.3,p.z-r*.78-.3,p.x+r*.78+.3,p.z+r*.78+.3,.6);c.fillStyle=LOT;rect(p.x-r*.78,p.z-r*.78,p.x+r*.78,p.z+r*.78,.5)});
+  // 道路（やわらかいグレー）と、その両がわの歩道（ベージュの石畳）：コースぜんぶに
+  c.lineJoin='round';c.lineCap='round';
+  const strokeAll=(w,st)=>{c.lineWidth=w*S;c.strokeStyle=st;CURVES.forEach(arr=>{c.beginPath();arr.forEach((q,i)=>i?c.lineTo(X(q.x),Z(q.z)):c.moveTo(X(q.x),Z(q.z)));c.stroke()})};
+  strokeAll(8.6,'#bfae88');strokeAll(8.0,pats[1]);strokeAll(5.4,'#8f8e90');strokeAll(5.2,'#a3a2a4');
+  // 住宅の玄関から歩道へ、アプローチ（ベージュの小道）
+  placed.forEach(e=>{if(e.kind!=='house')return;const q=nearestTile(e.x,e.z);if(!q)return;const a=Math.atan2(q.x-e.x,q.z-e.z),d=Math.hypot(q.x-e.x,q.z-e.z);
+    c.strokeStyle='#e8dcc0';c.lineWidth=1.5*S;c.beginPath();c.moveTo(X(e.x+Math.sin(a)*2.2),Z(e.z+Math.cos(a)*2.2));c.lineTo(X(e.x+Math.sin(a)*(d-4.2)),Z(e.z+Math.cos(a)*(d-4.2)));c.stroke()});
   // 4) 水辺・島のふちは芝生・砂に戻す
   c.globalCompositeOperation='destination-out';c.fillStyle='#000';
   RIVER.pts.forEach((p,i)=>{if(i<=RIV_END)circ(p.x,p.z,RIVER.w/2+1.2)});
@@ -2311,7 +2389,7 @@ function sideSpot(n,sd,r,o={}){                          // マスnの横（道�
   return null;
 }
 function okProp(x,z,r,ign=[]){                           // 小物を置いてよい場所か（道・川・島の外・ほかの物をさける）
-  if(islM(x,z)<r+3.5||!zoneOk(x,z,r,'land'))return false;
+  if(islM(x,z)<r+3.5||!zoneOk(x,z,r,'land')||!flatOk(x,z,r))return false;
   for(const q of allPts)if((q.x-x)**2+(q.z-z)**2<(r+1.95)**2)return false;
   if(riverDist(x,z)<r+RIVER.w/2+.5)return false;
   for(const q of placed){if(ign.includes(q))continue;if((q.x-x)**2+(q.z-z)**2<(q.r+r)**2)return false}
@@ -2347,33 +2425,41 @@ function buildAreas(){
   // ── 学校街区（南西）：校舎は北（本通り）向き。校庭は地面の絵で描く。桜は校庭ぞいに一列だけ ──
   {const s=nearSpot(-62,36,7.4,{kind:'school',rim:1.5},8);if(s){s.e.g=school(s.x,s.z,Math.PI);
      for(let x=-70;x<=-52;x+=4.5)prop('tree',x,20.5,2.2,()=>tree(x,20.5,'sakura',1.05));
-     const a=nearSpot(-50,30,3.6,{kind:'slide',gap:2.4},6);if(a){a.e.g=slide(a.x,a.z,1)}
+     const a=nearSpot(-54,28,3.6,{kind:'slide',gap:2.4},6);if(a){a.e.g=slide(a.x,a.z,1)}
      const b=nearSpot(-44,23,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
-  // ── 商店街（本通りの南がわ）：病院・カフェ・コンビニ・パン屋・雑貨店が、同じ通りに向かって並ぶ ──
-  {const h=nearSpot(-33,25,5.4,{kind:'hospital',gap:2.4},8);if(h){h.e.g=hospital(h.x,h.z,Math.PI)}
-   [[-21,25,'cafe'],[1,25,'cafe']].forEach(([x,z,k])=>{const c=nearSpot(x,z,3.9,{kind:'cafe',gap:2.4},8);if(c)c.e.g=cafe(c.x,c.z,Math.PI)});
-   [[-11,25],[10,25],[19,25]].forEach(([x,z],i)=>{const sp=glbBldg('shop','convenience_store',x,z,3.6,{gap:2.4,maxd:8});if(sp)null});
-   // 通りに面したベンチと花壇（店先）
-   [[-16,19.5],[-5,19.5],[6,19.5],[15,19.5]].forEach(([x,z],i)=>{if(i%2===0)prop('bench',x,z,.9,()=>propBench(x,z,Math.PI));else prop('bed',x,z,.9,()=>propFlowerbed(x,z,1.9,0))});}
-  // ── オフィス街（本通りの北がわ）：ビルを一列に。玄関は南の本通りへ ──
-  {[-27,-19,-11,11,19,27].forEach((x,i)=>{const w=R_(4.4,6),d=R_(4.4,5.6),r=Math.max(w,d)/2+.45,s=nearSpot(x,7,r,{kind:'building',gap:2.4},6);if(!s)return;
-     s.e.g=building(s.x,s.z,w,R_(12,24),d,cols[i%6],i)})}
-  // ── 中央の街区：ルーレット広場を中心に、銀行・警察・留置所・市役所（ほかに何も置かない） ──
-  // ── 住宅街（東）：行き止まりの路地をはさんで、家が向かい合う ──
-  {const w=[0xfff3d6,0xffe0e0,0xe0f3ff,0xeaffe0,0xfff3d6,0xffe0e0],rf=[0xf08a7e,0x7fb2f0,0xb08a6a,0x7fcf9a,0x7fb2f0,0xf08a7e];
-   [[46,0],[54,0],[62,0],[46,9],[54,9],[62,9]].forEach(([x,z],i)=>{const s=nearSpot(x,z,3.85,{kind:'house',gap:2.4},4);if(!s)return;s.e.g=houseSmall(s.x,s.z,w[i],rf[i],1,z<4?Math.PI:0);
-     const fx=s.x,fz=s.z+(z<4?5.4:-5.4);prop('fence',fx,fz,.5,()=>propFence(fx,fz,4.4,0),[s.e]);
-     if(i%3===0){const mx=s.x+4.6,mz=s.z+(z<4?4.6:-4.6);prop('mail',mx,mz,.4,()=>propMailbox(mx,mz,0),[s.e])}})}
+  // ── 商店街（低地）：本通りの南がわに、店が壁のようにすき間なく並ぶ。玄関はぜんぶ北の通りへ。店ごとに高さ・色・種類を変える ──
+  {const T=[['hospital',5.4],['cafe',3.9],['shop',3.7,6.4,6,0,0xf3c6a5,'studio_apartment',1],['conv',3.6],['shop',3.85,6.8,7.5,1,0xb9d6f0,'office',.62],['cafeP',3.5],
+     ['shop',3.7,6.4,6,2,0xf6e1a0,'studio_apartment',1],['shop',3.85,6.8,7,3,0xc8e6c0,'office',.55],['shop',3.7,6.4,6.5,0,0xe8c0d8,'studio_apartment',1]];
+   let cx=-41;                                                      // 西はしから、となりとの間をほぼ詰めて東へ（半径の合計ぶんずつ進む）
+   T.forEach(([k,r,w,h,v,cf,gn,ky],i)=>{const z=26.4;if(i)cx+=T[i-1][1]+r+.15;
+     if(k==='hospital'){const s=nearSpot(cx,z,r,{kind:'hospital',gap:1.2},1.5);if(s)s.e.g=hospital(s.x,s.z,Math.PI)}
+     else if(k==='cafe'){const s=nearSpot(cx,z,r,{kind:'cafe',gap:1.2},1.5);if(s)s.e.g=cafe(s.x,s.z,Math.PI)}
+     else if(k==='cafeP'){const s=nearSpot(cx,z,r,{kind:'cafe',gap:1.2},1.5);if(s)s.e.g=cafeProc(s.x,s.z,Math.PI)}
+     else if(k==='conv'){glbBldg('shop','convenience_store',cx,z,r,{gap:1.2,maxd:1.5})}
+     else{const s=nearSpot(cx,z,r,{kind:'building',gap:1.2},1.5);if(s)s.e.g=building(s.x,s.z,w,h,6.4,cf,v,{name:gn,ky})}});
+   // 通りに面した店先の小物（歩道ぞいのベンチ・花壇）
+   [[-27,20.8],[-12,20.8],[3,20.8],[17.5,20.8],[26,20.8]].forEach(([x,z],i)=>{if(i%2===0)prop('bench',x,z,.9,()=>propBench(x,z,Math.PI));else prop('bed',x,z,.9,()=>propFlowerbed(x,z,1.9,0))});}
+  // ── オフィス街（中段の台地）：商店街を見下ろす位置に、背の高いビルだけを一列に。玄関は南（階段のある擁壁の上） ──
+  {[-28,-21,-14,-7,7,14,21,28].forEach((x,i)=>{const w=4.4,d=4.2,r=Math.max(w,d)/2+.45,s=nearSpot(x,5,r,{kind:'building',gap:1.2},3);if(!s)return;
+     s.e.g=building(s.x,s.z,w,[17,22,15,24,20,16,23,18][i],d,cols[i%6],i+1,{name:i%3===1?'tower_apartment':'office',ky:i%3===1?1.1:1.55})})}
+  // ── 住宅街（中段・東）：二列の家が、それぞれ前の通り（コース）に玄関を向けて並ぶ。前に柵・門まわり、うらに庭 ──
+  {const w=[0xfff3d6,0xffe0e0,0xe0f3ff,0xeaffe0,0xfff3d6,0xffe0e0,0xe0f3ff,0xeaffe0],rf=[0xf08a7e,0x7fb2f0,0xb08a6a,0x7fcf9a,0x7fb2f0,0xf08a7e,0xb08a6a,0x7fcf9a];let k=0;
+   [[44,1.3],[51.5,1.3],[59,1.3],[66.5,1.3],[44,8.6],[51.5,8.6],[59,8.6],[66.5,8.6]].forEach(([x,z],i)=>{const s=nearSpot(x,z,3.4,{kind:'house',gap:1.6},2.5);if(!s)return;
+     s.e.g=houseSmall(s.x,s.z,w[i],rf[i],1,0);const q=nearestTile(s.x,s.z),a=Math.atan2(q.x-s.x,q.z-s.z),fx=s.x+Math.sin(a)*4.3,fz=s.z+Math.cos(a)*4.3;
+     prop('fence',fx,fz,.5,()=>propFence(fx,fz,4.4,Math.abs(Math.cos(a))>.7?0:Math.PI/2),[s.e]);
+     if(i%2===0){const mx=s.x+Math.cos(a)*2.9+Math.sin(a)*3.6,mz=s.z-Math.sin(a)*2.9+Math.cos(a)*3.6;prop('mail',mx,mz,.4,()=>propMailbox(mx,mz,0),[s.e])}});
+   // 住宅の裏の共同の庭（芝生は庭・公園だけ）
+   [[48,4.6],[56,4.6],[64,4.6]].forEach(([x,z],i)=>prop('bed',x,z,.9,()=>propFlowerbed(x,z,2,0)));}
   // ── 遊園地・観覧車・温泉（北東）：ひとまとまりの街区 ──
-  {const am=glbBldg('leisure','amusement_park',50,31,6,{gap:3,rim:3,maxd:12});
-   const fw=glbBldg('leisure','ferris_wheel',63,28,5,{gap:3,rim:3,maxd:12});
-   const hs=glbBldg('hotspring','hot_spring',40,33,5.5,{gap:2.5,rim:2,maxd:12});
+  {const am=glbBldg('leisure','amusement_park',61,32,6,{gap:3,rim:3,maxd:12});
+   const fw=glbBldg('leisure','ferris_wheel',73,30,5,{gap:3,rim:3,maxd:12});
+   const hs=glbBldg('hotspring','hot_spring',49,32,5.5,{gap:2.5,rim:2,maxd:12});
    if(hs){for(let i=0;i<3;i++){const a=-1.2+i*.7,x=hs.x+Math.cos(a)*7,z=hs.z+Math.sin(a)*7;prop('rock',x,z,1.1,()=>propRock(x,z,1+i*.15),[hs.e])}}}
   // ── 公園（西）：池・噴水・ベンチ・花壇・桜 ──
-  {const f=nearSpot(-62,2,3.4,{kind:'park',gap:2.4},6);if(f){padAt(f.x,f.z,3.6,0xe2d6bd);f.e.g=propFountain(f.x,f.z);
+  {const f=nearSpot(-52,-1,3.4,{kind:'park',gap:2.4},6);if(f){padAt(f.x,f.z,3.6,0xe2d6bd);f.e.g=propFountain(f.x,f.z);
      for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,x=f.x+Math.cos(a)*4.6,z=f.z+Math.sin(a)*4.6;prop('bench',x,z,.9,()=>propBench(x,z,Math.atan2(f.x-x,f.z-z)),[f.e])}
-     const r=4.6,x=-62,z=-8,q=reg('pond',x,z,r+3.2,{gap:0,deco:true});q.g=new THREE.Group();let wy=1e9;for(let k=0;k<8;k++)wy=Math.min(wy,Hpre(x+Math.cos(k*.785)*(r+2.5),z+Math.sin(k*.785)*(r+2.5),1));PONDS.push({x,z,r,wy:wy-1.0});
-     grove('sakura',-68,-1,3,2.6,1,1.2);grove('round',-54,-6,3,2.6,.9,1.15)}}
+     const r=4.6,x=-65,z=0,q=reg('pond',x,z,r+3.2,{gap:0,deco:true});q.g=new THREE.Group();let wy=1e9;for(let k=0;k<8;k++)wy=Math.min(wy,Hpre(x+Math.cos(k*.785)*(r+2.5),z+Math.sin(k*.785)*(r+2.5),1));PONDS.push({x,z,r,wy:wy-1.0});
+     grove('sakura',-72,-6,3,2.6,1,1.2);grove('round',-54,5,3,2.6,.9,1.15)}}
   // ── 高級住宅街（北の高台）：豪邸・式場が石畳の庭に面して並ぶ。庭木は式場のまわりだけ ──
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
   {const c=glbBldg('castle','castle_house',-54,-27,4.2,{gap:1.2,rim:2,maxd:6});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
@@ -2495,7 +2581,7 @@ function houseSmall(x,z,wall,roof,s=1,rot=0){                 // おうち：角
   P.box(.15,.9,.15,.04,0x8a6a4a,1.95,.45,2.35);P.box(.5,.4,.36,.15,0xe8433b,1.95,1.0,2.35);
   P.build(g);worldG.add(g);occ.push({g});glbSwap(g,HOUSE_GLB[houseN++%6],{r:3.85,face:true});return g;
 }
-function building(x,z,w,h,d,col,i=0){                        // オフィスビル：窓わくの壁・ふちどり・1階のお店・屋上の設備。形は4種類
+function building(x,z,w,h,d,col,i=0,go=null){                        // オフィスビル：窓わくの壁・ふちどり・1階のお店・屋上の設備。形は4種類
   const g=new THREE.Group();g.position.set(x,0,z);
   const P=new Parts(),cw=Math.max(2,Math.round(w/1.5)),cd=Math.max(2,Math.round(d/1.5)),rows=Math.max(3,Math.round(h/1.6));
   const tex={w:facadeTex(col,cw,rows),d:facadeTex(col,cd,rows),t:facadeTex(col,1,1)},mk=t=>new THREE.MeshPhongMaterial({map:t,shininess:10,specular:0x222222});
@@ -2516,7 +2602,7 @@ function building(x,z,w,h,d,col,i=0){                        // オフィスビ�
   else if(v===2){top=body(main,h,d,0,.9,0);P.cyl(.7,.7,.9,12,0xc9b89a,w*.22,top+.45,0);P.cyl(.78,.5,.4,12,0xa0907a,w*.22,top+1.1,0);P.box(1.2,.7,.9,.2,0xd8dde6,-w*.22,top+.35,0)}
   else if(v===3){top=body(main,h,d,-w*.19,.9,0);const t2=body(w*.34,h*.5,d*.8,w*.33,.9,0);P.box(.7,.5,.6,.15,0xd8dde6,w*.33,t2+.25,0);P.cyl(.04,.04,1.8,5,0x777788,-w*.19,top+.9,0)}
   else{top=body(main,h,d,0,.9,0);P.box(1.2,.7,.9,.2,0xd8dde6,w*.2,top+.35,0);P.box(.9,.5,.7,.15,0xd8dde6,-w*.2,top+.25,.1);P.cyl(.05,.05,1.2,5,0x777788,0,top+.6,0)}
-  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,OFFICE_GLB[(typeof i==='number'?i:0)%6],{r:Math.max(w,d)/2+.45,face:true});return g;
+  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,(go&&go.name)||OFFICE_GLB[(typeof i==='number'?i:0)%6],{r:Math.max(w,d)/2+.45,face:true,ky:go&&go.ky});return g;
 }
 /* ---------- 山：ごつごつした岩山。ふもとは森、中腹は岩肌、頂上は雪（1つの形に色を塗り分ける） ---------- */
 function peakGeo(r,h,sd,snow){
@@ -2684,6 +2770,7 @@ function canPlace(x,z,r,o={}){
   const lim=o.far?420:150;if(Math.abs(x)>lim||z<(o.far?-300:-92))return false;
   const zone=o.zone||'land';if(!zoneOk(x,z,r,zone))return false;
   if(zone==='sea'){if(islM(x,z)>-r-1)return false}else if(islM(x,z)<r+(o.rim??4.5))return false;                 // 島の外にはみ出さない
+  if(!flatOk(x,z,r))return false;
   const gap=o.gap??ROAD_GAP;
   for(const q of allPts)if((q.x-x)**2+(q.z-z)**2<(r+gap)**2)return false;
   if(zone!=='sea'&&riverDist(x,z)<r+RIVER.w/2+.8)return false;
@@ -2796,9 +2883,12 @@ function faceTile(x,z){const q=nearestTile(x,z);return q?Math.atan2(q.x-x,q.z-z)
 /* ---------- 中央：ルーレット塔 と 銀行 ---------- */
 function buildCenter(){
   const g=new THREE.Group();g.position.copy(ROUL_POS);
-  mesh(new THREE.CylinderGeometry(7,7.6,.8,36),mat(0x3a2f6e,60),0,.4,0,g);   // 濃い色の台座：白いピンと盤が見やすい
-  mesh(new THREE.CylinderGeometry(1.8,2.4,5,20),mat(0xffffff,90),0,3.2,0,g);
-  [1.2,3,5].forEach(y=>mesh(new THREE.TorusGeometry(2.1-(y>4?.2:0),.14,8,24),mat(0xff4f86),0,y+.4,0,g).rotation.x=Math.PI/2);
+  mesh(new THREE.CylinderGeometry(8.4,8.8,.3,48),mat(0xf2e8d0,40),0,.15,0,g);                 // 街のシンボル：アイボリーの二段の台座＋金のふち
+  mesh(new THREE.CylinderGeometry(6.9,7.4,.7,40),mat(0xeadcb8,40),0,.65,0,g);
+  mesh(new THREE.TorusGeometry(7.15,.17,8,48),mat(0xe9b94a,120,{emissive:0x5a4300}),0,1.0,0,g).rotation.x=Math.PI/2;
+  mesh(new THREE.TorusGeometry(8.6,.14,8,48),mat(0xe9b94a,120,{emissive:0x5a4300}),0,.32,0,g).rotation.x=Math.PI/2;
+  mesh(new THREE.CylinderGeometry(1.8,2.4,5,20),mat(0xf7efdc,60),0,3.5,0,g);
+  [1.5,3.3,5.2].forEach(y=>mesh(new THREE.TorusGeometry(2.1-(y>4?.2:0),.14,8,24),mat(0xe9b94a,120,{emissive:0x5a4300}),0,y+.4,0,g).rotation.x=Math.PI/2);
   roulDisc=new THREE.Group();roulDisc.position.y=6.1;g.add(roulDisc);
   roulCloud=new THREE.Group();roulCloud.position.y=5.35;roulCloud.visible=false;g.add(roulCloud);        // 天界のルーレット：盤の下を雲の海でおおう（下の世界は見えない）
   {const fl=mesh(new THREE.CircleGeometry(160,40),new THREE.MeshBasicMaterial({color:0xffffff,fog:false}),0,0,0,roulCloud);fl.rotation.x=-Math.PI/2;fl.userData.flat=1;
@@ -4275,17 +4365,17 @@ function initWorld(){
   const el=$('#stage');
   renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QLOW?1.5:2));              // 端末に応じて解像度を落とす
-  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
   renderer.setSize(innerWidth,innerHeight);el.appendChild(renderer.domElement);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=QLOW?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;          // やわらかい影
   scene=new THREE.Scene();scene.background=linCol(SKY[0]);scene.fog=new THREE.Fog(linCol(SKY[0]),FOG_N,FOG_F);skyCol.copy(scene.background);
   camP=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.5,2200);
   camO=new THREE.OrthographicCamera(-1,1,1,-1,1,800);
-  hemi=new THREE.HemisphereLight(0xe6f4ff,0x9ddb78,.62);scene.add(hemi);
-  sun=new THREE.DirectionalLight(0xfff1d6,.9);sun.position.set(60,120,40);scene.add(sun);scene.add(sun.target);
+  hemi=new THREE.HemisphereLight(0xf0f4ff,0x8fb070,.5);scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xffe9c4,1.12);sun.position.set(70,90,38);scene.add(sun);scene.add(sun.target);
   sun.castShadow=true;const sm=QLOW?1024:2048;sun.shadow.mapSize.set(sm,sm);
   const sc=sun.shadow.camera;sc.left=-46;sc.right=46;sc.top=46;sc.bottom=-46;sc.near=1;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;
-  scene.add(new THREE.AmbientLight(0xffffff,.1));
+  scene.add(new THREE.AmbientLight(0xffffff,.06));
   buildSky();
   glbPreload();
   withSeed(WORLD_SEED,()=>{buildPath();islandInit();buildTiles();buildScenery();buildCenter();buildIsland()});scene.add(worldG);   // 固定シード：毎回同じマップ

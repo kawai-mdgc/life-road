@@ -1,9 +1,15 @@
 /* ===== 景観の飾り（設計図の通りに置く）=====
    design/decor.js が「ルール」で決めた配置（木・花壇・ベンチ・街灯・柵・岩・小道）を、そのまま3Dに置く。
    ランダムなばらまきはしない。建物・購入用地・玄関前・道・川・段差に当たるものは置かない。 */
-const DECOR_GLB={bush:'bush',bed:'flower_bed',bench:'bench',lamp:'street_lamp',fence:'fence',rock:'rock'};
-const DECOR_R={tree:1.4,sakura:1.6,palm:1.2,bush:.9,bed:1.0,bench:.9,lamp:.35,fence:1.0,rock:.9,pot:.45};
-let DECOR_SKIPPED=0,DECOR_PLACED=0;
+const DECOR_GLB={fountain:'fountain',bush:'bush',bed:'flower_bed',bench:'bench',lamp:'street_lamp',fence:'fence',rock:'rock'};
+const DECOR_R={tree:1.4,sakura:1.6,palm:1.2,bush:.9,bed:1.0,bench:.9,lamp:.35,fence:1.0,rock:.9,pot:.45,fountain:3.1};
+let DECOR_SKIPPED=0,DECOR_PLACED=0,DECOR_ZONES=null;
+function decorZones(){                                   // 広場・花畑・池・果樹園：建物が実際に建った場所とぶつかるものは作らない
+  if(DECOR_ZONES)return DECOR_ZONES;
+  return DECOR_ZONES=DESIGN.decor.filter(z=>z.t==='zone').filter(z=>!placed.some(q=>{if(q.deco||q.kind==='zone')return false;
+    if(q.hw){const cx=Math.max(q.x-q.hw,Math.min(z.x,q.x+q.hw)),cz=Math.max(q.z-q.hd,Math.min(z.z,q.z+q.hd));return Math.hypot(z.x-cx,z.z-cz)<z.r+.3}
+    return Math.hypot(q.x-z.x,q.z-z.z)<q.r+z.r}));
+}
 function decorOk(x,z,r){
   if(islM(x,z)<1.4||!zoneOk(x,z,r,'land')||!flatOk(x,z,r*.6))return false;
   if(riverDist(x,z)<RIVER.w/2+r*.5)return false;
@@ -27,6 +33,7 @@ function decorPath(it){
 function buildDecorDM(){
   DECOR_SKIPPED=0;DECOR_PLACED=0;
   for(const it of DESIGN.decor){
+    if(it.t==='zone')continue;
     if(it.t==='path'){decorPath(it);continue}
     const r=DECOR_R[it.t];if(!decorOk(it.x,it.z,r)){DECOR_SKIPPED++;continue}
     const e=reg('deco',it.x,it.z,r*.8,{gap:0,deco:true});DECOR_PLACED++;
@@ -36,6 +43,7 @@ function buildDecorDM(){
     const g=new THREE.Group();g.position.set(it.x,0,it.z);g.rotation.y=it.rot;worldG.add(g);e.g=g;occ.push({g});
     glbSwap(g,DECOR_GLB[it.t],{s:it.s});
   }
+  for(const z of decorZones())reg('zone',z.x,z.z,z.r,{gap:0,res:true});
   window.__decor={placed:DECOR_PLACED,skipped:DECOR_SKIPPED};
 }
 /* ---- サッカーコート（校庭）：芝のしま模様・白線・ゴール＋ネット・フェンス ---- */

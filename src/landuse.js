@@ -34,6 +34,11 @@ function paintLandUse(){
       if(o.kind==='ground'){c.fillStyle='#e7d3a4';rect(x0_,z0_,x1_,z1_,1);if(o.id!=='field'){c.fillStyle='#f0c9a0';rect(x0_+.8,z0_+.8,x1_-.8,z1_-.8,.8)}}
       else if(o.kind==='parking'){c.fillStyle='#b8bbc3';rect(x0_,z0_,x1_,z1_,.6);c.strokeStyle='#fff';c.lineWidth=.12*S;for(let k=1;k<5;k++){const px=x0_+k*o.w/5;c.beginPath();c.moveTo(X(px),Z(z0_+.6));c.lineTo(X(px),Z(z0_+o.d*.45));c.stroke()}}}
   }
+  if(DM)for(const z of decorZones()){                       // 緑の空き地の使い道：噴水広場・花畑・池の庭・果樹園
+    if(z.kind==='plaza'){c.fillStyle='#dccdab';circ(z.x,z.z,z.r+.5);c.fillStyle=pats[0];circ(z.x,z.z,z.r);c.fillStyle='#f0d9a0';circ(z.x,z.z,z.r*.42);c.fillStyle=pats[2];circ(z.x,z.z,z.r*.36)}
+    else if(z.kind==='meadow'){c.fillStyle='#dccdab';circ(z.x,z.z,z.r+.35);c.fillStyle='#b9e590';circ(z.x,z.z,z.r);const n=Math.round(z.r*z.r*1.6),cols=['#ff8fb1','#ffd23c','#ffffff','#c79bff','#ff9f6b'];for(let i=0;i<n;i++){const a=i*2.39996,q=Math.sqrt(i/n)*(z.r-.5);c.fillStyle=cols[i%5];circ(z.x+Math.cos(a)*q,z.z+Math.sin(a)*q,.2)}}
+    else if(z.kind==='pond'){c.fillStyle='#dccdab';circ(z.x,z.z,z.r+.4);c.fillStyle=pats[2];circ(z.x,z.z,z.r);c.fillStyle='#e6f0e0';circ(z.x,z.z,z.r*.66);c.fillStyle='#6fc6ec';circ(z.x,z.z,z.r*.62);c.fillStyle='#93d8f3';circ(z.x-z.r*.12,z.z-z.r*.1,z.r*.4);c.fillStyle='#b8e7f8';circ(z.x-z.r*.2,z.z-z.r*.18,z.r*.16)}
+    else{c.fillStyle='#dccdab';circ(z.x,z.z,z.r+.35);c.fillStyle='#98d172';circ(z.x,z.z,z.r)}}
   // 道路（やわらかいグレー）と、その両がわの歩道（ベージュの石畳）：コースぜんぶに
   c.lineJoin='round';c.lineCap='round';
   const strokeAll=(w,st)=>{c.lineWidth=w*S;c.strokeStyle=st;CURVES.forEach(arr=>{c.beginPath();arr.forEach((q,i)=>i?c.lineTo(X(q.x),Z(q.z)):c.moveTo(X(q.x),Z(q.z)));c.stroke()})};

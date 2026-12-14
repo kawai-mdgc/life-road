@@ -36,8 +36,13 @@ function draw(){S.innerHTML='';
   el('polyline',{points:poly(D.river.pts),fill:'none',stroke:'#7fc4ea','stroke-width':D.river.w+2,'stroke-linecap':'round','stroke-linejoin':'round'});
   el('polyline',{points:poly(D.river.pts),fill:'none',stroke:'#5ab0e6','stroke-width':D.river.w,'stroke-linecap':'round','stroke-linejoin':'round'});
   D.bridges.forEach(b=>el('rect',{x:b.x-8,y:b.z-3.2,width:16,height:6.4,rx:1,fill:'#c9a46c',stroke:'#7a5a30','stroke-width':.4}));
+  (D.decor||[]).filter(d=>d.t==='zone').forEach(d=>{const g=el('g',{transform:`translate(${d.x},${d.z})`,'pointer-events':'none'});
+   if(d.kind==='plaza'){el('circle',{r:d.r,fill:'#f3e3b0',stroke:'#d8c07a','stroke-width':.4},g)}
+   else if(d.kind==='meadow'){el('circle',{r:d.r,fill:'#b8e68e',stroke:'#e9d79a','stroke-width':.4},g);for(let i=0;i<60;i++){const a=i*2.39996,q=Math.sqrt(i/60)*(d.r-.6);el('circle',{cx:Math.cos(a)*q,cy:Math.sin(a)*q,r:.28,fill:['#ff8fb1','#ffd23c','#fff','#c79bff'][i%4]},g)}}
+   else if(d.kind==='pond'){el('circle',{r:d.r,fill:'#eadcc0'},g);el('circle',{r:d.r*.62,fill:'#7fcfee'},g)}
+   else el('circle',{r:d.r,fill:'#94cf6c',stroke:'#e9d79a','stroke-width':.4},g)});
   (D.decor||[]).filter(d=>d.t==='path').forEach(d=>{el('rect',{x:-d.w/2,y:-d.len/2,width:d.w,height:d.len,fill:'#eadcc0',transform:`translate(${d.x},${d.z}) rotate(${-d.rot*180/Math.PI})`,'pointer-events':'none'}); });
-  (D.decor||[]).filter(d=>d.t!=='path').forEach(d=>{const g=el('g',{transform:`translate(${d.x},${d.z}) rotate(${-d.rot*180/Math.PI})`,'pointer-events':'none'});const r=({tree:1.5,sakura:1.7,palm:1.3,bush:.9,rock:.8})[d.t]*d.s/.8;
+  (D.decor||[]).filter(d=>d.t!=='path'&&d.t!=='zone').forEach(d=>{const g=el('g',{transform:`translate(${d.x},${d.z}) rotate(${-d.rot*180/Math.PI})`,'pointer-events':'none'});const r=({tree:1.5,sakura:1.7,palm:1.3,bush:.9,rock:.8})[d.t]*d.s/.8;
    if(d.t==='tree'||d.t==='sakura'||d.t==='palm'){const pk=d.t==='sakura';el('circle',{cx:.4,cy:.5,r,fill:'#000',opacity:.12},g);el('circle',{cx:0,cy:0,r,fill:pk?'#f6b0cf':d.t==='palm'?'#2f8f4a':'#3f9d4a'},g);el('circle',{cx:-r*.25,cy:-r*.3,r:r*.55,fill:pk?'#fbd0e2':'#63bb5c'},g)}
    else if(d.t==='bush')el('circle',{cx:0,cy:0,r:r*.8,fill:'#4fae55'},g);
    else if(d.t==='rock')el('circle',{cx:0,cy:0,r:r*.8,fill:'#a8a69c'},g);
@@ -45,6 +50,7 @@ function draw(){S.innerHTML='';
    else if(d.t==='bench')el('rect',{x:-.9,y:-.35,width:1.8,height:.7,fill:'#8a5a2a'},g);
    else if(d.t==='lamp'){el('circle',{cx:0,cy:0,r:.35,fill:'#ffe27a',stroke:'#555','stroke-width':.15},g)}
    else if(d.t==='fence')el('rect',{x:-1.4,y:-.15,width:2.8,height:.3,fill:'#b98a52'},g);
+   else if(d.t==='fountain'){el('circle',{r:2.6,fill:'#e9ddc0'},g);el('circle',{r:2,fill:'#7fcfee'},g);el('circle',{r:.6,fill:'#fff'},g)}
    else if(d.t==='pot')el('circle',{cx:0,cy:0,r:.4,fill:'#d0704a'},g)});
   const bld=o=>{const g=el('g',{transform:`translate(${o.x},${o.z}) rotate(${o.rot||0})`,onclick:`show(D.${o.t}.find(q=>q.id==='${o.id}'),'${o.t}')`});
    if(o.kind==='parking'){el('rect',{x:-o.w/2,y:-o.d/2,width:o.w,height:o.d,fill:'#8e9097',stroke:'#fff','stroke-width':.3},g);const n=o.stalls||6;for(let i=0;i<n;i++){const cx=-o.w/2+(i+.5)*o.w/n;el('line',{x1:cx-o.w/n/2,y1:-o.d/2,x2:cx-o.w/n/2,y2:-o.d/2+o.d*.5,stroke:'#fff','stroke-width':.25},g);el('rect',{x:cx-.9,y:-o.d/2+.6,width:1.8,height:3.2,rx:.4,fill:['#e04a4a','#4a7ae0','#e0c040','#fff'][i%4]},g)}return}

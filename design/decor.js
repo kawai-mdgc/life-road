@@ -8,8 +8,8 @@ const dPoly=(x,z,P)=>{let m=1e9;for(let i=1;i<P.length;i++)m=Math.min(m,dSeg(x,z
 const ISLc=[...ISL,ISL[0]];
 const tl=Object.values(tiles);
 const items=[];
-const RAD={tree:1.4,sakura:1.6,palm:1.2,bush:.9,bed:1.0,bench:.9,lamp:.35,fence:1.0,rock:.9,pot:.45,path:0};
-const SC={tree:.8,sakura:.8,palm:1,bush:.85,bed:.85,bench:1,lamp:1,fence:.9,rock:.85,pot:.5};
+const RAD={tree:1.4,sakura:1.6,palm:1.2,bush:.9,bed:1.0,bench:.9,lamp:.35,fence:1.0,rock:.9,pot:.45,path:0,fountain:3.1};
+const SC={fountain:.85,tree:.8,sakura:.8,palm:1,bush:.85,bed:.85,bench:1,lamp:1,fence:.9,rock:.85,pot:.5};
 const nearTile=(x,z)=>{let b=null,m=1e9;for(const t of tl){const d=(t.x-x)**2+(t.z-z)**2;if(d<m){m=d;b=t}}return b};
 const frontOf=o=>{const q=nearTile(o.x,o.z),dx=q.x-o.x,dz=q.z-o.z;const fx=Math.abs(dx)>Math.abs(dz)?Math.sign(dx):0,fz=fx?0:(Math.sign(dz)||1);return[fx,fz]};
 // ---- 避ける物
@@ -20,19 +20,32 @@ const entr=BLD.filter(b=>!['ground','parking','park','plaza'].includes(b.o.kind)
 const inR=(x,z,r,m=0)=>Math.abs(x-r.x)<r.hw+m&&Math.abs(z-r.z)<r.hd+m;
 const roadD=(x,z)=>{let m=1e9;for(const r of ROADS)for(let q=1;q<r.pts.length;q++)m=Math.min(m,dSeg(x,z,r.pts[q-1],r.pts[q])-r.w/2-1.1);return m}; // 歩道のふちまで
 const riverD=(x,z)=>dPoly(x,z,RIVER.pts)-RIVER.w/2;
-const free=(x,z,k,rr)=>{const r=rr??RAD[k];
+const free=(x,z,k,rr,strict)=>{const r=rr??RAD[k];
   if(!inPoly(x,z,ISL)||dPoly(x,z,ISLc)<(k==='rock'?2.2:k==='bush'?2.6:r+2.4))return false;
   for(const t of tl)if(Math.hypot(t.x-x,t.z-z)<r+2.55)return false;                 // マス（半分1.55＋余白）
   if(roadD(x,z)<r-.05)return false;                                                 // 道路・歩道の上
   if(riverD(x,z)<r+1.1)return false;
-  for(const b of BLD)if(b.solid&&Math.abs(x-b.x)<b.hw+r*.55&&Math.abs(z-b.z)<b.hd+r*.55)return false;
+  for(const b of BLD)if(b.solid&&Math.abs(x-b.x)<b.hw+(strict?r+.4:r*.55)&&Math.abs(z-b.z)<b.hd+(strict?r+.4:r*.55))return false;
   for(const l of LOTR)if(Math.abs(x-l.x)<l.hw+r+.5&&Math.abs(z-l.z)<l.hd+r+.5)return false;   // 購入用地には置かない
-  for(const e of entr)if(inR(x,z,e,r*.5))return false;
+  for(const e of entr)if(inR(x,z,e,strict?r:r*.5))return false;
   for(const b of BR)if(Math.hypot(x-b.x,z-b.z)<10)return false;
-  for(const it of items){const q=RAD[it.t];if(Math.hypot(it.x-x,it.z-z)<(q+r)*.82)return false}
+  for(const it of items){if(it.t==='zone'){if(Math.hypot(it.x-x,it.z-z)<it.r+r*.6)return false;continue}const q=RAD[it.t];if(Math.hypot(it.x-x,it.z-z)<(q+r)*.82)return false}
   return true};
 const put=(t,x,z,rot=0,s=1,extra)=>{if(t==='path'||free(x,z,t)){items.push(Object.assign({t,x:+x.toFixed(2),z:+z.toFixed(2),rot:+rot.toFixed(3),s:+(s*(SC[t]||1)).toFixed(2)},extra||{}));return true}return false};
 const ang=(fx,fz)=>Math.atan2(fx,fz);
+// ===== 9.5) 緑の空き地に「目的のある場所」をつくる：噴水広場・花畑・池のある庭・果樹園（芝だけの平地を残さない）
+{const xs=ISL.map(p=>p[0]),zs=ISL.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+ const cand=[];for(let z=z0;z<=z1;z+=3)for(let x=x0;x<=x1;x+=3){if(!free(x,z,'tree',1))continue;let R=1;while(R<13&&free(x,z,'tree',R+1,true))R++;if(R>=6)cand.push({x,z,R})}
+ cand.sort((a,b)=>b.R-a.R||a.x-b.x||a.z-b.z);const zones=[];
+ let northN=0;for(const c of cand){if(zones.length>=16)break;if(c.z<-28){if(northN>=3)continue;northN++}if(zones.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<q.r+c.R*.6+3))continue;if(!free(c.x,c.z,'tree',c.R,true))continue;
+   const r=Math.min(c.R-.6,9.5),kind=['plaza','meadow','pond','orchard'][zones.length%4];const ring=(n,rr,fn,a0=0)=>{for(let i=0;i<n;i++){const a=a0+i/n*6.2832;fn(c.x+Math.cos(a)*rr,c.z+Math.sin(a)*rr,a,i)}};
+   // 中身（ゾーンの外周をふさぐ前に置く）
+   if(kind==='plaza'){put('fountain',c.x,c.z,0,1);ring(4,r*.62,(x,z,a)=>put('bench',x,z,Math.atan2(-Math.cos(a),-Math.sin(a)),1),.785);ring(4,r*.62,(x,z,a)=>put('bed',x,z,Math.atan2(-Math.sin(a),Math.cos(a)),.85));ring(6,r+1.4,(x,z)=>put('tree',x,z,0,.9),.3)}
+   else if(kind==='meadow'){ring(7,r*.78,(x,z,a,i)=>put(i%2?'bush':'sakura',x,z,0,.9));put('bench',c.x-r*.35,c.z,Math.PI/2,1);put('bench',c.x+r*.35,c.z,-Math.PI/2,1);put('lamp',c.x,c.z+r*.3,0,1);ring(5,r+1.4,(x,z,a,i)=>put(i%2?'tree':'bush',x,z,0,.9),.6)}
+   else if(kind==='pond'){ring(3,r*.78,(x,z,a)=>put('bench',x,z,Math.atan2(-Math.cos(a),-Math.sin(a)),1),.5);ring(2,r*.78,(x,z,a)=>put('bed',x,z,Math.atan2(-Math.sin(a),Math.cos(a)),.85),2.6);ring(7,r+1.5,(x,z,a,i)=>put(i%3===0?'sakura':'tree',x,z,0,.95),.2);put('rock',c.x+r*.3,c.z+r*.15,1,.8)}
+   else{for(let gz=-r+2;gz<=r-1.5;gz+=4.6)for(let gx=-r+2;gx<=r-1.5;gx+=4.6)if(Math.hypot(gx,gz)<r-1.6)put((Math.round(gx/4.6)+Math.round(gz/4.6))%3===0?'sakura':'tree',c.x+gx,c.z+gz,0,.9);put('bench',c.x,c.z+r+1.2,Math.PI,1)}
+   const zi={t:'zone',kind,x:+c.x.toFixed(2),z:+c.z.toFixed(2),r:+r.toFixed(2),rot:0,s:1};items.push(zi);zones.push(zi)}
+}
 // ===== 1) 道路ぞい：街路樹（学校・大学ぞいは桜、海辺はやし、ふつうは広葉樹）＋ところどころ街灯
 const roadKind=(r,x,z)=>/学校|大学/.test(r.name)?'sakura':(/海辺/.test(r.name)?'palm':'tree');
 ROADS.forEach(r=>{for(const sd of [1,-1]){const off=sd*(r.w/2+3.0);let n=0;

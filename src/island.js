@@ -234,7 +234,8 @@ function buildWalls(){
   });
   const stairs=STAIR_LINKS;
   const paved=q=>{const a=districtAt(q.x-q.dx*1.5,q.z-q.dz*1.5),b=districtAt(q.x+q.dx*1.5,q.z+q.dz*1.5);return a!==b&&a.built&&b.built};   // 擁壁は、用途のちがう街区どうし（どちらも built）の境目の段差にだけ。芝生・空き地との段差は、ゆるい斜面のまま   // 舗装（道・敷地）に面した段差だけ擁壁にする。芝生だけの段差は自然ななだらかな土手
-  const list=segs.filter(q=>paved(q)),N=list.length;WALLSEGS=list;WALLPAIRS=(()=>{const m={};list.forEach(q=>{const k=districtAt(q.x-q.dx*1.5,q.z-q.dz*1.5).id+'|'+districtAt(q.x+q.dx*1.5,q.z+q.dz*1.5).id;m[k]=(m[k]||0)+1});return m})();
+  const list0=segs.filter(q=>paved(q)),list=list0.filter(q=>list0.some(o=>o!==q&&Math.hypot(o.x-q.x,o.z-q.z)<S*1.6)||stairs.some(L=>Math.hypot(L.x-q.x,L.z-q.z)<L.w+4)),N=list.length;       // ぽつんと1枚だけの壁は作らない
+  WALLSEGS=list;WALLPAIRS=(()=>{const m={};list.forEach(q=>{const k=districtAt(q.x-q.dx*1.5,q.z-q.dz*1.5).id+'|'+districtAt(q.x+q.dx*1.5,q.z+q.dz*1.5).id;m[k]=(m[k]||0)+1});return m})();
   const stone=new THREE.MeshLambertMaterial({color:0xffffff}),cop=new THREE.MeshLambertMaterial({color:0xffffff});
   const bx=new THREE.BoxGeometry(1,1,1);
   const W=new THREE.InstancedMesh(bx,stone,N),C=new THREE.InstancedMesh(bx,cop,N),m4=new THREE.Matrix4(),col=new THREE.Color();

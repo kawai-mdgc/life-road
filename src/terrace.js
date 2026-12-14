@@ -15,7 +15,19 @@ const STAIR_LINKS=[
   {x:-34,z:-8,dx:-1,dz:0,w:3.4,why:'中央広場 ↔ 公園'},
   {x:-50,z:35,dx:-1,dz:0,w:3.4,why:'海べの遊歩道 ↔ 学校'}];
 function tierBase(x,z){let t='mid';for(const [k,a,b,c,d] of TERR)if(x>=a&&x<c&&z>=b&&z<d)t=k;return TIER[t]}
+let CARVE=null;                         // コースにそった「なだらかな帯」：{cell,map,R}。ribbon.js の carveBuild() が作る
 function designH(x,z){
+  const h=designH0(x,z);if(!CARVE)return h;
+  const C=CARVE,cx=Math.floor(x/C.cell),cz=Math.floor(z/C.cell);let bd=1e9;const near=[];
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const a=C.map.get((cx+i)+'_'+(cz+j));if(a)for(const s of a){const d=(s.x-x)*(s.x-x)+(s.z-z)*(s.z-z);near.push(d,s.y);if(d<bd)bd=d}}
+  if(!near.length)return h;
+  const lim=bd+3.2;let sw=0,sy=0;                      // 近い点どうしをなめらかに混ぜる（最近点だけだと、コースの内側で高さが階段になる）
+  for(let k=0;k<near.length;k+=2){const d=near[k];if(d<=lim){const w=Math.exp(-(d-bd)/1.6);sw+=w;sy+=w*near[k+1]}}
+  const by=sy/sw;
+  bd=Math.sqrt(bd);if(bd>=C.R)return h;
+  const t=bd<=C.in?0:(bd-C.in)/(C.R-C.in),w=1-t*t*(3-2*t);return h+(by-h)*w;
+}
+function designH0(x,z){
   for(const L of STAIR_LINKS){const u=(x-L.x)*L.dx+(z-L.z)*L.dz;if(u>=0&&u<L.D){const v=(x-L.x)*(-L.dz)+(z-L.z)*L.dx;if(Math.abs(v)<L.w/2)return L.lo}}
   for(const r of RAMPS)if(x>=r.x0&&x<r.x1&&z>=r.z0&&z<r.z1){
     const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,X=r.ax==='x';

@@ -41,6 +41,23 @@ function ribLoop(pa,pb,side,hs,rx,ry,count,ds,dyf=1.7,lean=0){                //
   ctl.push(W(c/2,hs*.5),W(c/2,0));
   const cur=new THREE.CatmullRomCurve3(ctl,false,'centripetal');cur.arcLengthDivisions=400;return cur;
 }
+
+/* コースにそった地面：コースの高さを、前後に平均してなだらかにし、まわりの地面をそこへなじませる。
+   → 段（低地・中段・高台）のさかいをコースがまたぐ所は、擁壁ではなく坂になる */
+function carveBuild(){
+  CARVE=null;const SM=7,ST=1.0,ys={},smooth=(ids,fix)=>{
+    const pts=ids.map(id=>POS[id]),seg=[0];for(let i=1;i<pts.length;i++)seg.push(seg[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z));
+    const L=seg[seg.length-1],n=Math.max(2,Math.ceil(L/ST)),S=[];let k=0;
+    for(let i=0;i<=n;i++){const s=L*i/n;while(k<seg.length-2&&seg[k+1]<s)k++;const t=(s-seg[k])/((seg[k+1]-seg[k])||1),a=pts[k],b=pts[k+1];const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;S.push({x,z,y:designH0(x,z),s})}
+    const sm=S.map((q,i)=>{let sum=0,c=0;for(const o of S)if(Math.abs(o.s-q.s)<=SM){sum+=o.y;c++}return{x:q.x,z:q.z,y:sum/c}});
+    if(fix){const da=fix.a-sm[0].y,db=fix.b-sm[sm.length-1].y;sm.forEach((q,i)=>{const t=i/(sm.length-1);q.y+=da*(1-t)+db*t})}
+    return{sm,seg,pts,S};};
+  const all=[],mainIds=RIB.chains.main,m=smooth(mainIds);m.sm.forEach(q=>all.push(q));
+  const yAt=(res,id)=>{let bi=0,bd=1e9;res.sm.forEach((q,i)=>{const d=Math.hypot(q.x-POS[id].x,q.z-POS[id].z);if(d<bd){bd=d;bi=i}});return res.sm[bi].y};
+  for(const pre in RIB.chains){if(pre==='main')continue;const ch=RIB.chains[pre];const r=smooth(ch,{a:yAt(m,ch[0]),b:yAt(m,ch[ch.length-1])});r.sm.forEach(q=>all.push(q))}
+  const cell=4,map=new Map();all.forEach(q=>{const k=Math.floor(q.x/cell)+'_'+Math.floor(q.z/cell);(map.get(k)||map.set(k,[]).get(k)).push(q)});
+  CARVE={cell,map,in:LAT.W/2+1.4,R:LAT.W/2+1.4+6};
+}
 function ribBuild(){
   if(!IFLD)islandField();
   const ds=LAT.s=RIB.ds,N=150,guide=new THREE.CatmullRomCurve3(ribGuidePoints(),false,'catmullrom',.5);guide.arcLengthDivisions=3000;
@@ -94,10 +111,12 @@ function ribBuild(){
   LATINFO={s:spacing,BRC,main:null};
   curveMain=ribPolyline(main);
   for(const pre in BRC){const ch=RIB.chains[pre].map(id=>POS[id]);branchCurves[pre]=ribPolyline(ch)}
+  carveBuild();
   ribQuads();
   if(RIB.bad.length)console.error('[LIFE ROAD] コース生成の問題：'+RIB.bad.join(' / '));
   return true;
 }
+let JN=1.0;
 function ribQuads(){                                          // 各マスの四角（となりと辺を共有）
   const hw=LAT.W/2;RIB.quad={};
   const mk=(chain)=>{
@@ -111,6 +130,9 @@ function ribQuads(){                                          // 各マスの四
       let b0,b1;
       if(i>0)b0=bnd(i-1);else{const f=bnd(0);b0={m:c.clone().addScaledVector(f.t,-(_pv(c,pts[1])/2)),t:f.t}}
       if(i<pts.length-1)b1=bnd(i);else{const f=bnd(pts.length-2);b1={m:c.clone().addScaledVector(f.t,_pv(c,pts[pts.length-2])/2),t:f.t}}
+      if(chain!==RIB.chains.main){                       // 分岐の出入口のマス：本線のマスと角がぶつからないよう、根元をすこし縮める
+        if(i===1)b0={m:b0.m.clone().addScaledVector(b0.t,JN),t:b0.t};
+        if(i===chain.length-2)b1={m:b1.m.clone().addScaledVector(b1.t,-JN),t:b1.t}}
       const r0=new V3(-b0.t.z,0,b0.t.x),r1=new V3(-b1.t.z,0,b1.t.x);
       RIB.quad[id]=[b0.m.clone().addScaledVector(r0,-hw),b0.m.clone().addScaledVector(r0,hw),b1.m.clone().addScaledVector(r1,hw),b1.m.clone().addScaledVector(r1,-hw)];   // BL,BR,FR,FL
     })};
@@ -133,7 +155,9 @@ function ribBlock(g,p0,id,plateTex,opts={}){
   let area=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];area+=a.x*b.z-b.x*a.z}
   const Q=area>0?q:q.slice().reverse();
   const out=ribOutline(Q,.45,4);
-  const top=(x,z)=>designH(x,z)+T,bot=(x,z)=>Math.min(designH(x,z)-.35,Hfull(x,z)-.1)-(opts.bridge?1.1:0);
+  // 各マスの上面は「ひとつの傾いた平面」にする（場所ごとに地面の高さをひろうと、角がでこぼこして上面が割れて見える）
+  const hd=HEAD[id]||new V3(1,0,0),yc=designH(p0.x,p0.z),sl=(designH(p0.x+hd.x*1.5,p0.z+hd.z*1.5)-designH(p0.x-hd.x*1.5,p0.z-hd.z*1.5))/3;
+  const top=(x,z)=>yc+sl*((x-p0.x)*hd.x+(z-p0.z)*hd.z)+T,bot=(x,z)=>Math.min(designH(x,z)-.35,Hfull(x,z)-.1)-(opts.bridge?1.1:0);
   const pos=[],col=[],nor=[];const IVO=new THREE.Color(0xfff1d4),CHA=new THREE.Color(0xfffaf0),UND=new THREE.Color(0xffffff);
   const P=(x,z,y)=>[x-p0.x,y-p0.y,z-p0.z];
   const tri=(A,B,C,color,nn)=>{for(const p of [A,B,C]){pos.push(...p);col.push(color.r,color.g,color.b);nor.push(...nn)}};
@@ -200,7 +224,8 @@ function courseAuditFull(){
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=ids[i],b=ids[j];if(!poly[a]||!poly[b])continue;if(_pv(POS[a],POS[b])>sp*2.6)continue;
     if(nb.has(a+'|'+b))continue;
     // 同じ輪の入口（a/b の本線マス）の隣は許す：分岐の最初・最後のマスと a,b は辺が接する
-    if(polyHit(poly[a],poly[b]))R.overlap.push(a+'×'+b)}
+    const endT=id=>{for(const k in RIB.chains){if(k==='main')continue;const c=RIB.chains[k];if(c[1]===id||c[c.length-2]===id)return true}return false};
+    if(polyHit(poly[a],poly[b],(endT(a)||endT(b))?.2:.2))R.overlap.push(a+'×'+b)}
   for(const k in RIB.chains){const ch=RIB.chains[k];for(let i=0;i<ch.length-1;i++){const d=_pv(POS[ch[i]],POS[ch[i+1]]);if(d>sp*1.45||d<sp*.6)R.gap.push(ch[i]+'-'+ch[i+1]+':'+d.toFixed(1))}}
   for(const k in RIB.chains){const P=RIB.chains[k].map(id=>POS[id]);if(P.length>3){const m=ribMinRadius(P);if(m<2.6)R.curve.push(k+':半径'+m.toFixed(1))}}
   ids.forEach(id=>{const p=POS[id];if(!poly[id])return;poly[id].concat([[p.x,p.z]]).forEach(([x,z])=>{const d=Hfull(x,z)-designH(x,z);if(d>.25)R.bury.push(id+':'+d.toFixed(2));else if(d<-.25&&!(RIVER.bridge||[]).includes(id))INFO.skirt.push(id)})});

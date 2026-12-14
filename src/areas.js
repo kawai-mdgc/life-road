@@ -49,7 +49,7 @@ function buildAreas(){
   reg('plaza',0,-8,9.6,{res:true});                          // 中央のルーレット広場（まわりに何も置かない）
   const cols=[0x9cc3ea,0xb3d1ee,0xc4b6ee,0xa5dfd0,0xf3c394,0xf0b8c8];
   // ── 学校街区（南西）：校舎は北（本通り）向き。校庭は地面の絵で描く。桜は校庭ぞいに一列だけ ──
-  {const s=nearSpot(-34,28,7.4,{kind:'school',rim:1.5,gap:1.2},6);if(s){s.e.g=school(s.x,s.z,Math.PI);
+  {const s=(nearSpot(-34,28,7.4,{kind:'school',rim:1.5,gap:1.2},6)||nearSpot(-34,28,7.4,{kind:'school',rim:1,gap:.8},45));if(s){s.e.g=school(s.x,s.z,Math.PI);
      for(let x=-46;x<=-24;x+=4.5)prop('tree',x,19.6,2.2,()=>tree(x,19.6,'sakura',1.05));
      const a=nearSpot(-45,32,3.6,{kind:'slide',gap:2.4},6);if(a){a.e.g=slide(a.x,a.z,1)}
      const b=nearSpot(-45,40,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
@@ -86,7 +86,7 @@ function buildAreas(){
      grove('sakura',-72,-6,3,2.6,1,1.2);grove('round',-54,5,3,2.6,.9,1.15)}}
   // ── 高級住宅街（北の高台）：豪邸・式場が石畳の庭に面して並ぶ。庭木は式場のまわりだけ ──
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
-  {const c=glbRect('castle','castle_house',-54,-27,{gap:.6,rim:.8,mg:.1,maxd:12});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
+  {const c=glbRect('castle','castle_house',-54,-27,{gap:1,rim:1,mg:.6,maxd:14});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
   ensureRequired();
   contactShadows();
   setTimeout(facilityReport,0);
@@ -104,7 +104,7 @@ function contactShadows(){
     m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
 }
 /* 四角い敷地の必須品：足りなければ、島ぜんたいを順に探して、条件をだんだんゆるめて置く */
-const REQ_RECT=[['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
+const REQ_RECT=[['castle','castle_house',1,-60,-34],['hospital','hospital',1,32.5,6],['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
 function ensureRects(){
   for(const [kind,name,n,ax,az] of REQ_RECT){
     let have=placed.filter(e=>e.asset===name&&e.g).length;

@@ -2007,7 +2007,19 @@ const STAIR_LINKS=[
   {x:-34,z:-8,dx:-1,dz:0,w:3.4,why:'中央広場 ↔ 公園'},
   {x:-50,z:35,dx:-1,dz:0,w:3.4,why:'海べの遊歩道 ↔ 学校'}];
 function tierBase(x,z){let t='mid';for(const [k,a,b,c,d] of TERR)if(x>=a&&x<c&&z>=b&&z<d)t=k;return TIER[t]}
+let CARVE=null;                         // コースにそった「なだらかな帯」：{cell,map,R}。ribbon.js の carveBuild() が作る
 function designH(x,z){
+  const h=designH0(x,z);if(!CARVE)return h;
+  const C=CARVE,cx=Math.floor(x/C.cell),cz=Math.floor(z/C.cell);let bd=1e9;const near=[];
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const a=C.map.get((cx+i)+'_'+(cz+j));if(a)for(const s of a){const d=(s.x-x)*(s.x-x)+(s.z-z)*(s.z-z);near.push(d,s.y);if(d<bd)bd=d}}
+  if(!near.length)return h;
+  const lim=bd+3.2;let sw=0,sy=0;                      // 近い点どうしをなめらかに混ぜる（最近点だけだと、コースの内側で高さが階段になる）
+  for(let k=0;k<near.length;k+=2){const d=near[k];if(d<=lim){const w=Math.exp(-(d-bd)/1.6);sw+=w;sy+=w*near[k+1]}}
+  const by=sy/sw;
+  bd=Math.sqrt(bd);if(bd>=C.R)return h;
+  const t=bd<=C.in?0:(bd-C.in)/(C.R-C.in),w=1-t*t*(3-2*t);return h+(by-h)*w;
+}
+function designH0(x,z){
   for(const L of STAIR_LINKS){const u=(x-L.x)*L.dx+(z-L.z)*L.dz;if(u>=0&&u<L.D){const v=(x-L.x)*(-L.dz)+(z-L.z)*L.dx;if(Math.abs(v)<L.w/2)return L.lo}}
   for(const r of RAMPS)if(x>=r.x0&&x<r.x1&&z>=r.z0&&z<r.z1){
     const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,X=r.ax==='x';
@@ -2066,6 +2078,23 @@ function ribLoop(pa,pb,side,hs,rx,ry,count,ds,dyf=1.7,lean=0){                //
   ctl.push(W(c/2,hs*.5),W(c/2,0));
   const cur=new THREE.CatmullRomCurve3(ctl,false,'centripetal');cur.arcLengthDivisions=400;return cur;
 }
+
+/* コースにそった地面：コースの高さを、前後に平均してなだらかにし、まわりの地面をそこへなじませる。
+   → 段（低地・中段・高台）のさかいをコースがまたぐ所は、擁壁ではなく坂になる */
+function carveBuild(){
+  CARVE=null;const SM=7,ST=1.0,ys={},smooth=(ids,fix)=>{
+    const pts=ids.map(id=>POS[id]),seg=[0];for(let i=1;i<pts.length;i++)seg.push(seg[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z));
+    const L=seg[seg.length-1],n=Math.max(2,Math.ceil(L/ST)),S=[];let k=0;
+    for(let i=0;i<=n;i++){const s=L*i/n;while(k<seg.length-2&&seg[k+1]<s)k++;const t=(s-seg[k])/((seg[k+1]-seg[k])||1),a=pts[k],b=pts[k+1];const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;S.push({x,z,y:designH0(x,z),s})}
+    const sm=S.map((q,i)=>{let sum=0,c=0;for(const o of S)if(Math.abs(o.s-q.s)<=SM){sum+=o.y;c++}return{x:q.x,z:q.z,y:sum/c}});
+    if(fix){const da=fix.a-sm[0].y,db=fix.b-sm[sm.length-1].y;sm.forEach((q,i)=>{const t=i/(sm.length-1);q.y+=da*(1-t)+db*t})}
+    return{sm,seg,pts,S};};
+  const all=[],mainIds=RIB.chains.main,m=smooth(mainIds);m.sm.forEach(q=>all.push(q));
+  const yAt=(res,id)=>{let bi=0,bd=1e9;res.sm.forEach((q,i)=>{const d=Math.hypot(q.x-POS[id].x,q.z-POS[id].z);if(d<bd){bd=d;bi=i}});return res.sm[bi].y};
+  for(const pre in RIB.chains){if(pre==='main')continue;const ch=RIB.chains[pre];const r=smooth(ch,{a:yAt(m,ch[0]),b:yAt(m,ch[ch.length-1])});r.sm.forEach(q=>all.push(q))}
+  const cell=4,map=new Map();all.forEach(q=>{const k=Math.floor(q.x/cell)+'_'+Math.floor(q.z/cell);(map.get(k)||map.set(k,[]).get(k)).push(q)});
+  CARVE={cell,map,in:LAT.W/2+1.4,R:LAT.W/2+1.4+6};
+}
 function ribBuild(){
   if(!IFLD)islandField();
   const ds=LAT.s=RIB.ds,N=150,guide=new THREE.CatmullRomCurve3(ribGuidePoints(),false,'catmullrom',.5);guide.arcLengthDivisions=3000;
@@ -2119,10 +2148,12 @@ function ribBuild(){
   LATINFO={s:spacing,BRC,main:null};
   curveMain=ribPolyline(main);
   for(const pre in BRC){const ch=RIB.chains[pre].map(id=>POS[id]);branchCurves[pre]=ribPolyline(ch)}
+  carveBuild();
   ribQuads();
   if(RIB.bad.length)console.error('[LIFE ROAD] コース生成の問題：'+RIB.bad.join(' / '));
   return true;
 }
+let JN=1.0;
 function ribQuads(){                                          // 各マスの四角（となりと辺を共有）
   const hw=LAT.W/2;RIB.quad={};
   const mk=(chain)=>{
@@ -2136,6 +2167,9 @@ function ribQuads(){                                          // 各マスの四
       let b0,b1;
       if(i>0)b0=bnd(i-1);else{const f=bnd(0);b0={m:c.clone().addScaledVector(f.t,-(_pv(c,pts[1])/2)),t:f.t}}
       if(i<pts.length-1)b1=bnd(i);else{const f=bnd(pts.length-2);b1={m:c.clone().addScaledVector(f.t,_pv(c,pts[pts.length-2])/2),t:f.t}}
+      if(chain!==RIB.chains.main){                       // 分岐の出入口のマス：本線のマスと角がぶつからないよう、根元をすこし縮める
+        if(i===1)b0={m:b0.m.clone().addScaledVector(b0.t,JN),t:b0.t};
+        if(i===chain.length-2)b1={m:b1.m.clone().addScaledVector(b1.t,-JN),t:b1.t}}
       const r0=new V3(-b0.t.z,0,b0.t.x),r1=new V3(-b1.t.z,0,b1.t.x);
       RIB.quad[id]=[b0.m.clone().addScaledVector(r0,-hw),b0.m.clone().addScaledVector(r0,hw),b1.m.clone().addScaledVector(r1,hw),b1.m.clone().addScaledVector(r1,-hw)];   // BL,BR,FR,FL
     })};
@@ -2158,7 +2192,9 @@ function ribBlock(g,p0,id,plateTex,opts={}){
   let area=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];area+=a.x*b.z-b.x*a.z}
   const Q=area>0?q:q.slice().reverse();
   const out=ribOutline(Q,.45,4);
-  const top=(x,z)=>designH(x,z)+T,bot=(x,z)=>Math.min(designH(x,z)-.35,Hfull(x,z)-.1)-(opts.bridge?1.1:0);
+  // 各マスの上面は「ひとつの傾いた平面」にする（場所ごとに地面の高さをひろうと、角がでこぼこして上面が割れて見える）
+  const hd=HEAD[id]||new V3(1,0,0),yc=designH(p0.x,p0.z),sl=(designH(p0.x+hd.x*1.5,p0.z+hd.z*1.5)-designH(p0.x-hd.x*1.5,p0.z-hd.z*1.5))/3;
+  const top=(x,z)=>yc+sl*((x-p0.x)*hd.x+(z-p0.z)*hd.z)+T,bot=(x,z)=>Math.min(designH(x,z)-.35,Hfull(x,z)-.1)-(opts.bridge?1.1:0);
   const pos=[],col=[],nor=[];const IVO=new THREE.Color(0xfff1d4),CHA=new THREE.Color(0xfffaf0),UND=new THREE.Color(0xffffff);
   const P=(x,z,y)=>[x-p0.x,y-p0.y,z-p0.z];
   const tri=(A,B,C,color,nn)=>{for(const p of [A,B,C]){pos.push(...p);col.push(color.r,color.g,color.b);nor.push(...nn)}};
@@ -2225,7 +2261,8 @@ function courseAuditFull(){
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=ids[i],b=ids[j];if(!poly[a]||!poly[b])continue;if(_pv(POS[a],POS[b])>sp*2.6)continue;
     if(nb.has(a+'|'+b))continue;
     // 同じ輪の入口（a/b の本線マス）の隣は許す：分岐の最初・最後のマスと a,b は辺が接する
-    if(polyHit(poly[a],poly[b]))R.overlap.push(a+'×'+b)}
+    const endT=id=>{for(const k in RIB.chains){if(k==='main')continue;const c=RIB.chains[k];if(c[1]===id||c[c.length-2]===id)return true}return false};
+    if(polyHit(poly[a],poly[b],(endT(a)||endT(b))?.2:.2))R.overlap.push(a+'×'+b)}
   for(const k in RIB.chains){const ch=RIB.chains[k];for(let i=0;i<ch.length-1;i++){const d=_pv(POS[ch[i]],POS[ch[i+1]]);if(d>sp*1.45||d<sp*.6)R.gap.push(ch[i]+'-'+ch[i+1]+':'+d.toFixed(1))}}
   for(const k in RIB.chains){const P=RIB.chains[k].map(id=>POS[id]);if(P.length>3){const m=ribMinRadius(P);if(m<2.6)R.curve.push(k+':半径'+m.toFixed(1))}}
   ids.forEach(id=>{const p=POS[id];if(!poly[id])return;poly[id].concat([[p.x,p.z]]).forEach(([x,z])=>{const d=Hfull(x,z)-designH(x,z);if(d>.25)R.bury.push(id+':'+d.toFixed(2));else if(d<-.25&&!(RIVER.bridge||[]).includes(id))INFO.skirt.push(id)})});
@@ -2484,7 +2521,8 @@ function buildWalls(){
   });
   const stairs=STAIR_LINKS;
   const paved=q=>{const a=districtAt(q.x-q.dx*1.5,q.z-q.dz*1.5),b=districtAt(q.x+q.dx*1.5,q.z+q.dz*1.5);return a!==b&&a.built&&b.built};   // 擁壁は、用途のちがう街区どうし（どちらも built）の境目の段差にだけ。芝生・空き地との段差は、ゆるい斜面のまま   // 舗装（道・敷地）に面した段差だけ擁壁にする。芝生だけの段差は自然ななだらかな土手
-  const list=segs.filter(q=>paved(q)),N=list.length;WALLSEGS=list;WALLPAIRS=(()=>{const m={};list.forEach(q=>{const k=districtAt(q.x-q.dx*1.5,q.z-q.dz*1.5).id+'|'+districtAt(q.x+q.dx*1.5,q.z+q.dz*1.5).id;m[k]=(m[k]||0)+1});return m})();
+  const list0=segs.filter(q=>paved(q)),list=list0.filter(q=>list0.some(o=>o!==q&&Math.hypot(o.x-q.x,o.z-q.z)<S*1.6)||stairs.some(L=>Math.hypot(L.x-q.x,L.z-q.z)<L.w+4)),N=list.length;       // ぽつんと1枚だけの壁は作らない
+  WALLSEGS=list;WALLPAIRS=(()=>{const m={};list.forEach(q=>{const k=districtAt(q.x-q.dx*1.5,q.z-q.dz*1.5).id+'|'+districtAt(q.x+q.dx*1.5,q.z+q.dz*1.5).id;m[k]=(m[k]||0)+1});return m})();
   const stone=new THREE.MeshLambertMaterial({color:0xffffff}),cop=new THREE.MeshLambertMaterial({color:0xffffff});
   const bx=new THREE.BoxGeometry(1,1,1);
   const W=new THREE.InstancedMesh(bx,stone,N),C=new THREE.InstancedMesh(bx,cop,N),m4=new THREE.Matrix4(),col=new THREE.Color();
@@ -2624,7 +2662,7 @@ function buildAreas(){
   reg('plaza',0,-8,9.6,{res:true});                          // 中央のルーレット広場（まわりに何も置かない）
   const cols=[0x9cc3ea,0xb3d1ee,0xc4b6ee,0xa5dfd0,0xf3c394,0xf0b8c8];
   // ── 学校街区（南西）：校舎は北（本通り）向き。校庭は地面の絵で描く。桜は校庭ぞいに一列だけ ──
-  {const s=nearSpot(-34,28,7.4,{kind:'school',rim:1.5,gap:1.2},6);if(s){s.e.g=school(s.x,s.z,Math.PI);
+  {const s=(nearSpot(-34,28,7.4,{kind:'school',rim:1.5,gap:1.2},6)||nearSpot(-34,28,7.4,{kind:'school',rim:1,gap:.8},45));if(s){s.e.g=school(s.x,s.z,Math.PI);
      for(let x=-46;x<=-24;x+=4.5)prop('tree',x,19.6,2.2,()=>tree(x,19.6,'sakura',1.05));
      const a=nearSpot(-45,32,3.6,{kind:'slide',gap:2.4},6);if(a){a.e.g=slide(a.x,a.z,1)}
      const b=nearSpot(-45,40,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
@@ -2661,7 +2699,7 @@ function buildAreas(){
      grove('sakura',-72,-6,3,2.6,1,1.2);grove('round',-54,5,3,2.6,.9,1.15)}}
   // ── 高級住宅街（北の高台）：豪邸・式場が石畳の庭に面して並ぶ。庭木は式場のまわりだけ ──
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
-  {const c=glbRect('castle','castle_house',-54,-27,{gap:.6,rim:.8,mg:.1,maxd:12});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
+  {const c=glbRect('castle','castle_house',-54,-27,{gap:1,rim:1,mg:.6,maxd:14});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
   ensureRequired();
   contactShadows();
   setTimeout(facilityReport,0);
@@ -2679,7 +2717,7 @@ function contactShadows(){
     m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
 }
 /* 四角い敷地の必須品：足りなければ、島ぜんたいを順に探して、条件をだんだんゆるめて置く */
-const REQ_RECT=[['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
+const REQ_RECT=[['castle','castle_house',1,-60,-34],['hospital','hospital',1,32.5,6],['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
 function ensureRects(){
   for(const [kind,name,n,ax,az] of REQ_RECT){
     let have=placed.filter(e=>e.asset===name&&e.g).length;

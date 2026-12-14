@@ -295,3 +295,31 @@ function buildFoam(){
   t.wrapS=THREE.RepeatWrapping;
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m);
 }
+
+/* ===== 桟橋と小舟、屋台、鳥（改修フェーズ4） ===== */
+const BIRDS=[];
+function buildPier(){
+  for(const x0 of [-46,-30,-60,-14,10]){
+    let z=40;while(z<90&&islM(x0,z)>-2.4)z+=.5;if(z>=90)continue;
+    const y=designH(x0,z-2),L=11,P=new Parts();
+    P.box(3.2,.3,L,.08,0xc9955a,0,0,L/2-3);
+    for(let k=0;k<5;k++)for(const sd of[-1,1]){P.box(.35,y-SEA_Y+.6,.35,.06,0x8a5a34,sd*1.45,-(y-SEA_Y)/2-.1,k*2.4-1)}
+    P.box(3.5,.18,.5,.05,0xd9a96a,0,.12,-2.8);
+    const g=P.build(worldG);g.position.set(x0,y-.1,z-1);g.userData.lifted=1;
+    const b=sailboat(x0+4.2,z+9,.4);if(b){b.userData.lifted=1}
+    for(const sd of [1,-1]){const lamp=new Parts();lamp.cyl(.1,.1,1.6,6,0x444444,0,.8,0);lamp.sph(.28,0xfff2b0,0,1.7,0,{},'e');const lg=lamp.build(worldG);lg.position.set(x0+sd*1.5,y-.1,z+L-4.5);lg.userData.lifted=1}
+    return true}
+}
+function buildStalls(){                                                         // ルーレット広場のまわりの屋台（日よけ付き）
+  const cols=[0xe8564b,0x4aa3df,0xf2b134,0x5fb464];let n=0;
+  for(let k=0;k<8&&n<4;k++){const a=k/8*6.283+.4,r=17,x=Math.cos(a)*r,z=-8+Math.sin(a)*r;
+    const e=prop('stall',x,z,1.9,()=>{const P=new Parts(),c=cols[n%4];P.box(2.6,1.0,1.4,.1,0xf1d9aa,0,.5,0);P.box(2.9,.14,1.8,.05,c,0,2.2,.1,{rx:.2});P.box(2.9,.14,1.8,.05,0xffffff,.0,2.12,.1,{rx:.2});P.cyl(.06,.06,2.1,6,0xffffff,-1.3,1.05,.7);P.cyl(.06,.06,2.1,6,0xffffff,1.3,1.05,.7);P.sph(.28,[0xffd25a,0xff8fb8,0x9ad2ff][n%3],-.6,1.2,0);P.sph(.28,[0xff8fb8,0x9ad2ff,0xffd25a][n%3],.5,1.2,0);
+      const g=P.build(worldG);g.position.set(x,designH(x,z),z);g.rotation.y=Math.atan2(-x,-(z+8));g.userData.lifted=1;return g},[],true);if(e)n++}
+}
+function buildBirds(){
+  for(let i=0;i<7;i++){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
+    const w1=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.5),m),w2=w1.clone();w1.position.x=-.7;w2.position.x=.7;g.add(w1,w2);g.userData={w1,w2,a:Math.random()*6.28,r:60+Math.random()*50,h:26+Math.random()*14,sp:.12+Math.random()*.1,ph:Math.random()*6};g.userData.cx=-6+Math.random()*10;g.userData.cz=-8+Math.random()*10;g.userData.noLift=1;g.userData.lifted=1;scene.add(g);BIRDS.push(g)}
+}
+function birdsTick(dt,tm){
+  BIRDS.forEach(b=>{const u=b.userData;u.a+=u.sp*dt;b.position.set(u.cx+Math.cos(u.a)*u.r,u.h+Math.sin(u.a*3)*1.5,u.cz+Math.sin(u.a)*u.r*.7);b.rotation.y=-u.a;const f=Math.sin(tm*8+u.ph)*.5;u.w1.rotation.z=f;u.w2.rotation.z=-f;b.visible=!Cam.is2D})
+}

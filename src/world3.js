@@ -89,7 +89,7 @@ function update(){
   }
   if(window.islandTick)islandTick(tAcc);glbTick(dt);
   sway.forEach(g=>{g.rotation.z=Math.sin(tAcc*1.2+g.userData.ph)*.03});
-  clouds.forEach(c=>{c.visible=!Cam.is2D;c.position.x+=c.userData.sp*dt;if(c.position.x>270)c.position.x=-270});
+  birdsTick(dt,performance.now()/1000);clouds.forEach(c=>{c.visible=!Cam.is2D;c.position.x+=c.userData.sp*dt;if(c.position.x>270)c.position.x=-270});
   if(bankCoin)bankCoin.rotation.z+=dt*1.5;
   updateRoulette(dt);updatePolice(dt);updateThugs(dt);updateLottery(dt);
   if(bankDoor)bankDoor.position.y=performance.now()<bankOpenT?4.4:1.9;

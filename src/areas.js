@@ -38,7 +38,7 @@ function glbBldg(kind,name,x,z,r,o={}){                        // GLBの建物�
   const g=new THREE.Group();g.position.set(s.x,0,s.z);worldG.add(g);s.e.g=g;s.e.asset=name;occ.push({g});glbSwap(g,name,{r,face:true});return s;
 }
 /* GLBを縮尺1.0のまま、四角い敷地で置く。正面はいちばん近いマス（通り）に向ける */
-const GLB_FP={amusement_park:[12,9],ferris_wheel:[10.8,4.2],castle_house:[8.6,8.1],hot_spring:[13.4,8.5],beach_house:[11.8,11.8],city_hall:[12.1,10.2],office:[9.9,10.4],tower_apartment:[9.8,8.4],studio_apartment:[8.0,7.1],cafe:[8.6,9.2],convenience_store:[11.2,9.6],hospital:[11.3,9.5],bank:[9.9,9.2],standard_house:[9.4,9.2],family_house:[10.6,9.6],log_house:[11.3,9.5],single_story_house:[11.9,9.5]};
+const GLB_FP={school:[14.1,15],wedding_standard:[8.7,12],wedding_luxury:[12.5,15.6],police_station:[10.8,9.3],fountain:[6.5,6.5],bench:[2,.9],flower_bed:[3.5,1.5],amusement_park:[12,9],ferris_wheel:[10.8,4.2],castle_house:[8.6,8.1],hot_spring:[13.4,8.5],beach_house:[11.8,11.8],city_hall:[12.1,10.2],office:[9.9,10.4],tower_apartment:[9.8,8.4],studio_apartment:[8.0,7.1],cafe:[8.6,9.2],convenience_store:[11.2,9.6],hospital:[11.3,9.5],bank:[9.9,9.2],standard_house:[9.4,9.2],family_house:[10.6,9.6],log_house:[11.3,9.5],single_story_house:[11.9,9.5]};
 function glbRect(kind,name,cx,cz,o={}){
   const fp=GLB_FP[name],sc=o.s||1;if(!fp)return null;
   const s=nearRect(cx,cz,{kind,w:fp[0]*sc,d:fp[1]*sc,gap:o.gap??1.2,mg:o.mg,rim:o.rim},o.maxd||6);if(!s)return null;
@@ -222,12 +222,14 @@ function buildProps(){
 }
 
 /* ===== ?design=1：2D設計図の通りに置く（設計図の位置・GLB。GLBの無い施設は未配置のまま一覧に残す）===== */
-const DESIGN_MISSING=[];
+const DESIGN_MISSING=[],DESIGN_SKIP=new Set(['plaza','bank1','police','police_p','start','goal','tower1','studio1','cityhall','wedding','hospital_x']);
 function buildDesign(){
   for(const o of [...DESIGN.facilities,...DESIGN.houses]){
+    if(DESIGN_SKIP.has(o.id))continue;                      // 中心の施設・マンション・式場は、専用の処理（buildCenter/buildMansions/buildWeddingSites）が設計図の位置に建てる
     if(!o.glb){DESIGN_MISSING.push(o.name);continue}
-    if(!GLB_FP[o.glb]){DESIGN_MISSING.push(o.name+'（寸法なし）');continue}
-    const s=glbRect(o.kind==='house'?'house':o.kind,o.glb,o.x,o.z,{maxd:4,gap:.6,rim:1.5});if(!s)DESIGN_MISSING.push(o.name+'（置けず）');
+    const fp=GLB_FP[o.glb];if(!fp){DESIGN_MISSING.push(o.name+'（寸法なし）');continue}
+    const sc=Math.max(.55,Math.min(1,Math.min(o.w/fp[0],o.d/fp[1])));          // 設計図の敷地に収まるよう、同じ比率で縮める（引きのばしはしない）
+    const s=glbRect(o.kind==='house'?'house':o.kind,o.glb,o.x,o.z,{maxd:3,gap:.5,rim:1.2,s:sc});if(!s)DESIGN_MISSING.push(o.name+'（置けず）');
   }
   window.__designMissing=DESIGN_MISSING;
 }

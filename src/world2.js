@@ -1,6 +1,9 @@
 // ===== 3D ワールド（後半）：背景・ルーレット・銀行・車・人形・お札・カメラ =====
 const BANK_POS=new V3(-19,0,-8),ROUL_POS=new V3(0,0,-8);
 const POLICE_POS=new V3(19,0,-14),JAIL_POS=new V3(19,0,-2),PATROL_HOME=new V3(11,0,-14),JAIL_GATE=new V3(12,0,-2);
+const DFAC=id=>DM&&DESIGN.facilities.find(o=>o.id===id);
+if(DM){const pl=DFAC('plaza'),bk=DFAC('bank1'),po=DFAC('police');   // 中心部は設計図の位置へ
+  ROUL_POS.set(pl.x,0,pl.z);BANK_POS.set(bk.x,0,bk.z);POLICE_POS.set(po.x,0,po.z);JAIL_POS.set(po.x,0,po.z-15);PATROL_HOME.set(po.x-8,0,po.z-14);JAIL_GATE.set(po.x-7,0,po.z-15)}
 let patrol=null;
 const RAINBOW=[0xff3b3b,0xff8a1f,0xffd21f,0xa6e22e,0x2fd36f,0x1fd0d6,0x2f8cff,0x5b5bff,0x9b4dff,0xff4fb0];
 const Roul={free:false,speed:0,max:8,last:-1};
@@ -254,8 +257,8 @@ const RIVER={w:6,pts:[],curve:null,src:null,bridge:[],half:4};
 function buildRiverPath(){
   if(DM){const pts=DESIGN.river.pts.map(p=>new V3(p[0],0,p[1])),p=POS[BRIDGE_N];RIVER.w=DESIGN.river.w;
     RIVER.curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.5);RIVER.pts=RIVER.curve.getSpacedPoints(240);RIVER.src=pts[0];
-    RIVER.bridge=SQDATA.map(q=>q.id).filter(id=>POS[id]&&POS[id].distanceTo(p)<14&&riverDist(POS[id].x,POS[id].z)<RIVER.w/2+1.4);
-    RIVER.half=Math.max(4,...RIVER.bridge.map(id=>POS[id].distanceTo(p)))+1.6;return}                                                 // 川：北東の池 → マス95の橋 → 東の海へ（橋は1本だけ）
+    RIVER.bridge=SQDATA.map(q=>q.id).filter(id=>POS[id]&&DESIGN.bridges.some(b=>Math.hypot(POS[id].x-b.x,POS[id].z-b.z)<14)&&riverDist(POS[id].x,POS[id].z)<RIVER.w/2+1.4);
+    RIVER.half=Math.max(4,...RIVER.bridge.filter(id=>POS[id].distanceTo(p)<14).map(id=>POS[id].distanceTo(p)))+1.6;return}                                                 // 川：北東の池 → マス95の橋 → 東の海へ（橋は1本だけ）
   const p=POS[BRIDGE_N],h=HEAD[BRIDGE_N];let d=new V3(-h.z,0,h.x).normalize();if(d.z>0)d.multiplyScalar(-1);   // 北（海）へ向かう向き
   const side=new V3(h.x,0,h.z).normalize(),P=(t,sd=0)=>p.clone().addScaledVector(d,t).addScaledVector(side,sd).setY(0);
   const pts=[P(-9,8.5),P(-6,5),P(-3,2),P(0,0),P(5,0),P(10,.5),P(16,1),P(24,1),P(34,1)];
@@ -1346,7 +1349,7 @@ const mansions={};                                            // 先に建てて
 function buildMansions(){
   HOUSES.filter(h=>h.n==='ワンルームマンション'||h.n==='タワーマンション').forEach(h=>{
     const g=houseModel(h),b=new THREE.Box3().setFromObject(g),sz=b.getSize(new V3()),r=Math.hypot(sz.x,sz.z)/2+.8;
-    const sp=nearSpot(-14,-30,r,{kind:'mansion'},45)||landSpot(shuffle([1,2,0,4]),0,r,8,20,{kind:'mansion'});
+    const dm=DM&&DFAC(h.n==='タワーマンション'?'tower1':'studio1'),sp=nearSpot(dm?dm.x:-14,dm?dm.z:-30,r,{kind:'mansion'},45)||landSpot(shuffle([1,2,0,4]),0,r,8,20,{kind:'mansion'});
     g.position.set(sp.x,0,sp.z);g.rotation.y=facePath(sp);worldG.add(g);sp.e.g=g;   // 透かし対象にはしない（一室が立つ場面で本体が消えないように）
     mansions[h.n]={g,used:[],h};
   });
@@ -1357,6 +1360,7 @@ function facePath(s){                                         // いちばん近
 }
 function houseSpot(h,size){                                   // 家の場所：地形と配置のルールを通して決める（海辺の豪邸は砂浜だけ）
   const r=Math.hypot(size.x,size.z)/2+.6;
+  if(DM&&h.n==='海辺の豪邸'){const rs=Math.min(r,5.2);window.__sea=window.__sea||0;const L=DESIGN.lots.filter(l=>l.district==='seaside');for(let k=0;k<L.length;k++){const l=L[(window.__sea+k)%L.length];if(canPlace(l.x,l.z,rs,{kind:'house',gap:.6,rim:1})){window.__sea++;return{x:l.x,z:l.z,rot:0,e:reg('house',l.x,l.z,rs,{})}}}}
   if(h.n==='海辺の豪邸'){
     const rs=Math.min(r,5.2);
     for(let t=0;t<300;t++){const x=-140+Math.random()*280,z=(coastZ(x)+seaZ(x))/2;if(canPlace(x,z,rs,{zone:'sand'})){return{x,z,rot:0,e:reg('house',x,z,rs,{zone:'sand'})}}}
@@ -1704,7 +1708,7 @@ function carPhoto(p,title){                                    // 新車：リ�
 const WEDSPOT={},WEDSITE={},WED_R={0:14,1:11.5,2:9},WS=.72,ARCHZ=gr=>gr===2?-2.6:-.6;
 const WED_NAME={0:'グランドウェディング',1:'ちいさなチャペル',2:'市役所'};
 function weddingSpots(){                                      // 場所を先に確保する：役所は中央の街区、式場は高級住宅街
-  [[2,9,0,-28],[0,14,21,-32],[1,11.5,-30,-31]].forEach(([gr,R,cx,cz])=>{const r=R*WS,sp=nearSpot(cx,cz,r,{kind:'wedding'},45);
+  (DM?[[2,9,DFAC('cityhall').x,DFAC('cityhall').z],[0,14,DFAC('wedding').x,DFAC('wedding').z],[1,11.5,DESIGN.lots.find(l=>l.district==='luxury').x,DESIGN.lots.find(l=>l.district==='luxury').z]]:[[2,9,0,-28],[0,14,21,-32],[1,11.5,-30,-31]]).forEach(([gr,R,cx,cz])=>{const r=R*WS,sp=nearSpot(cx,cz,r,{kind:'wedding'},45);
     if(sp)WEDSPOT[gr]={x:sp.x,z:sp.z,r,rot:facePath(sp),e:sp.e};
   });
 }

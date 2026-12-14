@@ -12,20 +12,25 @@ function luPattern(c,type,c1,c2){
   return c.createPattern(p,'repeat');
 }
 function paintLandUse(){
-  const x0=-98,x1=98,z0=-88,z1=66,S=Math.min(9,3072/(x1-x0),3072/(z1-z0)),W=Math.ceil((x1-x0)*S),H=Math.ceil((z1-z0)*S);
+  const x0=DM?-140:-98,x1=DM?140:98,z0=DM?-90:-88,z1=DM?80:66,S=Math.min(9,3072/(x1-x0),3072/(z1-z0)),W=Math.ceil((x1-x0)*S),H=Math.ceil((z1-z0)*S);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
   const X=x=>(x-x0)*S,Z=z=>(z-z0)*S,pats=LU_PAL.map(p=>luPattern(c,...p));
   const circ=(x,z,r)=>{c.beginPath();c.arc(X(x),Z(z),r*S,0,6.2832);c.fill()};
   const rect=(a,b,x,z,rad)=>{const r=rad*S;c.beginPath();c.moveTo(X(a)+r,Z(b));c.arcTo(X(x),Z(b),X(x),Z(z),r);c.arcTo(X(x),Z(z),X(a),Z(z),r);c.arcTo(X(a),Z(z),X(a),Z(b),r);c.arcTo(X(a),Z(b),X(x),Z(b),r);c.closePath();c.fill()};
   // 1) 街区ぜんたいを、ひとつづきの舗装に（縁取りの歩道＋石畳／レンガ／タイル）
-  DISTRICTS.forEach(d=>d.paving.forEach(p=>{if(p[0]!=='pat')return;const [,pi,a,b,x,z]=p;if(d.id==='shop'){return}c.fillStyle='#dccdab';rect(a-.5,b-.5,x+.5,z+.5,2.2);c.fillStyle=pats[pi];rect(a,b,x,z,1.8)}));   // 街区表の舗装（石畳・タイル）
+  (DM?[]:DISTRICTS).forEach(d=>d.paving.forEach(p=>{if(p[0]!=='pat')return;const [,pi,a,b,x,z]=p;if(d.id==='shop'){return}c.fillStyle='#dccdab';rect(a-.5,b-.5,x+.5,z+.5,2.2);c.fillStyle=pats[pi];rect(a,b,x,z,1.8)}));   // 街区表の舗装（石畳・タイル）
   // 3) 試作エリアの地面：敷地・歩道・道路をはっきり分ける（白い大きなタイル張りの広場はつくらない）
   const LOT='#cfc2a4',LOT2='#b9ac8e';
   const lot=(a,b,x,z)=>{c.fillStyle=LOT2;rect(a-.3,b-.3,x+.3,z+.3,.6);c.fillStyle=LOT;rect(a,b,x,z,.5)};
-  DISTRICTS.forEach(d=>d.paving.forEach(p=>{if(p[0]==='lot')lot(p[1],p[2],p[3],p[4]);else if(p[0]==='pat'&&d.id==='shop'){c.fillStyle=pats[p[1]];rect(p[2],p[3],p[4],p[5],.5)}}));   // 敷地・遊歩道は街区表から
-  {const R=12.2,cx=0,cz=-8;c.fillStyle='#dccdab';circ(cx,cz,R+.5);c.fillStyle=pats[0];circ(cx,cz,R);c.fillStyle='#f0d9a0';circ(cx,cz,R-1.5);c.fillStyle=pats[2];circ(cx,cz,R-2.2)}   // 中央広場（円）
+  (DM?[]:DISTRICTS).forEach(d=>d.paving.forEach(p=>{if(p[0]==='lot')lot(p[1],p[2],p[3],p[4]);else if(p[0]==='pat'&&d.id==='shop'){c.fillStyle=pats[p[1]];rect(p[2],p[3],p[4],p[5],.5)}}));   // 敷地・遊歩道は街区表から
+  {const R=DM?11:12.2,cx=ROUL_POS.x,cz=ROUL_POS.z;c.fillStyle='#dccdab';circ(cx,cz,R+.5);c.fillStyle=pats[0];circ(cx,cz,R);c.fillStyle='#f0d9a0';circ(cx,cz,R-1.5);c.fillStyle=pats[2];circ(cx,cz,R-2.2)}   // 中央広場（円）
   [[BANK_POS,6.6],[POLICE_POS,5.9],[JAIL_POS,5.9]].forEach(([p,r])=>{c.fillStyle=LOT2;rect(p.x-r*.78-.3,p.z-r*.78-.3,p.x+r*.78+.3,p.z+r*.78+.3,.6);c.fillStyle=LOT;rect(p.x-r*.78,p.z-r*.78,p.x+r*.78,p.z+r*.78,.5)});
   placed.forEach(e=>{if(e.kind==='mansion'&&e.g){const q=e.r*.9;lot(e.x-q,e.z-q,e.x+q,e.z+q)}});          // 高台の豪邸の敷地（石の庭）
+  if(DM){c.lineJoin='round';c.lineCap='round';                                   // 設計図の道路（やわらかいグレー）＋歩道（ベージュ）＋建物の敷地
+    for(const r of DESIGN.roads){c.beginPath();r.pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));c.lineWidth=(r.w+2.2)*S;c.strokeStyle='#e9d9b4';c.stroke()}
+    for(const r of DESIGN.roads){c.beginPath();r.pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));c.lineWidth=r.w*S;c.strokeStyle='#b8bbc3';c.stroke()}
+    for(const o of DESIGN.facilities){if(['gate','ground','park','plaza','tower'].includes(o.kind))continue;const q=o.kind==='parking'?0:.7;lot(o.x-o.w/2-q,o.z-o.d/2-q,o.x+o.w/2+q,o.z+o.d/2+q)}
+    for(const o of DESIGN.lots){c.fillStyle='#d9efb4';rect(o.x-o.w/2,o.z-o.d/2,o.x+o.w/2,o.z+o.d/2,.5)}}
   // 道路（やわらかいグレー）と、その両がわの歩道（ベージュの石畳）：コースぜんぶに
   c.lineJoin='round';c.lineCap='round';
   const strokeAll=(w,st)=>{c.lineWidth=w*S;c.strokeStyle=st;CURVES.forEach(arr=>{c.beginPath();arr.forEach((q,i)=>i?c.lineTo(X(q.x),Z(q.z)):c.moveTo(X(q.x),Z(q.z)));c.stroke()})};

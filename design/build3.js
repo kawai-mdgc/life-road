@@ -27,6 +27,12 @@ const rows=[
  [1060,320,1200,320],[1040,420,1170,420],[1020,470,1180,470],[1040,500,1190,500],[1040,540,1190,540],[1060,570,1120,570],[1150,610,1190,610],[1150,660,1190,660],[1010,720,1180,720],
  [380,690,520,690],[380,720,520,720],[580,690,800,690],[580,722,800,722],[420,760,560,760],[600,760,820,760],
  [900,330,1000,330],[960,250,1010,250],[1100,250,1150,250],[1010,350,1100,350]];
+// ---- 購入用地は、実際の家（約11×10）と庭が入る広さ（14×13）。ぶつかるときは、いちばん近い空きへずらす
+const roadClear=R=>ROADS.every(r=>{for(let q=1;q<r.pts.length;q++){for(const [px,pz] of [[R[0],R[1]],[R[2],R[1]],[R[0],R[3]],[R[2],R[3]],[(R[0]+R[2])/2,(R[1]+R[3])/2]])if(dSeg(px,pz,r.pts[q-1],r.pts[q])<r.w/2+1.1)return false}return true});
+const lotOk=(o,i)=>{const R=rect(o);if(!inIsl(R)||nearTile(R,2.4)||onRiver(R)||!roadClear(R))return false;if(F.some(q=>ov(rect(q),R,.8)))return false;if(LOTS.some((q,j)=>j!==i&&j<i&&ov(rect(q),R,1.2)))return false;return true};
+LOTS.forEach((o,i)=>{if(lotOk(o,i))return;const x0=o.x,z0=o.z;let best=null,bd=1e9;
+  for(let dx=-40;dx<=40;dx+=1)for(let dz=-40;dz<=40;dz+=1){const d=Math.hypot(dx,dz);if(d>=bd)continue;o.x=x0+dx;o.z=z0+dz;if(lotOk(o,i)){best=[o.x,o.z];bd=d}}
+  if(best){o.x=+best[0].toFixed(1);o.z=+best[1].toFixed(1)}else{o.x=x0;o.z=z0;console.log('用地が置けない',o.id)}});
 const pre=[...F.map(o=>({...o,type:'facility'})),...LOTS.map(o=>({...o,type:'lot'}))];
 const ZONES=[[60,555,420,765],[380,675,830,768],[1000,285,1215,545],[960,615,1215,735],[60,330,330,400],[900,300,1000,360]];
 const cand=[];for(const [x1,y1,x2,y2] of ZONES){const [ax,az]=tr([x1,y1]),[bx,bz]=tr([x2,y2]);for(let x=ax;x<=bx;x+=6.9)for(let z=az;z<=bz;z+=6.6)cand.push([x,z])}
@@ -57,9 +63,10 @@ for(const [n,k] of [['office',3],['mansion',7],['cafe',2],['civic',3],['wedding'
 if(BR.length<1)iss('橋なし','川',0,0,'本線が川を渡る橋がない');
 for(const o of objs){let m=1e9,id=null;for(const t of Object.values(tiles)){const d=Math.hypot(t.x-o.x,t.z-o.z);if(d<m){m=d;id=t.id}}let rm=1e9;for(const r of ROADS)for(let q=1;q<r.pts.length;q++)rm=Math.min(rm,dSeg(o.x,o.z,r.pts[q-1],r.pts[q]));o.access=rm<m?{tile:'road',dist:+rm.toFixed(1)}:{tile:id,dist:+m.toFixed(1)};if(o.type==='lot'&&o.access.dist>14)iss('道路に面さない',o.id,o.x,o.z,o.name+' 最寄りの道まで '+o.access.dist)}
 const acc=Object.fromEntries(objs.map(o=>[o.id,o.access]));
+const DECOR=require('./decor')({tiles,ROADS,F,LOTS:LOTS.map(o=>({...o})),houses,RIVER,ISL,BR,AREAS,tr});
 const TERR=[ // 地区ごとの平らな高さ（画像の「高さの目安」：平地0／市街地+2〜4／高台+6〜10／展望台+12〜16 を 0.35倍で相対化）
  {id:'t-flat',name:'平地',h:0.5,px:[5,300,1262,792]},{id:'t-city',name:'市街地',h:1.6,px:[400,250,880,520]},{id:'t-hill',name:'高台住宅',h:3.2,px:[980,280,1250,520]},{id:'t-lookout',name:'展望台の丘',h:5.5,px:[500,10,720,170]},{id:'t-campus',name:'大学の丘',h:1.8,px:[200,100,560,260]}].map(t=>({...t,rect:[...tr([t.px[0],t.px[1]]),...tr([t.px[2],t.px[3]])]}));
-const out={version:2,source:'参考画像トレース（px→ゲーム座標 s='+s.toFixed(4)+'）',spacing:3.1,scale:+s.toFixed(4),island:ISL,river:RIVER,bridges:BR,roads:ROADS,areas:AREAS,terrain:TERR,course:{loops},tiles,facilities:F.map(o=>({...o,access:acc[o.id]})),houses:houses.map(o=>({...o,access:acc[o.id]})),lots:LOTS.map(o=>({...o,access:acc[o.id]})),issues};
-fs.writeFileSync('island.json',JSON.stringify(out));fs.writeFileSync('../src/design_data.js','/* 2D設計図(design/island.json)から自動生成。?design=1 のときだけ使う */\nconst DESIGN='+JSON.stringify({bridgeTile:Math.round((+BR[0].tiles[0]+ +BR[0].tiles[1])/2),island:out.island,river:out.river,bridges:out.bridges,terrain:out.terrain,tiles:out.tiles,loops:out.course.loops,facilities:out.facilities,houses:out.houses,lots:out.lots,roads:out.roads,areas:out.areas})+';\nconst DM=!/[?&]classic=1/.test(location.search);\n');
+const out={version:2,decor:DECOR,source:'参考画像トレース（px→ゲーム座標 s='+s.toFixed(4)+'）',spacing:3.1,scale:+s.toFixed(4),island:ISL,river:RIVER,bridges:BR,roads:ROADS,areas:AREAS,terrain:TERR,course:{loops},tiles,facilities:F.map(o=>({...o,access:acc[o.id]})),houses:houses.map(o=>({...o,access:acc[o.id]})),lots:LOTS.map(o=>({...o,access:acc[o.id]})),issues};
+fs.writeFileSync('island.json',JSON.stringify(out));fs.writeFileSync('../src/design_data.js','/* 2D設計図(design/island.json)から自動生成。?design=1 のときだけ使う */\nconst DESIGN='+JSON.stringify({bridgeTile:Math.round((+BR[0].tiles[0]+ +BR[0].tiles[1])/2),island:out.island,river:out.river,bridges:out.bridges,terrain:out.terrain,tiles:out.tiles,loops:out.course.loops,facilities:out.facilities,houses:out.houses,lots:out.lots,roads:out.roads,areas:out.areas,decor:out.decor})+';\nconst DM=!/[?&]classic=1/.test(location.search);\n');
 fs.writeFileSync('map.html',fs.readFileSync('viewer2.tpl.html','utf8').replace('/*DATA*/null',JSON.stringify(out)));
-const g={};issues.forEach(i=>g[i.type]=(g[i.type]||0)+1);console.log('houses',houses.length,'bridges',BR.length,'issues',issues.length,JSON.stringify(g));issues.slice(0,70).forEach(i=>console.log(i.type,i.target,i.why));
+const g={};issues.forEach(i=>g[i.type]=(g[i.type]||0)+1);console.log('decor',DECOR.length,JSON.stringify(DECOR.reduce((m,i)=>(m[i.t]=(m[i.t]||0)+1,m),{})),'houses',houses.length,'bridges',BR.length,'issues',issues.length,JSON.stringify(g));issues.slice(0,70).forEach(i=>console.log(i.type,i.target,i.why));

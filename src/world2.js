@@ -367,6 +367,7 @@ function stripMesh(xs,zA,zB,y,material){                                   // x�
 function buildScenery(){
   SQDATA.forEach(s=>{const p=POS[s.id];chSquares[chapterOf(s.id)].push(p);allPts.push(p)});
   buildRiverPath();
+  if(DM)reserveLots();
   // 置いてはいけない場所を先に予約（中央の施設・ゴールの門）
   reg('roulette',ROUL_POS.x,ROUL_POS.z,8.4,{res:true});reg('bank',BANK_POS.x,BANK_POS.z,6.6,{res:true});
   reg('police',POLICE_POS.x,POLICE_POS.z,5.9,{res:true});reg('jail',JAIL_POS.x,JAIL_POS.z,5.9,{res:true});
@@ -1360,7 +1361,7 @@ function facePath(s){                                         // いちばん近
 }
 function houseSpot(h,size){                                   // 家の場所：地形と配置のルールを通して決める（海辺の豪邸は砂浜だけ）
   const r=Math.hypot(size.x,size.z)/2+.6;
-  if(DM&&h.n==='海辺の豪邸'){const rs=Math.min(r,5.2);window.__sea=window.__sea||0;const L=DESIGN.lots.filter(l=>l.district==='seaside');for(let k=0;k<L.length;k++){const l=L[(window.__sea+k)%L.length];if(canPlace(l.x,l.z,rs,{kind:'house',gap:.6,rim:1})){window.__sea++;return{x:l.x,z:l.z,rot:0,e:reg('house',l.x,l.z,rs,{})}}}}
+  if(DM){const L=lotFor(h);if(L)return L}
   if(h.n==='海辺の豪邸'){
     const rs=Math.min(r,5.2);
     for(let t=0;t<300;t++){const x=-140+Math.random()*280,z=(coastZ(x)+seaZ(x))/2;if(canPlace(x,z,rs,{zone:'sand'})){return{x,z,rot:0,e:reg('house',x,z,rs,{zone:'sand'})}}}
@@ -1415,7 +1416,7 @@ async function buildHouseView(p,h,quiet){
    const bb=new THREE.Box3().setFromObject(g);post.position.set(Math.min(bb.max.x-1.4,2.2),0,bb.max.z+.9);g.add(post)}        // 玄関の前に、名前の看板
   const box=new THREE.Box3().setFromObject(g),size=box.getSize(new V3()),hgt=Math.max(4,size.y);
   const sp=withSeed(WORLD_SEED+houseSlots.length*131+h.price%997,()=>houseSpot(h,size));     // 同じ順番なら、どの画面でも同じ場所に建つ
-  const gy=worldY(sp.x,sp.z);g.position.set(sp.x,gy,sp.z);g.rotation.y=sp.rot;worldG.add(g);g.updateMatrixWorld(true);if(sp.e)sp.e.g=g;if(quiet)return;g.scale.set(.001,.001,.001);
+  const gy=worldY(sp.x,sp.z);g.position.set(sp.x,gy,sp.z);g.rotation.y=sp.rot;worldG.add(g);if(DM&&sp.lot)houseYard(g,size,sp);g.updateMatrixWorld(true);if(sp.e)sp.e.g=g;if(quiet)return;g.scale.set(.001,.001,.001);
   const pos=new V3(sp.x,gy,sp.z),focus={position:new V3(pos.x,gy+hgt*.45,pos.z)},az0=Cam.userAz;
   Cam.followObj=focus;Cam.followDist=Math.max(16,hgt*2.4+8)*(aspect()<1?1.5:1);Cam.followEl=.55;Cam.userAz=sp.rot-.8;      // 玄関のある正面を見る
   await sleep(1300);

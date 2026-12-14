@@ -212,6 +212,7 @@ function ribbonDecor(){
   window.__decorCount=n;
 }
 function buildProps(){
+  if(DM){paintLandUse();buildDecorDM();return}                  // 設計図モード：飾りは design/decor.js のルール配置だけ（ばらまき・ランダムな林はなし）
   paintLandUse();                                            // まず地面の絵（街区の舗装・広場・芝生）を描く
   lampsAlong(4,148,9,1);                                     // 街灯：コースに沿って決まった間隔でだけ
   ribbonDecor();                                             // コースぞいの木・花壇・植え込み（画像のような、かわいい帯の縁どり）
@@ -223,9 +224,13 @@ function buildProps(){
 
 /* ===== ?design=1：2D設計図の通りに置く（設計図の位置・GLB。GLBの無い施設は未配置のまま一覧に残す）===== */
 const DESIGN_MISSING=[],DESIGN_SKIP=new Set(['plaza','bank1','police','police_p','start','goal','tower1','studio1','cityhall','wedding','hospital_x']);
+function reserveLots(){for(const l of DESIGN.lots){const e=reg('lot',l.x,l.z,0,{w:l.w,d:l.d,gap:0,res:true});e.lot=l}}   // 購入用地：見た目は草地のまま、場所だけ確保しておく
 function buildDesign(){
+  // 校庭・園庭は先に場所を確保（校舎・幼稚園がよける）
+  for(const o of DESIGN.facilities){if(o.id==='field')buildSoccer(o);if(o.id==='play'){slide(o.x-2.4,o.z,0);swings(o.x+2.6,o.z+.4,0);reg('play',o.x,o.z,0,{w:o.w,d:o.d,gap:0,res:true})}}
   for(const o of [...DESIGN.facilities,...DESIGN.houses]){
     if(DESIGN_SKIP.has(o.id))continue;                      // 中心の施設・マンション・式場は、専用の処理（buildCenter/buildMansions/buildWeddingSites）が設計図の位置に建てる
+    if(o.id==='field'||o.id==='play')continue;
     if(o.kind==='ground'||o.kind==='parking'||o.kind==='park'||o.kind==='plaza')continue;          // 校庭・園庭・駐車場などは、地面の絵（landuse.js）で描く
     if(!o.glb){DESIGN_MISSING.push(o.name);continue}
     const fp=GLB_FP[o.glb];if(!fp){DESIGN_MISSING.push(o.name+'（寸法なし）');continue}

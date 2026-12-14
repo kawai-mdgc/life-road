@@ -3311,8 +3311,11 @@ function townPlace1(kind,w,d,tid,build,o={}){
     if(!s)continue;
     let hmax=-9,hmin=9;const ww=s.fx?d:w,dd=s.fx?w:d;
     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const y=designH(s.x+i/2*ww/2,s.z+j/2*dd/2);hmax=Math.max(hmax,y);hmin=Math.min(hmin,y)}
-    const g=new THREE.Group();g.position.set(s.x,hmax,s.z);g.rotation.y=Math.atan2(s.fx,s.fz);worldG.add(g);
+    const g=new THREE.Group();g.position.set(s.x,hmax,s.z);g.rotation.y=Math.atan2(s.fx,s.fz);g.userData.lifted=1;worldG.add(g);
     {const P=new Parts(),df=hmax-hmin+.35;P.box(w-.2,df,d-.2,.08,0xdad4c6,0,-df/2+.02,0);P.build(g)}                   // 坂のぶんをうめる土台
+    if(hmax-hmin>.5){const D=hmax-hmin,n=Math.ceil(D/.4),P=new Parts();                                          // 高低差があるときは、正面に階段
+      for(let i=0;i<n;i++){const top=-(i+1)*D/n+.02,hh=Math.max(.3,hmax-hmin+.3+top);P.box(3.4,hh,.7,.05,i%2?0xe9e2d2:0xf4eee0,0,top-hh/2+.02,d/2+.35+i*.62)}
+      P.box(w+1.4,.2,.6,.05,0xdad4c6,0,-.08,d/2+.1);P.build(g)}
     build(g,w,d);s.e.g=g;s.e.asset='town:'+kind;occ.push({g});TOWN.push({kind,x:s.x,z:s.z,tid});return s;
   }
   return null;
@@ -3324,7 +3327,7 @@ function areaSign(tid,title,sub,bg,o={}){
   for(const off of o.offs||[4.4,5.4,6.6])for(const sd of o.sides||[1,-1]){
     const x=p.x-h.z*sd*off,z=p.z+h.x*sd*off;
     const e=prop('sign',x,z,2.6,()=>{
-      const g=new THREE.Group();g.position.set(x,designH(x,z),z);
+      const g=new THREE.Group();g.userData.lifted=1;g.position.set(x,designH(x,z),z);
       const P=new Parts();P.cyl(.11,.13,3.6,8,0xffffff,-2.1,1.8,0);P.cyl(.11,.13,3.6,8,0xffffff,2.1,1.8,0);P.build(g);
       const m=signMesh(5,sub?2.0:1.3,title,sub,{bg,fs:98,sfs:46});m.position.set(0,3.2,0);g.add(m);
       g.rotation.y=Math.atan2(p.x-x,p.z-z);worldG.add(g);return g;
@@ -3335,7 +3338,7 @@ function areaSign(tid,title,sub,bg,o={}){
 }
 function archAt(tid,title,sub,bg,o={}){                                          // 道をまたぐアーチ（マスの上、高い位置に看板）
   const p=POS[String(tid)],h=HEAD[String(tid)];if(!p||!h)return null;
-  const g=new THREE.Group();g.position.set(p.x,designH(p.x,p.z)+LAT.T,p.z);g.rotation.y=Math.atan2(-h.x,-h.z);
+  const g=new THREE.Group();g.userData.lifted=1;g.position.set(p.x,designH(p.x,p.z)+LAT.T,p.z);g.rotation.y=Math.atan2(-h.x,-h.z);
   const P=new Parts(),hw=LAT.W/2+.8;
   P.box(.7,4.4,.7,.2,0xfff0e0,-hw,2.2,0);P.box(.7,4.4,.7,.2,0xfff0e0,hw,2.2,0);P.box(hw*2+1,.5,.8,.2,0xffe0e8,0,4.5,0);
   P.build(g);
@@ -3413,7 +3416,7 @@ function buildTown(){
 
 /* ===== 水辺・崖・小物（改修 C）===== */
 function sceneryPond(x,z,rx,rz,y){                                        // 池：石のふち、こい、すいれん
-  const g=new THREE.Group();g.position.set(x,y,z);
+  const g=new THREE.Group();g.userData.lifted=1;g.position.set(x,y,z);
   const w=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.12,36),new THREE.MeshLambertMaterial({color:0x6fc8ee,transparent:true,opacity:.88}));
   w.scale.set(rx,1,rz);w.position.y=.12;w.userData.noLift=1;g.add(w);
   const stone=new THREE.MeshLambertMaterial({color:0xe3dccb});
@@ -3426,14 +3429,14 @@ function sceneryPond(x,z,rx,rz,y){                                        // 池
   worldG.add(g);return g;
 }
 function sceneryArchBridge(x,z,y,len,ang){                                 // 赤い太鼓橋
-  const g=new THREE.Group(),red=new THREE.MeshLambertMaterial({color:0xd9453b}),wd=new THREE.MeshLambertMaterial({color:0xc98a52});
+  const g=new THREE.Group();g.userData.lifted=1;const red=new THREE.MeshLambertMaterial({color:0xd9453b}),wd=new THREE.MeshLambertMaterial({color:0xc98a52});
   const N=10;for(let i=0;i<N;i++){const u=i/(N-1),t=(u-.5)*len,h=Math.sin(u*Math.PI)*1.3;const s=new THREE.Mesh(new THREE.BoxGeometry(len/N+.15,.25,2),wd);s.position.set(t,.35+h,0);s.rotation.z=-Math.cos(u*Math.PI)*.55;s.userData.noLift=1;g.add(s);
     if(i%3===0)for(const sd of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.9,6),red);p.position.set(t,.85+h,sd*.95);p.userData.noLift=1;g.add(p)}}
   for(const sd of[-1,1]){const r=new THREE.Mesh(new THREE.BoxGeometry(len*.8,.1,.1),red);r.position.set(0,1.45+.55,sd*.95);r.userData.noLift=1;r.scale.y=1;g.add(r)}
   g.position.set(x,y,z);g.rotation.y=ang;worldG.add(g);return g;
 }
 function sceneryFall(x,zEdge,y0){                                           // 崖から海へ落ちる滝
-  const g=new THREE.Group();g.position.set(x,0,zEdge);
+  const g=new THREE.Group();g.userData.lifted=1;g.position.set(x,0,zEdge);
   const tex=canvasTex(64,256,(c,w,h)=>{c.fillStyle='#bfe9ff';c.fillRect(0,0,w,h);for(let i=0;i<14;i++){c.fillStyle='rgba(255,255,255,.75)';c.fillRect(Math.random()*w,Math.random()*h,3+Math.random()*3,30+Math.random()*60)}});
   const H=y0-SEA_Y+.3,sheet=new THREE.Mesh(new THREE.PlaneGeometry(3.2,H),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.92,side:THREE.DoubleSide}));
   sheet.position.set(0,SEA_Y+H/2,.35);sheet.userData.noLift=1;g.add(sheet);

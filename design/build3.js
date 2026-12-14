@@ -1,0 +1,56 @@
+const fs=require('fs');const B=require('./build_design2');const {F,LOTS}=require('./build2b');const {tiles,loops,ISL,RIVER,AREAS,tr,s}=B;
+const ids=Object.keys(tiles);
+const inPoly=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
+const dSeg=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(px-a[0]-t*dx,pz-a[1]-t*dz)};
+const dPoly=(x,z,P)=>{let m=1e9;for(let i=1;i<P.length;i++)m=Math.min(m,dSeg(x,z,P[i-1],P[i]));return m};
+const ISLc=[...ISL,ISL[0]];
+const rect=o=>[o.x-o.w/2,o.z-o.d/2,o.x+o.w/2,o.z+o.d/2];
+const ov=(a,b,g)=>a[0]<b[2]+g&&a[2]>b[0]-g&&a[1]<b[3]+g&&a[3]>b[1]-g;
+const nearTile=(R,m)=>ids.some(id=>{const t=tiles[id];return t.x>R[0]-m&&t.x<R[2]+m&&t.z>R[1]-m&&t.z<R[3]+m});
+const onRiver=R=>{for(let k=1;k<RIVER.pts.length;k++){const a=RIVER.pts[k-1],b=RIVER.pts[k];for(let q=0;q<=10;q++){const x=a[0]+(b[0]-a[0])*q/10,z=a[1]+(b[1]-a[1])*q/10;if(x>R[0]-RIVER.w/2&&x<R[2]+RIVER.w/2&&z>R[1]-RIVER.w/2&&z<R[3]+RIVER.w/2)return true}}return false};
+const inIsl=R=>[[R[0],R[1]],[R[2],R[1]],[R[0],R[3]],[R[2],R[3]]].every(([x,z])=>inPoly(x,z,ISL)&&dPoly(x,z,ISLc)>1.5);
+// ---- 道路（車道＝灰色、歩道＝ベージュ）：画像の道をたどる
+const ROADSPX=[
+ ['街の大通り',[[200,640],[420,642],[640,640],[900,640]],5],['中央通り',[[600,500],[600,640]],4],['駅前通り',[[430,500],[780,500]],4],
+ ['住宅街の道A',[[90,690],[330,690],[330,610]],3.5],['学校通り',[[100,445],[330,445],[330,560]],3.5],['大学通り',[[250,260],[520,260],[520,180]],3.5],
+ ['高台の道',[[1000,440],[1160,440],[1160,380]],3.5],['海辺の道',[[420,740],[800,740]],4],['温泉の道',[[960,590],[1130,590]],3.5],['都心の道',[[420,380],[780,380]],4]];
+const ROADS=ROADSPX.map(([name,p,w],i)=>({id:'road'+i,name,pts:p.map(tr),w}));
+// ---- 住宅の列（既存GLBの家。道ぞいに並べ、空いている所だけに置く）
+const GL=['standard_house','family_house','single_story_house','log_house','standard_house','family_house'];
+let hi=0;const houses=[];
+const rows=[ // [px1,py1,px2,py2]
+ [80,680,330,680],[80,720,330,720],[300,600,380,600],[60,570,120,570],[180,370,300,370],[1060,320,1200,320],[1020,470,1180,470],[1040,540,1190,540],
+ [380,700,500,700],[560,700,800,700],[560,720,820,720],[880,330,880,330]];
+const pre=[...F.map(o=>({...o,type:'facility'})),...LOTS.map(o=>({...o,type:'lot'}))];
+for(const [x1,y1,x2,y2] of rows){const [ax,az]=tr([x1,y1]),[bx,bz]=tr([x2,y2]);const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.floor(L/10));for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n;const h={id:'h'+(++hi),name:'住宅',kind:'house',glb:GL[hi%GL.length],x:+x.toFixed(1),z:+z.toFixed(1),w:7,d:6,rot:0,block:true,area:0};const R=rect(h);
+  if(!inIsl(R)||nearTile(R,2.1)||onRiver(R))continue;if([...F,...LOTS,...houses].some(o=>ov(rect(o),R,1)))continue;if(ROADS.some(r=>{for(let q=1;q<r.pts.length;q++)if(dSeg(h.x,h.z,r.pts[q-1],r.pts[q])<r.w/2+4)return true;return false}))continue;houses.push(h)}}
+// ---- 橋：本線が川を横切る所に自動で架ける
+const BR=[];{let inside=false,start=null;const seq=[];for(let i=1;i<=150;i++)seq.push(tiles[i]);for(const t of seq){const near=dPoly(t.x,t.z,RIVER.pts)<RIVER.w/2+2.2;if(near&&!inside){inside=true;start=t}if(!near&&inside){inside=false;BR.push({id:'B'+BR.length,x:(start.x+t.x)/2,z:(start.z+t.z)/2,tiles:[start.id,t.id]})}}}
+RIVER.crossings=BR.length;
+// ---- 検証
+const issues=[];const iss=(type,target,x,z,why)=>issues.push({type,target,x:+x.toFixed(1),z:+z.toFixed(1),why});
+if(ids.length!==214)iss('枚数','全マス',0,0,'214でない:'+ids.length);
+const nb=id=>{const t=tiles[id];if(t.chain==='main'){const n=t.n;return[String(n-1),String(n+1)]}const k=t.n,c=loops[t.chain];return[k===1?String(c.a):t.chain+(k-1),k===c.cnt?String(c.b):t.chain+(k+1)]};
+const nearBridge=t=>BR.some(b=>Math.hypot(b.x-t.x,b.z-t.z)<12);
+for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=tiles[ids[i]],b=tiles[ids[j]];const d=Math.hypot(a.x-b.x,a.z-b.z);if(d>=3.0)continue;if(nb(a.id).includes(b.id))continue;
+  // 分岐の入口と同じ位置の本線マス（W は本線上にある）は除外：W=本線と同じ道上
+  iss('マス重なり',a.id+'×'+b.id,a.x,a.z,'中心間 '+d.toFixed(2))}
+for(const id of ids){const t=tiles[id];const m=inPoly(t.x,t.z,ISL)?dPoly(t.x,t.z,ISLc):-1;if(m<4)iss('海・島外',id,t.x,t.z,'海岸まで '+m.toFixed(1));
+  if(!nearBridge(t)&&dPoly(t.x,t.z,RIVER.pts)<RIVER.w/2+2.2)iss('川に近い',id,t.x,t.z,'橋のないところで川に近い '+dPoly(t.x,t.z,RIVER.pts).toFixed(1));
+  for(const n of nb(id)){const q=tiles[n];if(!q)continue;const dd=Math.hypot(t.x-q.x,t.z-q.z);const cap=(id==='20'||id==='21'||id==='80'||id==='81')&&(n==='20'||n==='21'||n==='80'||n==='81')?99:3.9;if(dd>cap||dd<2.5)iss('隣接間隔',id+'→'+n,t.x,t.z,'間隔 '+dd.toFixed(2))}}
+const objs=[...F.map(o=>({...o,type:'facility'})),...LOTS.map(o=>({...o,type:'lot'})),...houses.map(o=>({...o,type:'house'}))];
+const anc=id=>{const set=new Set();let o=F.find(q=>q.id===id);while(o&&o.parent){set.add(o.parent);o=F.find(q=>q.id===o.parent)}return set};
+for(const o of objs){const R=rect(o);if(!inIsl(R))iss('島外/海岸',o.id,o.x,o.z,o.name+' が島の外か海岸ぎわ');
+  if(o.kind!=='gate'&&nearTile(R,2.1)){const t=ids.find(id=>{const q=tiles[id];return q.x>R[0]-2.1&&q.x<R[2]+2.1&&q.z>R[1]-2.1&&q.z<R[3]+2.1});iss('道に重なる',o.id+'×'+t,o.x,o.z,o.name+' がマス'+t+'に近い')}
+  if(onRiver(R))iss('川に重なる',o.id,o.x,o.z,o.name+' が川にかかる')}
+for(let i=0;i<objs.length;i++)for(let j=i+1;j<objs.length;j++){const a=objs[i],b=objs[j];if(a.type==='facility'&&b.type==='facility'&&(anc(a.id).has(b.id)||anc(b.id).has(a.id)))continue;if(ov(rect(a),rect(b),.8))iss('重なり',a.id+'×'+b.id,(a.x+b.x)/2,(a.z+b.z)/2,a.name+' と '+b.name)}
+for(const [n,k] of [['office',3],['mansion',7],['cafe',2],['civic',3],['wedding',1],['amuse',2],['bank',2]]){const c=F.filter(o=>o.kind===n).length;if(c<k)iss('必須不足',n,0,0,n+' '+c+'<'+k)}
+if(BR.length<1)iss('橋なし','川',0,0,'本線が川を渡る橋がない');
+for(const o of objs){let m=1e9,id=null;for(const t of Object.values(tiles)){const d=Math.hypot(t.x-o.x,t.z-o.z);if(d<m){m=d;id=t.id}}let rm=1e9;for(const r of ROADS)for(let q=1;q<r.pts.length;q++)rm=Math.min(rm,dSeg(o.x,o.z,r.pts[q-1],r.pts[q]));o.access=rm<m?{tile:'road',dist:+rm.toFixed(1)}:{tile:id,dist:+m.toFixed(1)};if(o.type==='lot'&&o.access.dist>14)iss('道路に面さない',o.id,o.x,o.z,o.name+' 最寄りの道まで '+o.access.dist)}
+const acc=Object.fromEntries(objs.map(o=>[o.id,o.access]));
+const TERR=[ // 地区ごとの平らな高さ（画像の「高さの目安」：平地0／市街地+2〜4／高台+6〜10／展望台+12〜16 を 0.35倍で相対化）
+ {id:'t-flat',name:'平地',h:0.5,px:[5,300,1262,792]},{id:'t-city',name:'市街地',h:1.6,px:[400,250,880,520]},{id:'t-hill',name:'高台住宅',h:3.2,px:[980,280,1250,520]},{id:'t-lookout',name:'展望台の丘',h:5.5,px:[500,10,720,170]},{id:'t-campus',name:'大学の丘',h:1.8,px:[200,100,560,260]}].map(t=>({...t,rect:[...tr([t.px[0],t.px[1]]),...tr([t.px[2],t.px[3]])]}));
+const out={version:2,source:'参考画像トレース（px→ゲーム座標 s='+s.toFixed(4)+'）',spacing:3.1,scale:+s.toFixed(4),island:ISL,river:RIVER,bridges:BR,roads:ROADS,areas:AREAS,terrain:TERR,course:{loops},tiles,facilities:F.map(o=>({...o,access:acc[o.id]})),houses:houses.map(o=>({...o,access:acc[o.id]})),lots:LOTS.map(o=>({...o,access:acc[o.id]})),issues};
+fs.writeFileSync('island.json',JSON.stringify(out));
+fs.writeFileSync('map.html',fs.readFileSync('viewer2.tpl.html','utf8').replace('/*DATA*/null',JSON.stringify(out)));
+const g={};issues.forEach(i=>g[i.type]=(g[i.type]||0)+1);console.log('houses',houses.length,'bridges',BR.length,'issues',issues.length,JSON.stringify(g));issues.slice(0,70).forEach(i=>console.log(i.type,i.target,i.why));

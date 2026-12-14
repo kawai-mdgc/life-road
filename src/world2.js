@@ -254,7 +254,7 @@ const RIVER={w:6,pts:[],curve:null,src:null,bridge:[],half:4};
 function buildRiverPath(){                                                 // 川：北東の池 → マス95の橋 → 東の海へ（橋は1本だけ）
   const p=POS[BRIDGE_N],h=HEAD[BRIDGE_N];let d=new V3(-h.z,0,h.x).normalize();if(d.z>0)d.multiplyScalar(-1);   // 北（海）へ向かう向き
   const side=new V3(h.x,0,h.z).normalize(),P=(t,sd=0)=>p.clone().addScaledVector(d,t).addScaledVector(side,sd).setY(0);
-  const pts=[P(-11,1),P(-7,-1.2),P(-3,.6),P(0,0),P(5,0),P(10,.5),P(16,1),P(24,1),P(34,1)];
+  const pts=[P(-9,8.5),P(-6,5),P(-3,2),P(0,0),P(5,0),P(10,.5),P(16,1),P(24,1),P(34,1)];
   RIVER.curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.5);RIVER.pts=RIVER.curve.getSpacedPoints(160);RIVER.src=pts[0];
   RIVER.bridge=SQDATA.map(q=>q.id).filter(id=>riverDist(POS[id].x,POS[id].z)<RIVER.w/2+1.4);          // 橋の上になるマス
   RIVER.half=Math.max(4,...RIVER.bridge.map(id=>POS[id].distanceTo(p)))+1.6;

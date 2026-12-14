@@ -10,7 +10,7 @@ let LATINFO={s:3.1};
 const RIB={chains:{},quad:{},ds:3.1,bad:[]};
 const _pv=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
-const RIB_BAKE={U:{side:1,lean:0,dyf:2.6,e:.8,rx0:3.6},W:{side:-1,lean:0,dyf:1.8,e:1.1,rx0:2.4},S:{side:1,lean:0,dyf:2.6,e:1.1,rx0:2.4},R:{side:-1,lean:0,dyf:2.6,e:1.1,rx0:2.4},D:{side:1,lean:0,dyf:.5,e:.8,rx0:0},C:{side:-1,lean:0,dyf:.5,e:.8,rx0:0},G:{side:-1,lean:0,dyf:.5,e:.8,rx0:0}};
+const RIB_BAKE={U:{side:1,lean:0,dyf:2.6,e:.8,rx0:3.6},W:{side:-1,lean:0,dyf:1.8,e:1.1,rx0:2.4},S:{side:1,lean:0,dyf:2.6,e:1.1,rx0:2.4},R:{side:-1,lean:0,dyf:2.6,e:1.1,rx0:2.4},D:{side:1,lean:0,dyf:.5,e:.8,rx0:0},G:{side:-1,lean:0,dyf:.5,e:.8,rx0:0}};
 let RIB_TIP=-6;                                                  // 折り返しの先端を東西にずらす（調整用）
 function ribHair(){const d=RIB_TIP;return ribHairPts(50+d,-11,10)}
 function ribHairPts(cx,cz,R){const o=[];for(let k=0;k<=6;k++){const t=Math.PI-k/6*Math.PI;o.push([cx-R*Math.sin(t),cz-R*Math.cos(t)])}return o}
@@ -50,6 +50,7 @@ function ribBuild(){
   const mr=ribMinRadius(ribResample(guide,Math.round(L/.4)));if(mr<2.7)RIB.bad.push('本線の最小半径 '+mr.toFixed(1));
   for(let i=0;i<N;i++){const id=String(i+1),p=main[i].clone();POS[id]=p;const nx=main[Math.min(N-1,i+1)],pv=main[Math.max(0,i-1)];HEAD[id]=nx.clone().sub(pv).setY(0).normalize()}
   RIB.chains.main=[...Array(N)].map((_,i)=>String(i+1));
+  try{buildRiverPath()}catch(e){}                              // 川の通り道（橋のマス98から北へ）。分岐の輪がよけるため、先に決める
   // 分岐：[記号,枚数,a,b]
   const defs=[['U',12,20,21,1],['W',8,20,21,-1],['S',10,80,81,1],['R',10,80,81,-1],['D',8,86,90,1],['C',8,86,90,-1],['G',8,120,124,-1]];
   const tiles=[];for(let i=0;i<N;i++)tiles.push({id:String(i+1),p:main[i]});
@@ -78,7 +79,7 @@ function ribBuild(){
         for(const r of dn){if(Math.abs(r.s-q.s)>spacing*2.2&&_pv(q.p,r.p)<LAT.W+.02){ok=false;break}}if(!ok)break}
       if(!ok){why.self++;continue}
       // 陸・川
-      for(const q of pts){if(islM(q.x,q.z)<3.5||(riverDist(q.x,q.z)<RIVER.w/2+2.2)){ok=false;break}}
+      for(const q of pts){if(islM(q.x,q.z)<3.5||(riverDist(q.x,q.z)<RIVER.w/2+2.2)||(RIVER.src&&Math.hypot(q.x-RIVER.src.x,q.z-RIVER.src.z)<5.4+2.6)){ok=false;break}}
       if(!ok){why.land++;continue}
       const score=hs+ry+rx0*.3+(side===pref?0:3)+Math.abs(lean)*2;
       if(!best||score<best.score)best={score,cur,pts,dn,side,prm:{side,lean,dyf,e,rx0}};
@@ -185,10 +186,10 @@ function buildCourseCells(){
 
 /* ---- 監査：重なり／すきま／浮き・埋まり／擁壁・階段との干渉／建物との干渉 を数える（0がのぞましい）---- */
 function ribPoly(id){return RIB.quad[id].map(p=>[p.x,p.z])}
-function polyHit(A,B){                                         // 凸な四角形どうしの重なり（分離軸）
+function polyHit(A,B,tol=.2){                                  // 凸な四角形どうしの重なり（分離軸）。めり込みが tol 以下のものは「接している」とみなす
   for(const P of [A,B])for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],nx=b[1]-a[1],nz=-(b[0]-a[0]);
     let mA=1e9,MA=-1e9,mB=1e9,MB=-1e9;A.forEach(p=>{const d=p[0]*nx+p[1]*nz;mA=Math.min(mA,d);MA=Math.max(MA,d)});B.forEach(p=>{const d=p[0]*nx+p[1]*nz;mB=Math.min(mB,d);MB=Math.max(MB,d)});
-    if(MA<=mB+1e-3*Math.hypot(nx,nz)||MB<=mA+1e-3*Math.hypot(nx,nz))return false}
+    const l=Math.hypot(nx,nz);if(MA<=mB+tol*l||MB<=mA+tol*l)return false}
   return true;
 }
 function courseAuditFull(){

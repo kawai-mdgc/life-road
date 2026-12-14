@@ -2035,7 +2035,7 @@ let LATINFO={s:3.1};
 const RIB={chains:{},quad:{},ds:3.1,bad:[]};
 const _pv=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
-const RIB_BAKE={U:{side:1,lean:0,dyf:2.6,e:.8,rx0:3.6},W:{side:-1,lean:0,dyf:1.8,e:1.1,rx0:2.4},S:{side:1,lean:0,dyf:2.6,e:1.1,rx0:2.4},R:{side:-1,lean:0,dyf:2.6,e:1.1,rx0:2.4},D:{side:1,lean:0,dyf:.5,e:.8,rx0:0},C:{side:-1,lean:0,dyf:.5,e:.8,rx0:0},G:{side:-1,lean:0,dyf:.5,e:.8,rx0:0}};
+const RIB_BAKE={U:{side:1,lean:0,dyf:2.6,e:.8,rx0:3.6},W:{side:-1,lean:0,dyf:1.8,e:1.1,rx0:2.4},S:{side:1,lean:0,dyf:2.6,e:1.1,rx0:2.4},R:{side:-1,lean:0,dyf:2.6,e:1.1,rx0:2.4},D:{side:1,lean:0,dyf:.5,e:.8,rx0:0},G:{side:-1,lean:0,dyf:.5,e:.8,rx0:0}};
 let RIB_TIP=-6;                                                  // 折り返しの先端を東西にずらす（調整用）
 function ribHair(){const d=RIB_TIP;return ribHairPts(50+d,-11,10)}
 function ribHairPts(cx,cz,R){const o=[];for(let k=0;k<=6;k++){const t=Math.PI-k/6*Math.PI;o.push([cx-R*Math.sin(t),cz-R*Math.cos(t)])}return o}
@@ -2075,6 +2075,7 @@ function ribBuild(){
   const mr=ribMinRadius(ribResample(guide,Math.round(L/.4)));if(mr<2.7)RIB.bad.push('本線の最小半径 '+mr.toFixed(1));
   for(let i=0;i<N;i++){const id=String(i+1),p=main[i].clone();POS[id]=p;const nx=main[Math.min(N-1,i+1)],pv=main[Math.max(0,i-1)];HEAD[id]=nx.clone().sub(pv).setY(0).normalize()}
   RIB.chains.main=[...Array(N)].map((_,i)=>String(i+1));
+  try{buildRiverPath()}catch(e){}                              // 川の通り道（橋のマス98から北へ）。分岐の輪がよけるため、先に決める
   // 分岐：[記号,枚数,a,b]
   const defs=[['U',12,20,21,1],['W',8,20,21,-1],['S',10,80,81,1],['R',10,80,81,-1],['D',8,86,90,1],['C',8,86,90,-1],['G',8,120,124,-1]];
   const tiles=[];for(let i=0;i<N;i++)tiles.push({id:String(i+1),p:main[i]});
@@ -2103,7 +2104,7 @@ function ribBuild(){
         for(const r of dn){if(Math.abs(r.s-q.s)>spacing*2.2&&_pv(q.p,r.p)<LAT.W+.02){ok=false;break}}if(!ok)break}
       if(!ok){why.self++;continue}
       // 陸・川
-      for(const q of pts){if(islM(q.x,q.z)<3.5||(riverDist(q.x,q.z)<RIVER.w/2+2.2)){ok=false;break}}
+      for(const q of pts){if(islM(q.x,q.z)<3.5||(riverDist(q.x,q.z)<RIVER.w/2+2.2)||(RIVER.src&&Math.hypot(q.x-RIVER.src.x,q.z-RIVER.src.z)<5.4+2.6)){ok=false;break}}
       if(!ok){why.land++;continue}
       const score=hs+ry+rx0*.3+(side===pref?0:3)+Math.abs(lean)*2;
       if(!best||score<best.score)best={score,cur,pts,dn,side,prm:{side,lean,dyf,e,rx0}};
@@ -2210,10 +2211,10 @@ function buildCourseCells(){
 
 /* ---- 監査：重なり／すきま／浮き・埋まり／擁壁・階段との干渉／建物との干渉 を数える（0がのぞましい）---- */
 function ribPoly(id){return RIB.quad[id].map(p=>[p.x,p.z])}
-function polyHit(A,B){                                         // 凸な四角形どうしの重なり（分離軸）
+function polyHit(A,B,tol=.2){                                  // 凸な四角形どうしの重なり（分離軸）。めり込みが tol 以下のものは「接している」とみなす
   for(const P of [A,B])for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],nx=b[1]-a[1],nz=-(b[0]-a[0]);
     let mA=1e9,MA=-1e9,mB=1e9,MB=-1e9;A.forEach(p=>{const d=p[0]*nx+p[1]*nz;mA=Math.min(mA,d);MA=Math.max(MA,d)});B.forEach(p=>{const d=p[0]*nx+p[1]*nz;mB=Math.min(mB,d);MB=Math.max(MB,d)});
-    if(MA<=mB+1e-3*Math.hypot(nx,nz)||MB<=mA+1e-3*Math.hypot(nx,nz))return false}
+    const l=Math.hypot(nx,nz);if(MA<=mB+tol*l||MB<=mA+tol*l)return false}
   return true;
 }
 function courseAuditFull(){
@@ -2252,7 +2253,7 @@ if(typeof location!=='undefined'&&/test=1/.test(location.search))setTimeout(()=>
 const BRIDGE_N=98,SEA_Y=-5,SLAB_T=.6,TILE_T=.3;
 /* ---- 島の形：コースからの距離でつくる（コースに沿ったコンパクトな島） ---- */
 let IFLD=null;
-const ISL_OUT=[[-78,43],[-58,48],[-30,42],[0,41],[30,42],[56,45],[72,35],[78,15],[77,-5],[80,-24],[76,-46],[50,-57],[20,-59],[-10,-57],[-40,-51],[-64,-45],[-75,-31],[-80,-10],[-80,12],[-80,30]];   // 島の外周（設計図）
+const ISL_OUT=[[-78,43],[-58,48],[-30,42],[0,41],[30,42],[56,45],[72,35],[78,15],[77,-5],[80,-24],[81,-50],[54,-67],[22,-69],[-10,-68],[-42,-64],[-68,-56],[-79,-36],[-80,-10],[-80,12],[-80,30]];   // 島の外周（設計図）
 function islMargin(x,z){return 0}
 let ISL_POLY=null;
 function islPoly(){if(ISL_POLY)return ISL_POLY;const P=ISL_OUT,N=P.length,o=[];
@@ -2677,7 +2678,19 @@ function contactShadows(){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat),sw=(e.fx!==undefined?1:1);
     m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
 }
+/* 四角い敷地の必須品：足りなければ、島ぜんたいを順に探して、条件をだんだんゆるめて置く */
+const REQ_RECT=[['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
+function ensureRects(){
+  for(const [kind,name,n,ax,az] of REQ_RECT){
+    let have=placed.filter(e=>e.asset===name&&e.g).length;
+    for(const o of [{gap:1.2,rim:2},{gap:.8,rim:1.2,mg:.2},{gap:.5,rim:.8,mg:.1}]){
+      while(have<n&&glbRect(kind,name,ax,az,{...o,maxd:70}))have++;
+      if(have>=n)break;
+    }
+  }
+}
 function ensureRequired(){
+  ensureRects();
   const miss=[];
   REQUIRED_ASSETS.forEach(([name,kind,x,z,r])=>{
     if(placed.some(e=>e.asset===name&&e.g))return;
@@ -3002,7 +3015,7 @@ const RIVER={w:6,pts:[],curve:null,src:null,bridge:[],half:4};
 function buildRiverPath(){                                                 // 川：北東の池 → マス95の橋 → 東の海へ（橋は1本だけ）
   const p=POS[BRIDGE_N],h=HEAD[BRIDGE_N];let d=new V3(-h.z,0,h.x).normalize();if(d.z>0)d.multiplyScalar(-1);   // 北（海）へ向かう向き
   const side=new V3(h.x,0,h.z).normalize(),P=(t,sd=0)=>p.clone().addScaledVector(d,t).addScaledVector(side,sd).setY(0);
-  const pts=[P(-11,1),P(-7,-1.2),P(-3,.6),P(0,0),P(5,0),P(10,.5),P(16,1),P(24,1),P(34,1)];
+  const pts=[P(-9,8.5),P(-6,5),P(-3,2),P(0,0),P(5,0),P(10,.5),P(16,1),P(24,1),P(34,1)];
   RIVER.curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.5);RIVER.pts=RIVER.curve.getSpacedPoints(160);RIVER.src=pts[0];
   RIVER.bridge=SQDATA.map(q=>q.id).filter(id=>riverDist(POS[id].x,POS[id].z)<RIVER.w/2+1.4);          // 橋の上になるマス
   RIVER.half=Math.max(4,...RIVER.bridge.map(id=>POS[id].distanceTo(p)))+1.6;

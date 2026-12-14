@@ -103,7 +103,19 @@ function contactShadows(){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat),sw=(e.fx!==undefined?1:1);
     m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
 }
+/* 四角い敷地の必須品：足りなければ、島ぜんたいを順に探して、条件をだんだんゆるめて置く */
+const REQ_RECT=[['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
+function ensureRects(){
+  for(const [kind,name,n,ax,az] of REQ_RECT){
+    let have=placed.filter(e=>e.asset===name&&e.g).length;
+    for(const o of [{gap:1.2,rim:2},{gap:.8,rim:1.2,mg:.2},{gap:.5,rim:.8,mg:.1}]){
+      while(have<n&&glbRect(kind,name,ax,az,{...o,maxd:70}))have++;
+      if(have>=n)break;
+    }
+  }
+}
 function ensureRequired(){
+  ensureRects();
   const miss=[];
   REQUIRED_ASSETS.forEach(([name,kind,x,z,r])=>{
     if(placed.some(e=>e.asset===name&&e.g))return;

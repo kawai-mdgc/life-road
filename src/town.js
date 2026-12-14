@@ -217,18 +217,68 @@ function buildWaterDecor(){
       sceneryFall(x,z,y);return g},[],true);
     if(e)break;
   }
-  // 小物：低木と花畑（InstancedMeshで軽く）
-  const bush=[],flw=[];
-  for(let t=0;t<2600&&(bush.length<110||flw.length<260);t++){
-    const x=R_(-86,88),z=R_(-74,56);
-    if(t%3===0&&bush.length<110){if(okProp(x,z,1.1,[],false)){reg('bush',x,z,1.1,{gap:0,deco:true});bush.push([x,designH(x,z),z,R_(.8,1.3)])}}
-    else if(flw.length<260&&okProp(x,z,.7,[],false)){reg('flw',x,z,.7,{gap:0,deco:true});flw.push([x,designH(x,z),z,Math.floor(Math.random()*5)])}
+  // 小物：低木と花は、ばらまかずに「花壇のかたまり」にする（InstancedMesh）
+  const bush=[],flw=[],CL=[];
+  for(let t=0;t<3000&&CL.length<44;t++){
+    const x=R_(-88,90),z=R_(-76,58);
+    if(!okProp(x,z,2.4,[],false)||CL.some(c=>Math.hypot(c[0]-x,c[1]-z)<9))continue;
+    reg('bush',x,z,2.4,{gap:0,deco:true});CL.push([x,z]);
+    bush.push([x,designH(x,z),z,R_(1,1.35)]);
+    for(let k=0;k<5;k++){const a=k*1.26+Math.random()*.4,d=1.5+Math.random()*.7;flw.push([x+Math.cos(a)*d,designH(x+Math.cos(a)*d,z+Math.sin(a)*d),z+Math.sin(a)*d,k%5])}
+    if(Math.random()<.6){const a=Math.random()*6.28;bush.push([x+Math.cos(a)*1.9,designH(x,z),z+Math.sin(a)*1.9,R_(.7,.95)])}
   }
   const IM=(geo,mat,n)=>{const m=new THREE.InstancedMesh(geo,mat,n);m.userData.noLift=1;worldG.add(m);return m},M4=new THREE.Matrix4(),C=new THREE.Color();
   const B=IM(new THREE.SphereGeometry(.85,10,8),new THREE.MeshLambertMaterial({color:0xffffff}),bush.length);
   bush.forEach((b,i)=>{M4.makeScale(b[3],b[3]*.85,b[3]);M4.setPosition(b[0],b[1]+.55*b[3],b[2]);B.setMatrixAt(i,M4);B.setColorAt(i,C.setHex([0x6dbf6a,0x7ccb73,0x5fb464][i%3]))});
   const F=IM(new THREE.SphereGeometry(.3,8,6),new THREE.MeshLambertMaterial({color:0xffffff}),flw.length*3);
-  flw.forEach((f,i)=>{for(let k=0;k<3;k++){const a=k*2.1+i,d=.35;M4.makeScale(1,1,1);M4.setPosition(f[0]+Math.cos(a)*d,f[1]+.35,f[2]+Math.sin(a)*d);F.setMatrixAt(i*3+k,M4);F.setColorAt(i*3+k,C.setHex([0xff8fb8,0xffd25a,0xffffff,0xbfa4ff,0xff9a6b][f[3]]))}});
+  flw.forEach((f,i)=>{for(let k=0;k<3;k++){const a=k*2.1+i,d=.35;M4.makeScale(1,1,1);M4.setPosition(f[0]+Math.cos(a)*d,f[1]+.35,f[2]+Math.sin(a)*d);F.setMatrixAt(i*3+k,M4);F.setColorAt(i*3+k,C.setHex([0xff7fae,0xffc83a,0xffffff,0xa98bff,0xff8a5b][(f[3]+Math.floor(i/5))%5]))}});
   B.instanceColor.needsUpdate=F.instanceColor.needsUpdate=true;
   window.__scenery={pond:nPond,bush:bush.length,flw:flw.length};
+}
+
+/* ===== 空き地の使い道（改修フェーズ3）：駐車場・バス停・ループ内のテーマ ===== */
+function sceneryCar(x,z,y,rot,col){
+  const P=new Parts();P.box(2.0,.7,3.6,.25,col,0,.55,0);P.box(1.7,.6,1.9,.22,0xcfeaff,0,1.1,-.1,{},'g');P.cyl(.34,.34,.3,10,0x333333,-1.0,.34,1.1,{rz:Math.PI/2});P.cyl(.34,.34,.3,10,0x333333,1.0,.34,1.1,{rz:Math.PI/2});P.cyl(.34,.34,.3,10,0x333333,-1.0,.34,-1.1,{rz:Math.PI/2});P.cyl(.34,.34,.3,10,0x333333,1.0,.34,-1.1,{rz:Math.PI/2});
+  const g=P.build(worldG);g.position.set(x,y,z);g.rotation.y=rot;g.userData.lifted=1;return g;
+}
+function sceneryField(x,z,y,r){                                                   // 畑：うねと作物
+  const P=new Parts();P.box(r*2,.25,r*1.6,.1,0xb98a5a,0,.12,0);
+  for(let i=-2;i<=2;i++){P.box(r*1.8,.22,.55,.1,0x8b5e34,0,.35,i*(r*.3));for(let k=-3;k<=3;k++)P.sph(.28,[0x5fbf5a,0xe8a33a,0xe05a4a][(i+k+9)%3],k*r*.27,.62,i*(r*.3))}
+  const g=P.build(worldG);g.position.set(x,y,z);g.userData.lifted=1;return g;
+}
+function sceneryTennis(x,z,y,r){
+  const P=new Parts();P.box(r*2,.2,r*1.2,.08,0x5aa06a,0,.1,0);P.box(r*1.8,.02,.12,.0,0xffffff,0,.22,0);P.box(.12,.02,r*1.0,.0,0xffffff,0,.22,0);P.box(r*1.8,.02,.1,.0,0xffffff,0,.22,r*.5);P.box(r*1.8,.02,.1,.0,0xffffff,0,.22,-r*.5);
+  P.box(.12,.9,r*1.0,.04,0xffffff,0,.65,0);P.cyl(.1,.1,1.3,6,0x888888,0,.8,r*.55);P.cyl(.1,.1,1.3,6,0x888888,0,.8,-r*.55);
+  const g=P.build(worldG);g.position.set(x,y,z);g.userData.lifted=1;return g;
+}
+function sceneryFlowerField(x,z,y,r){
+  const P=new Parts();P.cyl(r,r+.2,.2,28,0x7cc572,0,.1,0);
+  for(let i=0;i<46;i++){const a=i*2.4,d=Math.sqrt(i/46)*(r-.5);P.sph(.3,[0xff7fae,0xffc83a,0xffffff,0xa98bff][i%4],Math.cos(a)*d,.45,Math.sin(a)*d)}
+  const g=P.build(worldG);g.position.set(x,y,z);g.userData.lifted=1;return g;
+}
+function sceneryBusStop(x,z,y,rot){
+  const P=new Parts();P.box(3.2,.14,1.3,.05,0xe9e2d2,0,2.35,0);P.cyl(.07,.07,2.3,6,0xffffff,-1.4,1.2,-.5);P.cyl(.07,.07,2.3,6,0xffffff,1.4,1.2,-.5);P.box(3,.1,.12,.03,0xe9e2d2,0,.22,-.55);P.box(2.6,1.1,.08,.03,0xcfeaff,0,1.3,-.62,{},'g');P.box(.8,.5,.1,.04,0x3f9bd6,0,2.0,.1);
+  const g=P.build(worldG);g.position.set(x,y,z);g.rotation.y=rot;g.userData.lifted=1;return g;
+}
+function buildFill(){
+  // ループの内側：1つずつ別のテーマ
+  const themes=[['field',sceneryField,2.6],['tennis',sceneryTennis,2.8],['flower',sceneryFlowerField,2.4],['field',sceneryField,2.6],['flower',sceneryFlowerField,2.4],['tennis',sceneryTennis,2.8]];let k=0;
+  for(const pre of ['W','S','R','D','C','G']){const ch=(RIB.chains[pre]||[]).filter(id=>POS[id]);if(ch.length<6)continue;
+    let cx=0,cz=0;ch.forEach(id=>{cx+=POS[id].x;cz+=POS[id].z});cx/=ch.length;cz/=ch.length;
+    const [nm,fn,r]=themes[k++%themes.length];
+    const poly=ch.map(id=>[POS[id].x,POS[id].z]),inside=(x,z)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const A=poly[i],B=poly[j];if((A[1]>z)!==(B[1]>z)&&x<(B[0]-A[0])*(z-A[1])/(B[1]-A[1])+A[0])c=!c}return c};
+    let best=null;for(let dx=-10;dx<=10;dx+=1)for(let dz=-10;dz<=10;dz+=1){const x=cx+dx,z=cz+dz;if(!inside(x,z))continue;let md=1e9;for(const q of allPts)md=Math.min(md,Math.hypot(q.x-x,q.z-z));if(!best||md>best[0])best=[md,x,z]}
+    if(best&&best[0]>r+2.3){const [,x,z]=best;const ign=placed.filter(q=>q.deco&&q.g&&!q.res&&Math.hypot(q.x-x,q.z-z)<r+.3+q.r+.3);
+      ign.forEach(q=>{q.g.visible=false;q.removed=true;q.r=.01});                                    // 中央にあった小さな飾りは、どける
+      prop('fill_'+nm,x,z,r+.3,()=>fn(x,z,designH(x,z),r),[],true)}}
+  // 交番・留置所のとなり：駐車場（白線とクルマ）とバス停
+  {const cols=[0xff8a8a,0x7fb8ff,0xffe07a,0xffffff,0x8fd99a];let n=0;
+   for(const [x0,z0] of [[28,-14],[28,-6],[26,2],[30,-10],[24,-17]]){
+     if(n>=2)break;
+     let ok=true;for(let i=0;i<4;i++)if(!okProp(x0,z0+i*2.7,1.7,[],true)){ok=false;break}
+     if(!ok)continue;
+     const y=designH(x0,z0);{const P=new Parts();P.box(6.8,.12,11.5,.05,0x8d8f96,0,.06,z0+4-z0);P.build(worldG).position.set(x0,y,z0+4);worldG.children[worldG.children.length-1].userData.lifted=1}
+     for(let i=0;i<4;i++){reg('fill_car',x0,z0+i*2.7,1.7,{gap:0,deco:true});if(i!==2)sceneryCar(x0-1.6,z0+i*2.7,y+.1,Math.PI/2,cols[(i+n)%5]);{const P=new Parts();P.box(.14,.02,2.2,0,0xffffff,x0,0,0);}}
+     n++}
+   for(const [x,z,r] of [[22,-20,0],[34,-18,0],[8,-20,0]]){const e=prop('fill_bus',x,z,2.4,()=>sceneryBusStop(x,z,designH(x,z),r),[],true);if(e)break}}
 }

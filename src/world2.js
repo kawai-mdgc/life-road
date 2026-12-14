@@ -398,7 +398,7 @@ function buildScenery(){
   buildMansions();
   buildWeddingSites();
   buildProps();
-  try{buildWaterDecor()}catch(e){console.error('decor',e)}
+  try{buildWaterDecor();buildFill()}catch(e){console.error('decor',e)}
   {const p=POS[1],h=HEAD[1],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2})}   // スタートのゲート
   for(let i=0;i<14;i++){const a=i/14*6.283+Math.random()*.3,rr=120+Math.random()*130;cloud(Math.cos(a)*rr*1.3,36+Math.random()*18,Math.sin(a)*rr*.8-6,.9+Math.random()*1.2)}   // 雲は島のまわりだけ（コースやプレイ画面にかからない）
 }

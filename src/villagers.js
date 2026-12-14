@@ -71,10 +71,12 @@ function villagerTick(dt,tAcc){
       const p=sp.at(v.t);v.g.position.set(p.x,worldY(p.x,p.z),p.z);v.g.rotation.y=Math.atan2(p.ux*v.dir,p.uz*v.dir);
       v.d.position.y=Math.abs(Math.sin(tAcc*7+v.ph))*.05;v.d.rotation.z=Math.sin(tAcc*7+v.ph)*.07;
     }else if(v.kind==='talk'){
+      v.g.position.y=worldY(v.x,v.z);
       const ph=(tAcc*.42+v.ph/6.2832)%1,speaking=(Math.floor(tAcc/2.4+v.ph/3.14159)%2)===v.turn;      // 2.4秒ごとに話す人がかわる
       v.bub.visible=speaking;if(speaking){v.d.position.y=Math.abs(Math.sin(tAcc*9))*.035;v.d.rotation.z=Math.sin(tAcc*5)*.05}else{v.d.position.y=0;v.d.rotation.z=Math.sin(tAcc*1.3+v.ph)*.03}
       if(speaking&&Math.floor(tAcc*1.6)%3===0)v.bub.material=villagerBubbleMat(VIL_TALK[(Math.floor(tAcc*1.6/3)+v.turn)%5]);
     }else if(v.kind==='wave'){
+      v.g.position.y=worldY(v.x,v.z);
       const w=v.d.userData.wave;if(w)w.rotation.x=Math.sin(tAcc*6+v.ph)*.55;
       v.d.position.y=Math.abs(Math.sin(tAcc*3+v.ph))*.02;
     }

@@ -15,8 +15,8 @@ const DISTRICTS=[
   // --- 段をつくる街区（TERR のもと）---
   {id:'shop',   name:'商店街の谷',           use:'commercial', built:true, tier:'low',  rect:[-50,11.5,40,80],  paving:[['lot',-50,9,40,32.2],['pat',0,-50,32.8,40,38],['lot',-70,19,-50,45]]},
   {id:'plaza',  name:'中央広場の谷',         use:'civic',      built:true, tier:'low',  rect:[-34,-20,28,0.5],  paving:[['lot',-31,-19,28,0.2]]},
-  {id:'luxury', name:'北の高台（高級住宅）', use:'luxury',     built:true, tier:'high', rect:[-42,-70,95,-20],  paving:[]},
-  {id:'castle', name:'城の丘（ゴール）',     use:'castle',     built:true, tier:'high', rect:[-95,-70,-40,-10], paving:[['pat',0,-64,-35,-46,-21]]}
+  {id:'luxury', name:'北の高台（高級住宅）', use:'luxury',     built:true, tier:'high', rect:[-42,-100,98,-20],  paving:[]},
+  {id:'castle', name:'城の丘（ゴール）',     use:'castle',     built:true, tier:'high', rect:[-98,-100,-40,-10], paving:[['pat',0,-64,-35,-46,-21]]}
 ];
 const OPEN_DISTRICT={id:'open',name:'空き地・芝生',use:'open',built:false};
 function districtAt(x,z){let r=OPEN_DISTRICT;for(const d of DISTRICTS){const q=d.rect;if(x>=q[0]&&x<q[2]&&z>=q[1]&&z<q[3])r=d}return r}

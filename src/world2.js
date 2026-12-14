@@ -247,7 +247,7 @@ function lighthouse(x,z){
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function withSeed(seed,fn){const o=Math.random;Math.random=mulberry32(seed);try{return fn()}finally{Math.random=o}}
 const WORLD_SEED=20261112;
-const coastZ=x=>51+2.4*Math.sin(x*.045)+1.3*Math.sin(x*.11+1.3);          // 陸と砂浜の境目
+const coastZ=x=>63+2.4*Math.sin(x*.045)+1.3*Math.sin(x*.11+1.3);          // 陸と砂浜の境目
 const seaZ=x=>coastZ(x)+12+1.2*Math.sin(x*.07+2);                          // 砂浜と海の境目
 const zoneAt=(x,z)=>z>seaZ(x)?'sea':z>coastZ(x)?'sand':'land';
 const RIVER={w:6,pts:[],curve:null,src:null,bridge:[],half:4};

@@ -63,7 +63,7 @@ function areaSign(tid,title,sub,bg,o={}){
   const p=POS[String(tid)],h=HEAD[String(tid)];if(!p||!h)return null;
   for(const off of o.offs||[4.4,5.4,6.6])for(const sd of o.sides||[1,-1]){
     const x=p.x-h.z*sd*off,z=p.z+h.x*sd*off;
-    const e=prop('sign',x,z,1.7,()=>{
+    const e=prop('sign',x,z,2.6,()=>{
       const g=new THREE.Group();g.position.set(x,designH(x,z),z);
       const P=new Parts();P.cyl(.11,.13,3.6,8,0xffffff,-2.1,1.8,0);P.cyl(.11,.13,3.6,8,0xffffff,2.1,1.8,0);P.build(g);
       const m=signMesh(5,sub?2.0:1.3,title,sub,{bg,fs:98,sfs:46});m.position.set(0,3.2,0);g.add(m);

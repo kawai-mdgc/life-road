@@ -153,7 +153,7 @@ function buildIsland(){
   {const nr=geo.attributes.normal,rock=new THREE.Color(0xa59f8e);for(let k=0;k<N;k++){const ny=nr.getY(k);if(ny<.8){const t=Math.min(1,(.8-ny)*3);tmp.setRGB(col[k*3],col[k*3+1],col[k*3+2]).lerp(rock,t);col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b}}}
   const lmat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   if(LU){const uv=new Float32Array(N*2);for(let k=0;k<N;k++){uv[k*2]=(pos[k*3]-LU.x0)*LU.S/LU.W;uv[k*2+1]=1-(pos[k*3+2]-LU.z0)*LU.S/LU.H}geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));lmat.map=LU.tex;
-    lmat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>','vec4 lu=texture2D(map,vUv);lu=mapTexelToLinear(lu);diffuseColor.rgb*=vColor*(1.0-lu.a)+lu.rgb;')}}      // 土地利用の絵：色のある所は舗装、透明な所は芝生（頂点の色）
+    lmat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>','vec4 lu=texture2D(map,vUv);lu=mapTexelToLinear(lu);diffuseColor.rgb*=vColor*(1.0-lu.a)+lu.rgb;diffuseColor.rgb*=0.955+0.09*(0.5+0.25*sin(vUv.x*38.0+sin(vUv.y*23.0)*1.7)+0.25*sin(vUv.y*31.0-vUv.x*17.0));')}}      // 土地利用の絵：色のある所は舗装、透明な所は芝生（頂点の色）
   const land=mesh(geo,lmat,0,0,0,worldG);land.userData.noLift=1;land.userData.terrain=1;
   TG={x0,z0,s:S,nx,nz,h:hg};buildWalls();
   // ---- 島の側面：面取りブロックを積んだ、土台（芝は上面と薄い縁だけ） ----

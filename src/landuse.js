@@ -12,7 +12,7 @@ function luPattern(c,type,c1,c2){
   return c.createPattern(p,'repeat');
 }
 function paintLandUse(){
-  const x0=-86,x1=86,z0=-64,z1=52,S=Math.min(9,3072/(x1-x0),3072/(z1-z0)),W=Math.ceil((x1-x0)*S),H=Math.ceil((z1-z0)*S);
+  const x0=-98,x1=98,z0=-88,z1=66,S=Math.min(9,3072/(x1-x0),3072/(z1-z0)),W=Math.ceil((x1-x0)*S),H=Math.ceil((z1-z0)*S);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
   const X=x=>(x-x0)*S,Z=z=>(z-z0)*S,pats=LU_PAL.map(p=>luPattern(c,...p));
   const circ=(x,z,r)=>{c.beginPath();c.arc(X(x),Z(z),r*S,0,6.2832);c.fill()};
@@ -42,6 +42,15 @@ function paintLandUse(){
   c.globalCompositeOperation='source-over';
   // 島のふちに砂浜（海にむかって細くなる帯）：ふちから内側 1〜3 のあいだを砂色に
   for(let z=z0;z<z1;z+=.8)for(let x=x0;x<x1;x+=.8){const m=islM(x,z);if(m>.2&&m<2.6){c.fillStyle=m<1.2?'#efdfb4':'#e6d6a6';circ(x,z,.7)}}
+  // 舗装のふちに縁石（明るい帯）と、芝側のうすい影の線
+  {const img=c.getImageData(0,0,W,H),d=img.data,al=new Uint8Array(W*H);for(let i=0;i<al.length;i++)al[i]=d[i*4+3]>24?1:0;
+   const rIn=Math.max(2,Math.round(.55*S)),rOut=Math.max(1,Math.round(.3*S)),dirs=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]];
+   const near=(x,y,r,v)=>{for(const [dx,dy] of dirs){const px=Math.round(x+dx*r),py=Math.round(y+dy*r);if(px<0||py<0||px>=W||py>=H)continue;if(al[py*W+px]===v)return true}return false};
+   const out=c.createImageData(W,H),o=out.data;
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
+     if(al[i]){if(near(x,y,rIn,0)){const k=i*4;o[k]=250;o[k+1]=244;o[k+2]=228;o[k+3]=255}}                    // 縁石（内がわの明るい帯）
+     else if(near(x,y,rOut,1)){const k=i*4;o[k]=120;o[k+1]=135;o[k+2]=80;o[k+3]=70}}                          // 芝がわのうすい影
+   const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;tmp.getContext('2d').putImageData(out,0,0);c.drawImage(tmp,0,0)}
   // 絵を地形に貼れるように、アルファだけ保存（芝生かどうかを調べるため）
   const a=new Uint8Array(W*H),im=c.getImageData(0,0,W,H).data;for(let i=0;i<a.length;i++)a[i]=im[i*4+3];
   const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.premultiplyAlpha=true;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;

@@ -14,7 +14,8 @@ const RIB_BAKE={U:{side:1,lean:0,dyf:2.6,e:.8,rx0:3.6},W:{side:-1,lean:0,dyf:1.8
 let RIB_TIP=-6;                                                  // 折り返しの先端を東西にずらす（調整用）
 function ribHair(){const d=RIB_TIP;return ribHairPts(50+d,-11,10)}
 function ribHairPts(cx,cz,R){const o=[];for(let k=0;k<=6;k++){const t=Math.PI-k/6*Math.PI;o.push([cx-R*Math.sin(t),cz-R*Math.cos(t)])}return o}
-function ribGuidePoints(){                                    // 設計図の通り。急な折り返しは、半径がとれるよう広げてある
+function ribGuidePoints(){
+  if(window.__GUIDE)return window.__GUIDE.map(p=>new V3(p[0],0,p[1]));       // 設計データ（design/island.json）から差しかえるとき                                    // 設計図の通り。急な折り返しは、半径がとれるよう広げてある
   return [[-66,46],[-73,38],[-73,25],[-65,14],[-50,13],[-38,16],[-24,14],[-8,16],[8,14],[24,16],[40,14],[53,17],
     [66,17],[77,9],[75,1],[69,-3.5],[62,-2],...ribHair(),[62,-21.5],[68,-22],[72.5,-25],[73.5,-30],[70,-35.5],[64,-40.5],[58,-46],[44,-48],
     [26,-46],[8,-41],[-10,-43],[-26,-38],[-39,-42],[-51,-40],[-61,-33],[-61,-26],[-56,-20],[-50,-20],[-46,-25],[-46,-30]].map(p=>new V3(p[0],0,p[1]));

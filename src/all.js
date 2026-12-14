@@ -2596,6 +2596,8 @@ function paintLandUse(){
   PONDS.forEach(q=>circ(q.x,q.z,q.r+2.2));
   for(let z=z0;z<z1;z+=2)for(let x=x0;x<x1;x+=2)if(islM(x,z)<3.2)circ(x,z,2.2);
   c.globalCompositeOperation='source-over';
+  // 島のふちに砂浜（海にむかって細くなる帯）：ふちから内側 1〜3 のあいだを砂色に
+  for(let z=z0;z<z1;z+=.8)for(let x=x0;x<x1;x+=.8){const m=islM(x,z);if(m>.2&&m<2.6){c.fillStyle=m<1.2?'#efdfb4':'#e6d6a6';circ(x,z,.7)}}
   // 絵を地形に貼れるように、アルファだけ保存（芝生かどうかを調べるため）
   const a=new Uint8Array(W*H),im=c.getImageData(0,0,W,H).data;for(let i=0;i<a.length;i++)a[i]=im[i*4+3];
   const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.premultiplyAlpha=true;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;
@@ -2696,11 +2698,21 @@ function buildAreas(){
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
   {const c=glbRect('castle','castle_house',-54,-27,{gap:.6,rim:.8,mg:.1,maxd:12});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
   ensureRequired();
+  contactShadows();
   setTimeout(facilityReport,0);
 }
 
 /* ===== 必須施設の管理：マップを作り直しても、これらが勝手に消えないようにする（なければ、置ける場所を広く探して置く） ===== */
 const REQUIRED_ASSETS=[['amusement_park','leisure',58.5,34,6],['ferris_wheel','leisure',67,25,5],['hot_spring','hotspring',46.5,31,5.5],['castle_house','castle',-54,-27,4.2],['beach_house','seaside',-24,36,4.6],['log_house','house',59,1.3,3.4],['studio_apartment','building',51.5,8.6,3.9],['tower_apartment','building',59,8.6,4.2]];
+/* 接地影：建物の足もとにやわらかい影を敷いて、地面にどっしり乗って見えるようにする（光の向きに関係なく、まわりをうっすら暗くする） */
+let _csTex=null;
+function contactShadows(){
+  if(!_csTex)_csTex=canvasTex(128,128,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,w*.18,w/2,h/2,w/2);g.addColorStop(0,'rgba(60,50,40,.55)');g.addColorStop(.6,'rgba(60,50,40,.28)');g.addColorStop(1,'rgba(60,50,40,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
+  const mat=new THREE.MeshBasicMaterial({map:_csTex,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  placed.forEach(e=>{if(!e.hw||!e.g)return;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat),sw=(e.fx!==undefined?1:1);
+    m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
+}
 function ensureRequired(){
   const miss=[];
   REQUIRED_ASSETS.forEach(([name,kind,x,z,r])=>{
@@ -4130,7 +4142,8 @@ function houseSpot(h,size){                                   // 家の場所：
     const s=anySpot(rs,{zone:'sand',kind:'house'});if(s)return{x:s.x,z:s.z,rot:0,e:s.e};
   }
   const prefs=h.n==='ログハウス'?[3,4]:h.n==='お城風の家'?[4,3,2]:[2,4,1,0];
-  const s=landSpot(shuffle(prefs.slice()),0,r,7,18,{kind:'house'});
+  const s=landSpot(shuffle(prefs.slice()),0,r,7,18,{kind:'house'})||landSpot(shuffle(prefs.slice()),0,r,7,18,{kind:'house',gap:.8,rim:1})||anySpot(r*.8,{kind:'house',gap:.8,rim:1})||anySpot(r*.6,{kind:'house',gap:.6,rim:.8})||anySpot(r*.35,{kind:'house',gap:.4,rim:.5});   // 街がぎっしりなので、空きが少ないときは、すき間を少しつめて探す
+  if(!s){console.error('[LIFE ROAD] 購入した家を置く場所がありません');return{x:-70,z:-5,rot:0,e:reg('house',-70,-5,2,{})}}   // 落ちないよう、西の公園のはしに置く
   return{x:s.x,z:s.z,rot:facePath(s),e:s.e};
 }
 function smokePuffs(center,R,n=16,rise=3.4,ms=1300){          // 煙だけ（ボン！の文字はなし）
@@ -4668,8 +4681,8 @@ function initWorld(){
   scene=new THREE.Scene();scene.background=linCol(SKY[0]);scene.fog=new THREE.Fog(linCol(SKY[0]),FOG_N,FOG_F);skyCol.copy(scene.background);
   camP=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.5,2200);
   camO=new THREE.OrthographicCamera(-1,1,1,-1,1,800);
-  hemi=new THREE.HemisphereLight(0xf0f4ff,0x8fb070,.5);scene.add(hemi);
-  sun=new THREE.DirectionalLight(0xffe9c4,1.12);sun.position.set(70,90,38);scene.add(sun);scene.add(sun.target);
+  hemi=new THREE.HemisphereLight(0xf0f4ff,0x8fb070,.44);scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xffe9c4,1.25);sun.position.set(70,90,38);scene.add(sun);scene.add(sun.target);
   sun.castShadow=true;const sm=QLOW?1024:2048;sun.shadow.mapSize.set(sm,sm);
   const sc=sun.shadow.camera;sc.left=-46;sc.right=46;sc.top=46;sc.bottom=-46;sc.near=1;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;
   scene.add(new THREE.AmbientLight(0xffffff,.06));

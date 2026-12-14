@@ -1358,7 +1358,8 @@ function houseSpot(h,size){                                   // 家の場所：
     const s=anySpot(rs,{zone:'sand',kind:'house'});if(s)return{x:s.x,z:s.z,rot:0,e:s.e};
   }
   const prefs=h.n==='ログハウス'?[3,4]:h.n==='お城風の家'?[4,3,2]:[2,4,1,0];
-  const s=landSpot(shuffle(prefs.slice()),0,r,7,18,{kind:'house'});
+  const s=landSpot(shuffle(prefs.slice()),0,r,7,18,{kind:'house'})||landSpot(shuffle(prefs.slice()),0,r,7,18,{kind:'house',gap:.8,rim:1})||anySpot(r*.8,{kind:'house',gap:.8,rim:1})||anySpot(r*.6,{kind:'house',gap:.6,rim:.8})||anySpot(r*.35,{kind:'house',gap:.4,rim:.5});   // 街がぎっしりなので、空きが少ないときは、すき間を少しつめて探す
+  if(!s){console.error('[LIFE ROAD] 購入した家を置く場所がありません');return{x:-70,z:-5,rot:0,e:reg('house',-70,-5,2,{})}}   // 落ちないよう、西の公園のはしに置く
   return{x:s.x,z:s.z,rot:facePath(s),e:s.e};
 }
 function smokePuffs(center,R,n=16,rise=3.4,ms=1300){          // 煙だけ（ボン！の文字はなし）

@@ -40,6 +40,8 @@ function paintLandUse(){
   PONDS.forEach(q=>circ(q.x,q.z,q.r+2.2));
   for(let z=z0;z<z1;z+=2)for(let x=x0;x<x1;x+=2)if(islM(x,z)<3.2)circ(x,z,2.2);
   c.globalCompositeOperation='source-over';
+  // 島のふちに砂浜（海にむかって細くなる帯）：ふちから内側 1〜3 のあいだを砂色に
+  for(let z=z0;z<z1;z+=.8)for(let x=x0;x<x1;x+=.8){const m=islM(x,z);if(m>.2&&m<2.6){c.fillStyle=m<1.2?'#efdfb4':'#e6d6a6';circ(x,z,.7)}}
   // 絵を地形に貼れるように、アルファだけ保存（芝生かどうかを調べるため）
   const a=new Uint8Array(W*H),im=c.getImageData(0,0,W,H).data;for(let i=0;i<a.length;i++)a[i]=im[i*4+3];
   const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.premultiplyAlpha=true;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;

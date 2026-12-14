@@ -14,8 +14,8 @@ function initWorld(){
   scene=new THREE.Scene();scene.background=linCol(SKY[0]);scene.fog=new THREE.Fog(linCol(SKY[0]),FOG_N,FOG_F);skyCol.copy(scene.background);
   camP=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.5,2200);
   camO=new THREE.OrthographicCamera(-1,1,1,-1,1,800);
-  hemi=new THREE.HemisphereLight(0xf0f4ff,0x8fb070,.5);scene.add(hemi);
-  sun=new THREE.DirectionalLight(0xffe9c4,1.12);sun.position.set(70,90,38);scene.add(sun);scene.add(sun.target);
+  hemi=new THREE.HemisphereLight(0xf0f4ff,0x8fb070,.44);scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xffe9c4,1.25);sun.position.set(70,90,38);scene.add(sun);scene.add(sun.target);
   sun.castShadow=true;const sm=QLOW?1024:2048;sun.shadow.mapSize.set(sm,sm);
   const sc=sun.shadow.camera;sc.left=-46;sc.right=46;sc.top=46;sc.bottom=-46;sc.near=1;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;
   scene.add(new THREE.AmbientLight(0xffffff,.06));

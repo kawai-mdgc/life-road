@@ -88,11 +88,21 @@ function buildAreas(){
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
   {const c=glbRect('castle','castle_house',-54,-27,{gap:.6,rim:.8,mg:.1,maxd:12});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
   ensureRequired();
+  contactShadows();
   setTimeout(facilityReport,0);
 }
 
 /* ===== 必須施設の管理：マップを作り直しても、これらが勝手に消えないようにする（なければ、置ける場所を広く探して置く） ===== */
 const REQUIRED_ASSETS=[['amusement_park','leisure',58.5,34,6],['ferris_wheel','leisure',67,25,5],['hot_spring','hotspring',46.5,31,5.5],['castle_house','castle',-54,-27,4.2],['beach_house','seaside',-24,36,4.6],['log_house','house',59,1.3,3.4],['studio_apartment','building',51.5,8.6,3.9],['tower_apartment','building',59,8.6,4.2]];
+/* 接地影：建物の足もとにやわらかい影を敷いて、地面にどっしり乗って見えるようにする（光の向きに関係なく、まわりをうっすら暗くする） */
+let _csTex=null;
+function contactShadows(){
+  if(!_csTex)_csTex=canvasTex(128,128,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,w*.18,w/2,h/2,w/2);g.addColorStop(0,'rgba(60,50,40,.55)');g.addColorStop(.6,'rgba(60,50,40,.28)');g.addColorStop(1,'rgba(60,50,40,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
+  const mat=new THREE.MeshBasicMaterial({map:_csTex,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  placed.forEach(e=>{if(!e.hw||!e.g)return;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat),sw=(e.fx!==undefined?1:1);
+    m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
+}
 function ensureRequired(){
   const miss=[];
   REQUIRED_ASSETS.forEach(([name,kind,x,z,r])=>{

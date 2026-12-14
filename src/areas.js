@@ -38,7 +38,7 @@ function glbBldg(kind,name,x,z,r,o={}){                        // GLBの建物�
   const g=new THREE.Group();g.position.set(s.x,0,s.z);worldG.add(g);s.e.g=g;s.e.asset=name;occ.push({g});glbSwap(g,name,{r,face:true});return s;
 }
 /* GLBを縮尺1.0のまま、四角い敷地で置く。正面はいちばん近いマス（通り）に向ける */
-const GLB_FP={office:[9.9,10.4],tower_apartment:[9.8,8.4],studio_apartment:[8.0,7.1],cafe:[8.6,9.2],convenience_store:[11.2,9.6],hospital:[11.3,9.5],bank:[9.9,9.2],standard_house:[9.4,9.2],family_house:[10.6,9.6],log_house:[11.3,9.5],single_story_house:[11.9,9.5]};
+const GLB_FP={city_hall:[12.1,10.2],office:[9.9,10.4],tower_apartment:[9.8,8.4],studio_apartment:[8.0,7.1],cafe:[8.6,9.2],convenience_store:[11.2,9.6],hospital:[11.3,9.5],bank:[9.9,9.2],standard_house:[9.4,9.2],family_house:[10.6,9.6],log_house:[11.3,9.5],single_story_house:[11.9,9.5]};
 function glbRect(kind,name,cx,cz,o={}){
   const fp=GLB_FP[name],sc=o.s||1;if(!fp)return null;
   const s=nearRect(cx,cz,{kind,w:fp[0]*sc,d:fp[1]*sc,gap:o.gap??1.2,mg:o.mg,rim:o.rim},o.maxd||6);if(!s)return null;
@@ -56,7 +56,9 @@ function buildAreas(){
   // ── 都市エリア：GLBを縮尺1.0のまま、四角い敷地で通りに面して詰めて置く。高さ（9.6／21／30）の差でスカイラインをつくる ──
   // 北帯（中段の台地・本通りの北がわ）：階段（x=0）をはさんで、左右に高層。玄関は南（通り）向き
   [['tower_apartment',-9.6],['office',-20.4],['studio_apartment',-30],['tower_apartment',9.6],['office',20.4]].forEach(([n,x])=>glbRect('building',n,x,6.0,{gap:1.2,maxd:3}));
-  glbRect('hospital','hospital',32.5,6.0,{gap:1.2,maxd:3});                                  // 病院（北帯の東はし）
+  glbRect('hospital','hospital',32.5,6.0,{gap:1.2,maxd:3});
+  // 公共エリア：市役所（中央広場のわき・低地の広場に面して）
+  {const c=glbRect('cityhall','city_hall',34,-10,{gap:1.2,maxd:5,rim:3});if(!c)console.error('市役所の置き場所がありません')}                                  // 病院（北帯の東はし）
   // 南帯（低地・本通りの南がわ）：商店街。コンビニ・カフェ・商業ビルを壁のように連ねる（2列目はその奥）
   {let cx=-19;[['studio_apartment','building'],['cafe','cafe'],['convenience_store','shop'],['office','building'],['tower_apartment','building'],['studio_apartment','building']].forEach(([n,k],i)=>{
      const fp=GLB_FP[n],s=glbRect(k,n,cx+fp[0]/2,22.2,{gap:1.2,maxd:2.5});cx+=fp[0]+.6;if(s)cx=Math.max(cx,s.x+(s.e.hw||fp[0]/2)+.6)});}
@@ -109,7 +111,7 @@ const FACILITY_MANIFEST=[
   ['一軒家',e=>e.asset==='standard_house',1],['ファミリーハウス',e=>e.asset==='family_house',1],['ログハウス',e=>e.asset==='log_house',1],['平屋',e=>e.asset==='single_story_house',1],
   ['お城風の家',e=>e.asset==='castle_house',1],['海辺の家',e=>e.asset==='beach_house',1],['観覧車',e=>e.asset==='ferris_wheel',1],['遊園地',e=>e.asset==='amusement_park',1],['温泉',e=>e.asset==='hot_spring',1],
   ['公園・噴水',e=>e.kind==='park',1],['豪邸',e=>e.kind==='mansion',2]
-  // 市役所は P3（公共エリア）で追加する
+  ,['市役所',e=>e.asset==='city_hall',1]
 ];
 /* ---- 縮尺の基準表（P0では測るだけ。挙動は変えない）：GLBの元の高さ(m)と、目標の縮尺。目標1.0に統一するのは P1 以降 ---- */
 const GLB_NATIVE_H={office:21.2,tower_apartment:29.6,studio_apartment:9.6,cafe:7.7,hospital:8.4,standard_house:5.1,family_house:7.7,log_house:6.8,single_story_house:5.4,beach_house:6.3,castle_house:12.1,convenience_store:5.5,ferris_wheel:10,amusement_park:8.5,hot_spring:7.6};

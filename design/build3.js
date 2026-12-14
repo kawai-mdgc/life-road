@@ -13,17 +13,26 @@ const inIsl=R=>[[R[0],R[1]],[R[2],R[1]],[R[0],R[3]],[R[2],R[3]]].every(([x,z])=>
 const ROADSPX=[
  ['街の大通り',[[200,640],[420,642],[640,640],[900,640]],5],['中央通り',[[600,500],[600,640]],4],['駅前通り',[[430,500],[780,500]],4],
  ['住宅街の道A',[[90,690],[330,690],[330,610]],3.5],['学校通り',[[100,445],[330,445],[330,560]],3.5],['大学通り',[[250,260],[520,260],[520,180]],3.5],
- ['高台の道',[[1000,440],[1160,440],[1160,380]],3.5],['海辺の道',[[420,740],[800,740]],4],['温泉の道',[[960,590],[1130,590]],3.5],['都心の道',[[420,380],[780,380]],4]];
+ ['高台の道',[[1000,440],[1160,440],[1160,380]],3.5],['海辺の道',[[420,740],[800,740]],4],['温泉の道',[[960,590],[1130,590]],3.5],['都心の道',[[420,380],[780,380]],4],
+ ['住宅街の道B',[[90,740],[330,740]],3],['住宅街の道C',[[160,610],[160,690]],3],['住宅街の道D',[[250,610],[250,740]],3],['住宅街の道E',[[400,700],[400,610]],3],
+ ['高台の道2',[[1030,300],[1030,440]],3],['高台の道3',[[1100,470],[1190,470]],3],['海辺の道2',[[560,700],[560,760]],3],['海辺の道3',[[700,700],[700,760]],3],
+ ['温泉の道2',[[1130,590],[1130,700]],3],['学校の道',[[210,560],[330,560]],3]];
 const ROADS=ROADSPX.map(([name,p,w],i)=>({id:'road'+i,name,pts:p.map(tr),w}));
 // ---- 住宅の列（既存GLBの家。道ぞいに並べ、空いている所だけに置く）
-const GL=['standard_house','family_house','single_story_house','log_house','standard_house','family_house'];
+const GL=['standard_house','family_house','single_story_house','log_house','standard_house','beach_house','family_house','single_story_house'];
 let hi=0;const houses=[];
-const rows=[ // [px1,py1,px2,py2]
- [80,680,330,680],[80,720,330,720],[300,600,380,600],[60,570,120,570],[180,370,300,370],[1060,320,1200,320],[1020,470,1180,470],[1040,540,1190,540],
- [380,700,500,700],[560,700,800,700],[560,720,820,720],[880,330,880,330]];
+const rows=[
+ [80,672,330,672],[80,708,330,708],[100,752,330,752],[100,725,230,725],[300,600,380,600],[300,630,380,630],[60,570,130,570],[110,600,150,600],[180,595,240,595],[180,640,240,640],[270,640,330,640],
+ [180,375,300,375],[110,620,150,620],
+ [1060,320,1200,320],[1040,420,1170,420],[1020,470,1180,470],[1040,500,1190,500],[1040,540,1190,540],[1060,570,1120,570],[1150,610,1190,610],[1150,660,1190,660],[1010,720,1180,720],
+ [380,690,520,690],[380,720,520,720],[580,690,800,690],[580,722,800,722],[420,760,560,760],[600,760,820,760],
+ [900,330,1000,330],[960,250,1010,250],[1100,250,1150,250],[1010,350,1100,350]];
 const pre=[...F.map(o=>({...o,type:'facility'})),...LOTS.map(o=>({...o,type:'lot'}))];
-for(const [x1,y1,x2,y2] of rows){const [ax,az]=tr([x1,y1]),[bx,bz]=tr([x2,y2]);const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.floor(L/10));for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n;const h={id:'h'+(++hi),name:'住宅',kind:'house',glb:GL[hi%GL.length],x:+x.toFixed(1),z:+z.toFixed(1),w:7,d:6,rot:0,block:true,area:0};const R=rect(h);
-  if(!inIsl(R)||nearTile(R,2.1)||onRiver(R))continue;if([...F,...LOTS,...houses].some(o=>ov(rect(o),R,1)))continue;if(ROADS.some(r=>{for(let q=1;q<r.pts.length;q++)if(dSeg(h.x,h.z,r.pts[q-1],r.pts[q])<r.w/2+4)return true;return false}))continue;houses.push(h)}}
+const ZONES=[[60,555,420,765],[380,675,830,768],[1000,285,1215,545],[960,615,1215,735],[60,330,330,400],[900,300,1000,360]];
+const cand=[];for(const [x1,y1,x2,y2] of ZONES){const [ax,az]=tr([x1,y1]),[bx,bz]=tr([x2,y2]);for(let x=ax;x<=bx;x+=6.9)for(let z=az;z<=bz;z+=6.6)cand.push([x,z])}
+for(const [x,z] of cand){let rd=1e9;for(const r of ROADS)for(let q=1;q<r.pts.length;q++)rd=Math.min(rd,dSeg(x,z,r.pts[q-1],r.pts[q])-r.w/2);if(rd<2.4||rd>11)continue;
+  const h={id:'h'+(++hi),name:'住宅',kind:'house',glb:GL[hi%GL.length],x:+x.toFixed(1),z:+z.toFixed(1),w:5.8,d:5.2,rot:0,block:true,area:0};const R=rect(h);
+  if(!inIsl(R)||nearTile(R,2.1)||onRiver(R))continue;if([...F,...LOTS,...houses].some(o=>ov(rect(o),R,1)))continue;houses.push(h)}
 // ---- 橋：本線が川を横切る所に自動で架ける
 const BR=[];{let inside=false,start=null;const seq=[];for(let i=1;i<=150;i++)seq.push(tiles[i]);for(const t of seq){const near=dPoly(t.x,t.z,RIVER.pts)<RIVER.w/2+2.2;if(near&&!inside){inside=true;start=t}if(!near&&inside){inside=false;BR.push({id:'B'+BR.length,x:(start.x+t.x)/2,z:(start.z+t.z)/2,tiles:[start.id,t.id]})}}}
 RIVER.crossings=BR.length;

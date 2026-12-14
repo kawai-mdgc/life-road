@@ -202,11 +202,11 @@ function ribBlock(g,p0,id,plateTex,opts={}){
     order.forEach((p,k)=>{const r=inset(p,k);pp.push(...P(r.x,r.z,top(r.x,r.z)+.012))});
     const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));pg.setAttribute('uv',new THREE.Float32BufferAttribute(uv.flat(),2));pg.setIndex([0,1,2,0,2,3]);pg.computeVertexNormals();
     const nrm=pg.getAttribute('normal');if(nrm.getY(0)<0){pg.setIndex([0,2,1,0,3,2]);pg.computeVertexNormals()}
-    plate=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:plateTex}));plate.userData.noLift=1;plate.receiveShadow=true;g.add(plate);
+    plate=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:plateTex,alphaTest:.5,emissive:0x2a2622}));plate.userData.noLift=1;plate.receiveShadow=true;g.add(plate);
   }
   return {body,plate};
 }
-let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x4a4640}));
 function buildTiles(){
   SQDATA.forEach(sq=>{
     const p=POS[sq.id],g=new THREE.Group();g.position.copy(p);

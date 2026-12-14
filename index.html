@@ -2097,26 +2097,29 @@ function drawIcon(ctx,kind,cx,cy,s){
   ctx.restore();
 }
 function star(ctx,cx,cy,R,r,n){ctx.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rad=i%2?r:R;ctx.lineTo(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad)}ctx.closePath()}
-function tileTexture(sq){                                // マスの上面（256pxで高精細に）
-  const PASTEL=[0xff9cc0,0xffd25a,0x86c6ff,0xbfa4ff];                       // マスの地色はパステル4色を順ぐりに。ゲームの効果は、アイコンの下の丸い色で示す
-  const eff=TILE_COL[sq.c],base=sq.c==='gold'?eff:PASTEL[((+sq.n||0)+(sq.r==='main'?0:(sq.r.charCodeAt(0)%4)))%4];
+function tileTexture(sq){                                // マスの上面（256pxで高精細に）：はっきりした色のブロック＋くっきりした縁・太い文字
+  const PASTEL=[0xff8fb8,0xffd23c,0x7cc0ff,0xb79bff,0xffa45c];              // 地色は5色を順ぐりに（黄・ピンク・水色・ラベンダー・オレンジ）。ゲームの効果は、アイコンの下の丸い色で示す
+  const eff=TILE_COL[sq.c],base=sq.c==='gold'?eff:PASTEL[((+sq.n||0)+(sq.r==='main'?0:(sq.r.charCodeAt(0)%5)))%5];
   const tex=canvasTex(256,256,(ctx)=>{
     ctx.scale(2,2);
-    const g=ctx.createRadialGradient(52,46,6,64,64,70);g.addColorStop(0,'#ffffff');g.addColorStop(.35,hex(base));g.addColorStop(1,hex(base));
-    ctx.fillStyle=hex(base);ctx.fillRect(0,0,128,128);
-    ctx.globalAlpha=.5;ctx.fillStyle=g;ctx.fillRect(0,0,128,128);ctx.globalAlpha=1;
-    ctx.strokeStyle='#fff';ctx.lineWidth=11;ctx.lineJoin='round';ctx.strokeRect(5.5,5.5,117,117);ctx.lineJoin='miter';     // 色つきの上面のまわりの白い枠線
-    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);rr(ctx,15,15,98,98,12);ctx.stroke();ctx.setLineDash([]);
+    const bc=new THREE.Color(base),dark='#'+bc.clone().multiplyScalar(.78).getHexString(),lite='#'+bc.clone().lerp(new THREE.Color(1,1,1),.22).getHexString();
+    ctx.clearRect(0,0,128,128);                                               // かどは透明（下の白い縁が、丸いかどに見える）
+    const g=ctx.createLinearGradient(0,0,0,128);g.addColorStop(0,lite);g.addColorStop(.5,hex(base));g.addColorStop(1,hex(base));
+    ctx.fillStyle=g;rr(ctx,3,3,122,122,22);ctx.fill();
+    ctx.strokeStyle=dark;ctx.lineWidth=3.2;ctx.lineJoin='round';rr(ctx,3,3,122,122,22);ctx.stroke();      // くっきりした輪郭
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;rr(ctx,8,8,112,112,18);ctx.stroke();               // うちがわの白いハイライト線
     let icon={yellow:'coin',green:'clover',red:'warn',blue:'q',gold:'flag'}[sq.c];
     if(sq.c==='blue')icon={item:'card',duel:'roulette',family:'heart',job:'tie',event:'q',lottery:'ticket'}[sq.k];
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
-    ctx.lineWidth=6;ctx.strokeStyle='rgba(30,20,50,.55)';
-    ctx.font=`900 34px ${FONT}`;const label=sq.id;ctx.strokeText(label,64,24);ctx.fillText(label,64,24);
-    ctx.font=`900 15px ${FONT}`;ctx.lineWidth=4;const age=ageOfKey(sq.id)+'歳';
-    const tw=ctx.measureText(age).width+12;ctx.fillStyle='rgba(30,20,50,.5)';rr(ctx,64-tw/2,37,tw,17,8);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(age,64,46);   // 年齢のラベル
-    ctx.fillStyle=hex(eff);ctx.beginPath();ctx.arc(64,85,27,0,6.283);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();   // 効果の色の丸
-    drawIcon(ctx,icon,64,85,40);
-    if(sq.c==='gold'){const t=sq.id==='1'?'START':sq.id==='150'?'GOAL':'STOP';ctx.font=`900 15px ${FONT}`;ctx.lineWidth=4;ctx.strokeText(t,64,112);ctx.fillText(t,64,112)}
+    ctx.lineWidth=8;ctx.strokeStyle='rgba(40,25,70,.82)';
+    ctx.font=`900 36px ${FONT}`;const label=sq.id;ctx.strokeText(label,64,25);ctx.fillText(label,64,25);
+    ctx.font=`900 15px ${FONT}`;const age=ageOfKey(sq.id)+'歳';
+    const tw=ctx.measureText(age).width+14;ctx.fillStyle='rgba(40,25,70,.78)';rr(ctx,64-tw/2,40,tw,18,9);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(age,64,49.5);   // 年齢のラベル
+    ctx.fillStyle='rgba(40,25,70,.22)';ctx.beginPath();ctx.arc(65,89,30,0,6.283);ctx.fill();                     // 丸の影
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(64,86,30,0,6.283);ctx.fill();
+    ctx.fillStyle=hex(eff);ctx.beginPath();ctx.arc(64,86,25.5,0,6.283);ctx.fill();                              // 効果の色の丸（白ふち）
+    drawIcon(ctx,icon,64,86,40);
+    if(sq.c==='gold'){const t=sq.id==='1'?'START':sq.id==='150'?'GOAL':'STOP';ctx.font=`900 15px ${FONT}`;ctx.lineWidth=5;ctx.strokeStyle='rgba(40,25,70,.82)';ctx.fillStyle='#fff';ctx.strokeText(t,64,115);ctx.fillText(t,64,115)}
   });
   tex.anisotropy=8;return tex;
 }
@@ -2650,11 +2653,11 @@ function ribBlock(g,p0,id,plateTex,opts={}){
     order.forEach((p,k)=>{const r=inset(p,k);pp.push(...P(r.x,r.z,top(r.x,r.z)+.012))});
     const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));pg.setAttribute('uv',new THREE.Float32BufferAttribute(uv.flat(),2));pg.setIndex([0,1,2,0,2,3]);pg.computeVertexNormals();
     const nrm=pg.getAttribute('normal');if(nrm.getY(0)<0){pg.setIndex([0,2,1,0,3,2]);pg.computeVertexNormals()}
-    plate=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:plateTex}));plate.userData.noLift=1;plate.receiveShadow=true;g.add(plate);
+    plate=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:plateTex,alphaTest:.5,emissive:0x2a2622}));plate.userData.noLift=1;plate.receiveShadow=true;g.add(plate);
   }
   return {body,plate};
 }
-let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x4a4640}));
 function buildTiles(){
   SQDATA.forEach(sq=>{
     const p=POS[sq.id],g=new THREE.Group();g.position.copy(p);

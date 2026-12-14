@@ -3045,7 +3045,7 @@ function glbBldg(kind,name,x,z,r,o={}){                        // GLBの建物�
   const g=new THREE.Group();g.position.set(s.x,0,s.z);worldG.add(g);s.e.g=g;s.e.asset=name;occ.push({g});glbSwap(g,name,{r,face:true});return s;
 }
 /* GLBを縮尺1.0のまま、四角い敷地で置く。正面はいちばん近いマス（通り）に向ける */
-const GLB_FP={city_hall:[12.1,10.2],office:[9.9,10.4],tower_apartment:[9.8,8.4],studio_apartment:[8.0,7.1],cafe:[8.6,9.2],convenience_store:[11.2,9.6],hospital:[11.3,9.5],bank:[9.9,9.2],standard_house:[9.4,9.2],family_house:[10.6,9.6],log_house:[11.3,9.5],single_story_house:[11.9,9.5]};
+const GLB_FP={amusement_park:[12,9],ferris_wheel:[10.8,4.2],castle_house:[8.6,8.1],hot_spring:[13.4,8.5],beach_house:[11.8,11.8],city_hall:[12.1,10.2],office:[9.9,10.4],tower_apartment:[9.8,8.4],studio_apartment:[8.0,7.1],cafe:[8.6,9.2],convenience_store:[11.2,9.6],hospital:[11.3,9.5],bank:[9.9,9.2],standard_house:[9.4,9.2],family_house:[10.6,9.6],log_house:[11.3,9.5],single_story_house:[11.9,9.5]};
 function glbRect(kind,name,cx,cz,o={}){
   const fp=GLB_FP[name],sc=o.s||1;if(!fp)return null;
   const s=nearRect(cx,cz,{kind,w:fp[0]*sc,d:fp[1]*sc,gap:o.gap??1.2,mg:o.mg,rim:o.rim},o.maxd||6);if(!s)return null;
@@ -3073,25 +3073,27 @@ function buildAreas(){
 
   // ── 住宅街（中段・東）：二列の家が、それぞれ前の通り（コース）に玄関を向けて並ぶ。前に柵・門まわり、うらに庭 ──
   // ── 遊園地・観覧車・温泉（北東）：ひとまとまりの街区 ──
-  {const am=glbBldg('leisure','amusement_park',58.5,34,6,{gap:3,rim:3,maxd:12});
-   const fw=glbBldg('leisure','ferris_wheel',67,25,5,{gap:3,rim:3,maxd:16});
-   const hs=glbBldg('hotspring','hot_spring',46.5,31,5.5,{gap:2.5,rim:2,maxd:12});
-   if(hs){for(let i=0;i<3;i++){const a=-1.2+i*.7,x=hs.x+Math.cos(a)*7,z=hs.z+Math.sin(a)*7;prop('rock',x,z,1.1,()=>propRock(x,z,1+i*.15),[hs.e])}}}
+  {glbRect('leisure','ferris_wheel',58,24,{s:1.6,gap:2,maxd:14,rim:3});                 // 観覧車：島のランドマーク（1.6倍）
+   glbRect('leisure','amusement_park',58,36,{gap:2,maxd:12,rim:3});
+   const hs=glbRect('hotspring','hot_spring',12,34,{gap:2,maxd:6,rim:2});
+   if(hs){for(let i=0;i<3;i++){const a=-1.2+i*.7,x=hs.x+Math.cos(a)*9,z=hs.z+Math.sin(a)*9;prop('rock',x,z,1.1,()=>propRock(x,z,1+i*.15),[hs.e])}}}
   // 縮尺1.0のGLBを四角い敷地で、通りに面して連ねる（2列。間に庭のすき間）
   [[43,'single_story_house'],[54,'family_house'],[65,'log_house'],[76,'standard_house']].forEach(([x,n])=>glbRect('house',n,x,-1.5,{gap:1.2,maxd:12,rim:2}));
   [[43,'standard_house'],[54,'family_house'],[65,'single_story_house'],[76,'log_house']].forEach(([x,n])=>glbRect(/apartment/.test(n)?'building':'house',n,x,13,{gap:1.2,maxd:12,rim:2}));
   {
    // 住宅の裏の共同の庭（芝生は庭・公園だけ）
    }
+  glbRect('seaside','beach_house',-56,41,{gap:.8,maxd:12,rim:.6,mg:.1});                         // 海辺の家（南の海ぞい）
   // 西の住宅（公園のとなり・学校のそば）に、のこりの家
-  [['standard_house',-62,0],['log_house',-63,30],['standard_house',34,34]].forEach(([n,x,z])=>glbRect('house',n,x,z,{gap:1.2,maxd:4,rim:2}));
+  [['standard_house',-62,0],['standard_house',34,34]].forEach(([n,x,z])=>glbRect('house',n,x,z,{gap:1.2,maxd:4,rim:2}));
+  glbRect('house','log_house',45,34,{gap:.8,maxd:3,rim:.8,mg:.2});
   // ── 公園（西）：池・噴水・ベンチ・花壇・桜 ──
   {const f=nearSpot(-50,-6,3.4,{kind:'park',gap:2.4},6);if(f){padAt(f.x,f.z,3.6,0xe2d6bd);f.e.g=propFountain(f.x,f.z);
      for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,x=f.x+Math.cos(a)*4.6,z=f.z+Math.sin(a)*4.6;prop('bench',x,z,.9,()=>propBench(x,z,Math.atan2(f.x-x,f.z-z)),[f.e])}
      grove('sakura',-72,-6,3,2.6,1,1.2);grove('round',-54,5,3,2.6,.9,1.15)}}
   // ── 高級住宅街（北の高台）：豪邸・式場が石畳の庭に面して並ぶ。庭木は式場のまわりだけ ──
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
-  {const c=glbBldg('castle','castle_house',-54,-27,4.2,{gap:1.2,rim:2,maxd:6});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
+  {const c=glbRect('castle','castle_house',-54,-27,{gap:.6,rim:.8,mg:.1,maxd:12});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
   ensureRequired();
   setTimeout(facilityReport,0);
 }

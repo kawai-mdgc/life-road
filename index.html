@@ -2101,7 +2101,8 @@ function tileTexture(sq){                                // マスの上面（25
     const g=ctx.createRadialGradient(52,46,6,64,64,70);g.addColorStop(0,'#ffffff');g.addColorStop(.35,hex(base));g.addColorStop(1,hex(base));
     ctx.fillStyle=hex(base);ctx.fillRect(0,0,128,128);
     ctx.globalAlpha=.5;ctx.fillStyle=g;ctx.fillRect(0,0,128,128);ctx.globalAlpha=1;
-    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);rr(ctx,11,11,106,106,13);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='#fff';ctx.lineWidth=11;ctx.lineJoin='round';ctx.strokeRect(5.5,5.5,117,117);ctx.lineJoin='miter';     // 色つきの上面のまわりの白い枠線
+    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);rr(ctx,15,15,98,98,12);ctx.stroke();ctx.setLineDash([]);
     let icon={yellow:'coin',green:'clover',red:'warn',blue:'q',gold:'flag'}[sq.c];
     if(sq.c==='blue')icon={item:'card',duel:'roulette',family:'heart',job:'tie',event:'q',lottery:'ticket'}[sq.k];
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
@@ -2132,89 +2133,9 @@ function buildPath(){
     [66,17],[75,9],[71,-3],[57,-7],[44,-4],[34,-10],[43,-18],[55,-20],[66,-25],[65,-31],[64,-38],[58,-46],[44,-48],
     [26,-46],[8,-41],[-10,-43],[-26,-38],[-39,-42],[-51,-40],[-61,-33],[-61,-22],[-54,-15],[-46,-21],[-46,-29]].map(p=>new V3(p[0],0,p[1]));
   const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.5);curve.arcLengthDivisions=3000;curveMain=curve;
-  for(let n=1;n<=150;n++){const t=(n-1)/149;POS[n]=curve.getPointAt(t);HEAD[n]=curve.getTangentAt(t).setY(0).normalize()}
-  // 分岐ルート
-  function branch(prefix,count,fromN,toN,side,out){
-    const A=POS[fromN].clone(),B=POS[toN].clone(),f=HEAD[fromN].clone(),nrm=new V3(-f.z,0,f.x).multiplyScalar(side);
-    const c=new THREE.CatmullRomCurve3([A,
-      A.clone().addScaledVector(nrm,out*.5).addScaledVector(f,-1.8),
-      A.clone().addScaledVector(nrm,out).addScaledVector(f,-.9),
-      B.clone().addScaledVector(nrm,out).addScaledVector(f,.9),               // 折り返しを広げる（マスどうしが重ならないように）
-      B.clone().addScaledVector(nrm,out*.5).addScaledVector(f,1.8),B],false,'catmullrom',.5);
-    c.arcLengthDivisions=800;branchCurves[prefix]=c;
-    for(let j=1;j<=count;j++){const t=j/(count+1);POS[prefix+j]=c.getPointAt(t);HEAD[prefix+j]=c.getTangentAt(t).setY(0).normalize()}
-  }
-  branch('U',12,20,21,-1,13);branch('W',8,20,21,1,9);
-  branch('S',10,80,81,1,10);branch('R',10,80,81,-1,10);
-  // 追加コース：本線から外へふくらんで、少し先で合流する
-  function detour(prefix,count,fromN,toN,side,out,col,ov=.25){
-    const A=POS[fromN].clone(),B=POS[toN].clone(),f=B.clone().sub(A).setY(0).normalize(),nrm=new V3(-f.z,0,f.x).multiplyScalar(side),M=A.clone().add(B).multiplyScalar(.5);
-    const c=new THREE.CatmullRomCurve3([A,A.clone().addScaledVector(nrm,out*.6).addScaledVector(f,-out*.25),M.clone().addScaledVector(nrm,out),B.clone().addScaledVector(nrm,out*.6).addScaledVector(f,out*ov),B],false,'catmullrom',.5);
-    c.arcLengthDivisions=800;branchCurves[prefix]=c;
-    for(let j=1;j<=count;j++){const t=j/(count+1);POS[prefix+j]=c.getPointAt(t);HEAD[prefix+j]=c.getTangentAt(t).setY(0).normalize()}
-  }
-  DETOURS.forEach(d=>detour(...d));
+  latBuild();                                                  // 正方形ブロックの格子の上にコースを決める（lattice.js）
 }
 const DETOURS=[['D',8,86,90,1,6,0xf2c14e,.25],['C',8,86,90,-1,8,0x7fb2f0,-.4],['G',8,120,124,-1,8,0xb06ad9]];   // 置ける場所を総当たりで調べて決めた位置
-function discGeo(R,H,b){                                   // ふちが丸い厚みのあるマス
-  const p=[new THREE.Vector2(0,0),new THREE.Vector2(R-b,0)];
-  for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;p.push(new THREE.Vector2(R-b+Math.sin(a)*b,b-Math.cos(a)*b))}
-  for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;p.push(new THREE.Vector2(R-b+Math.cos(a)*b,H-b+Math.sin(a)*b))}
-  p.push(new THREE.Vector2(0,H));return new THREE.LatheGeometry(p,40);
-}
-function buildTiles(){                                   // マスの上面（番号・アイコン）と旗。マスの「かたまり」本体は buildCourseCells() が、道の中心線にそって作る
-  SQDATA.forEach(sq=>{
-    const p=POS[sq.id],h=HEAD[sq.id],g=new THREE.Group();g.position.copy(p);
-    const gold=sq.c==='gold',W=gold?3.0:2.58;
-    const plate=new THREE.Mesh(G_('ttop'+W,()=>new THREE.PlaneGeometry(W-.3,W-.3)),new THREE.MeshLambertMaterial({map:tileTexture(sq)}));
-    plate.userData.plate=1;g.add(plate);                                 // 向き・傾きは buildCourseCells() で道の向きにあわせる（文字はゆがまない）
-    if(gold){
-      mesh(G_('pole',()=>new THREE.CylinderGeometry(.05,.05,2.2,8)),mat(0xffffff),W*.38,1.4,-W*.38,g);
-      const fl=mesh(G_('flag',()=>new THREE.PlaneGeometry(.9,.55)),new THREE.MeshPhongMaterial({color:0xf5b800,side:THREE.DoubleSide,shininess:60}),W*.38+.45,2.1,-W*.38,g);fl.userData.flag=1;
-    }
-    worldG.add(g);g.userData.lifted=1;TILE[sq.id]={g,base:null,top:plate,sq};
-  });
-}
-/* マスそのものがコースになる：各マスは中心線のうえの区間（となりのマスと境界を共有）。直線は長方形、カーブは扇形・台形になる。
-   上面は鮮やかな色、ふちと側面はアイボリー。ふちは少し面取り。番号プレートは向き・傾きを道にあわせる */
-const BRCNT={};
-function buildCourseCells(){
-  Object.keys(POS).forEach(k=>{if(!/^\d+$/.test(k)){const pre=k.replace(/\d+$/,'');BRCNT[pre]=Math.max(BRCNT[pre]||0,+k.slice(pre.length))}});
-  const W=3.3,M=.14,BV=.09,TT=.35,IVO=new THREE.Color(0xfff1d4),SIDE=new THREE.Color(0xf0dcb2),V=new THREE.Vector3();
-  const mt=new THREE.MeshLambertMaterial({vertexColors:true});
-  SQDATA.forEach(sq=>{
-    const id=sq.id,T=TILE[id],main=/^\d+$/.test(id);let curve,t0,t1,hAt;
-    if(main){const n=+id;curve=curveMain;t0=Math.max(0,(n-1.5)/149);t1=Math.min(1,(n-.5)/149);hAt=t=>keyH(1+149*t)}
-    else{const pre=id.replace(/\d+$/,''),j=+id.slice(pre.length),cnt=BRCNT[pre],[a,b]=BR_ENDS[pre];curve=branchCurves[pre];t0=(j-.5)/(cnt+1);t1=(j+.5)/(cnt+1);hAt=t=>lerpN(keyH(a),keyH(b),t)}
-    const len=curve.getLength()*(t1-t0),K=Math.max(2,Math.ceil(len/.7)),p0=POS[id],bridge=RIVER.bridge&&RIVER.bridge.includes(id);
-    const S=[];for(let i=0;i<=K;i++){const t=t0+(t1-t0)*i/K,p=curve.getPointAt(t),tg=curve.getTangentAt(t).setY(0).normalize();S.push({x:p.x,z:p.z,tx:tg.x,tz:tg.z,nx:-tg.z,nz:tg.x,y:hAt(t)+SLAB_T+TT})}
-    const pos=[],col=[],idx=[],col0=new THREE.Color(TILE_COL[sq.c]);
-    const vtx=(x,y,z,c)=>{pos.push(x-p0.x,y-p0.y,z-p0.z);col.push(c.r,c.g,c.b);return pos.length/3-1};
-    const quad=(a,b,c,d)=>idx.push(a,b,c,a,c,d);
-    const bot=(q,sd)=>{const x=q.x+q.nx*W/2*sd,z=q.z+q.nz*W/2*sd;return bridge?q.y-1.2:Math.min(q.y-1.7,terrainY(x,z)-.5)};
-    const oL=[],oR=[],iL=[],iR=[],bL=[],bR=[],tbL=[],tbR=[];
-    S.forEach((q,i)=>{
-      oL.push(vtx(q.x+q.nx*W/2,q.y-BV,q.z+q.nz*W/2,IVO));oR.push(vtx(q.x-q.nx*W/2,q.y-BV,q.z-q.nz*W/2,IVO));
-      const e=(i===0?M:i===K?-M:0);                                   // 両はしのふち：となりのマスとの境目
-      iL.push(vtx(q.x+q.nx*(W/2-M)+q.tx*e,q.y,q.z+q.nz*(W/2-M)+q.tz*e,col0));iR.push(vtx(q.x-q.nx*(W/2-M)+q.tx*e,q.y,q.z-q.nz*(W/2-M)+q.tz*e,col0));
-      bL.push(vtx(q.x+q.nx*W/2,bot(q,1),q.z+q.nz*W/2,SIDE));bR.push(vtx(q.x-q.nx*W/2,bot(q,-1),q.z-q.nz*W/2,SIDE));
-    });
-    for(let i=0;i<K;i++){
-      quad(iL[i],iL[i+1],iR[i+1],iR[i]);                                // 色のある上面
-      quad(oL[i],oL[i+1],iL[i+1],iL[i]);quad(iR[i],iR[i+1],oR[i+1],oR[i]);   // 面取りしたふち（左右）
-      quad(oL[i],bL[i],bL[i+1],oL[i+1]);quad(oR[i],oR[i+1],bR[i+1],bR[i]);   // 側面
-    }
-    quad(oL[0],iL[0],iR[0],oR[0]);quad(iL[K],oL[K],oR[K],iR[K]);          // 両はしのふち
-    quad(oL[0],oR[0],bR[0],bL[0]);quad(oR[K],oL[K],bL[K],bR[K]);          // 両はしの側面（となりのマスに隠れる）
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
-    const cell=new THREE.Mesh(geo,mt);cell.userData.noLift=1;T.g.add(cell);T.base=cell;
-    // 番号プレート：マスの中央で、道の向き・傾きにそろえる（文字の上＝進む向き）
-    const ta=curve.getPointAt(Math.max(t0,(t0+t1)/2-.002)),tb=curve.getPointAt(Math.min(t1,(t0+t1)/2+.002)),ya=hAt(Math.max(t0,(t0+t1)/2-.002)),yb=hAt(Math.min(t1,(t0+t1)/2+.002));
-    const Y=new THREE.Vector3(tb.x-ta.x,yb-ya,tb.z-ta.z).normalize(),Xr=new THREE.Vector3().crossVectors(Y,new THREE.Vector3(0,1,0)).normalize(),Z=new THREE.Vector3().crossVectors(Xr,Y).normalize();
-    const pl=T.top;pl.matrixAutoUpdate=false;pl.matrix.makeBasis(Xr,Y,Z);const mid=curve.getPointAt((t0+t1)/2);
-    pl.matrix.setPosition(mid.x-p0.x+Z.x*.012,hAt((t0+t1)/2)+SLAB_T+TT-p0.y+.012,mid.z-p0.z+Z.z*.012);
-  });
-}
 // ===== ミニチュア部品キット：角が丸いブロック・ひとまとめ（頂点カラー）で、軽くてかわいい造形を作る =====
 const RBG={};
 function rbGeo(w,h,d,r){                                  // 角丸ブロック（左右・上下・奥行きをそれぞれ6分割し、角を丸く寄せる）
@@ -2456,9 +2377,9 @@ const TERR=[                       // [段, x0,z0,x1,z1]  後ろにあるもの�
   ['high',-42,-70,95,-20],         // 北の高台（高級住宅・結婚式場・お城へのコース）
   ['high',-95,-70,-40,-10]];       // 城の丘
 const RAMPS=[                      // コースが段を越える所：まわりごと長い坂にする
-  {x0:-58,x1:-42,z0:11.5,z1:19,ax:'x'},
+  {x0:-58,x1:-42,z0:0,z1:32,ax:'x'},
   {x0:30,x1:46,z0:11.5,z1:19,ax:'x'},
-  {x0:57,x1:73,z0:-37,z1:-22,ax:'z'}];
+  {x0:46,x1:74,z0:-29,z1:-11,ax:'z'}];
 /* 階段：高い側の土地を階段のかたちに「切りこむ」。切りこんだ床は低い側の高さ、奥までいくと高い側の高さにつながる。
    (x,z)=さかいの線の上の点、(dx,dz)=低い側→高い側の向き、w=幅。両はし（下と上）には歩道の舗装が続く。 */
 const STAIR_LINKS=[
@@ -2483,9 +2404,232 @@ function flatOk(x,z,r){                    // 敷地ぜんたいが同じ高さ�
 }
 
 STAIR_LINKS.forEach(L=>{L.lo=tierBase(L.x-L.dx*.8,L.z-L.dz*.8);L.hi=tierBase(L.x+L.dx*.8,L.z+L.dz*.8);L.n=Math.ceil((L.hi-L.lo)/.3);L.D=L.n*.5});
+/* ===== コースの格子：すべてのマスは同じ大きさの「正方形の立体ブロック」 =====
+   ・マス同士は辺をぴったり接して、1本の連続したコースになる（すきま・重なりなし）
+   ・カーブは直角に曲がる（階段状）。台形・扇形のマスは作らない
+   ・もとの滑らかな道（設計図の曲線）を「ガイド」にして、ブロックが近くを通るように格子の上を歩かせて決める
+   ・分岐は本線のとなりの格子に、決まった数のマスでぐるっと回って合流する。
+     本線の間隔と分岐の枚数の偶奇が合わないときだけ、番号の付かない接続パーツ（ジョイント）を1つ入れる */
+const LAT={s:3.0,T:.6,bev:.1,edge:.14};                    // s=一辺、T=厚み（一辺の約20%）
+const LATCELLS={};                                           // 格子の使用状況 key→{id,conn}
+let LATCONN=[];                                              // 接続パーツ（マスとして数えない）
+let LATINFO={s:3};
+const cKey=(i,j)=>(i+800)*2000+(j+800);
+const D4=[[1,0],[0,1],[-1,0],[0,-1]];
+
+function latTerrPen(x,z,s){                                  // ブロックの敷地が段のさかい（擁壁・階段）にまたがっていないか
+  let mx=0;const q=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)q.push(designH(x+a*s/2,z+b*s/2));
+  for(let a=0;a<3;a++)for(let b=0;b<3;b++){const h=q[a*3+b];if(a<2)mx=Math.max(mx,Math.abs(q[(a+1)*3+b]-h));if(b<2)mx=Math.max(mx,Math.abs(q[a*3+b+1]-h))}
+  return mx>.7?9:0;
+}
+function latWalk(guide,s,N,bridgeLo,bridgeHi){
+  const G=guide.G,GL=guide.L,x0=G[0].x,z0=G[0].z,W=(i,j)=>({x:x0+i*s,z:z0+j*s});
+  const cache=new Map();
+  const near=(i,j)=>{const k=cKey(i,j);let v=cache.get(k);if(v)return v;const p=W(i,j);let bd=1e9,bi=0;
+    for(let t=0;t<G.length;t++){const d=(G[t].x-p.x)**2+(G[t].z-p.z)**2;if(d<bd){bd=d;bi=t}}
+    v={d:Math.sqrt(bd),u:bi/(G.length-1),pen:latTerrPen(p.x,p.z,s)};cache.set(k,v);return v};
+  const t0=guide.curve.getTangentAt(0);let d0=0,bd=-9;D4.forEach((d,k)=>{const v=d[0]*t0.x+d[1]*t0.z;if(v>bd){bd=v;d0=k}});
+  let beam=[{i:0,j:0,dir:d0,run:1,prev:null,cost:0,u:0}];
+  const B=500;
+  for(let n=2;n<=N;n++){
+    const cand=new Map();
+    for(const st of beam){
+      for(const turn of [0,1,3]){
+        const dir=(st.dir+turn)%4;
+        if(n>=bridgeLo&&n<=bridgeHi&&turn)continue;                  // 橋の前後はまっすぐ
+        const ci=st.i+D4[dir][0],cj=st.j+D4[dir][1];
+        // 通った格子と重なる／辺で接する（となりあう別のマス）を調べる
+        let hit=false,kiss=0;const nb=[[ci+1,cj],[ci-1,cj],[ci,cj+1],[ci,cj-1]];
+        for(let p=st;p;p=p.prev){
+          if(p.i===ci&&p.j===cj){hit=true;break}
+          if(p!==st){for(const q of nb)if(q[0]===p.i&&q[1]===p.j)kiss++}
+        }
+        if(hit)continue;
+        const nr=near(ci,cj);
+        let cost=st.cost+2.2*(nr.d/s)**2+nr.pen+kiss*7;
+        if(turn){cost+=1.0;if(st.run<2)cost+=3.0}                     // ジグザグにならず、2枚以上まっすぐ進んでから曲がる
+        const dp=(nr.u-(n-1)/(N-1))*GL/s;cost+=.04*dp*dp;
+        if(nr.u<st.u-.004)cost+=5;
+        const key=ci+','+cj+','+dir+','+(turn?1:Math.min(st.run+1,3));
+        const ns={i:ci,j:cj,dir,run:turn?1:st.run+1,prev:st,cost,u:Math.max(st.u,nr.u)};
+        const o=cand.get(key);if(!o||o.cost>cost)cand.set(key,ns);
+      }
+    }
+    beam=[...cand.values()].sort((a,b)=>a.cost-b.cost).slice(0,B);
+    if(!beam.length)return null;
+  }
+  const e=G[G.length-1];
+  const out=beam.map(st=>{const p=W(st.i,st.j);return {st,score:st.cost+6*(Math.hypot(p.x-e.x,p.z-e.z)/s)**2}}).sort((a,b)=>a.score-b.score).slice(0,12);
+  return out.map(o=>{const cells=[];for(let p=o.st;p;p=p.prev)cells.push([p.i,p.j]);cells.reverse();return {cells,score:o.score,x0,z0,s}});
+}
+
+function latBranch(prefix,count,aId,bId,conn,mainCells,occ,loose){
+  const sA=mainCells[aId],sB=mainCells[bId],K=count+(conn?1:0);
+  const nbr=(c)=>D4.map(d=>[c[0]+d[0],c[1]+d[1]]);
+  const isAdj=(c,e)=>Math.abs(c[0]-e[0])+Math.abs(c[1]-e[1])===1;
+  const world=c=>({x:LATINFO.x0+c[0]*LATINFO.s,z:LATINFO.z0+c[1]*LATINFO.s});
+  let best=null,bs=1e9,nodes=0;
+  const path=[];
+  const pen=new Map();const terr=c=>{const k=cKey(c[0],c[1]);let v=pen.get(k);if(v===undefined){const w=world(c);v=latTerrPen(w.x,w.z,LATINFO.s);pen.set(k,v)}return v};
+  const dfs=(cur,depth)=>{
+    if(++nodes>600000)return;
+    if(depth===K){if(!isAdj(cur,sB))return;
+      let sc=0;path.forEach((c,idx)=>{sc+=terr(c)*3+.25*(Math.abs(c[0]-sA[0])+Math.abs(c[1]-sA[1]));
+        nbr(c).forEach(q=>{const o=occ.get(cKey(q[0],q[1]));if(o&&!o.branch)sc+=1.2})});
+      if(sc<bs){bs=sc;best=path.map(c=>c.slice())}return}
+    const rem=K-depth,mB=Math.abs(cur[0]-sB[0])+Math.abs(cur[1]-sB[1])-1;
+    if(mB>rem||((rem-mB)&1))return;
+    for(const q of nbr(cur)){
+      if(occ.has(cKey(q[0],q[1])))continue;
+      if(Math.abs(q[0]-sA[0])+Math.abs(q[1]-sA[1])>16)continue;
+      if(terr(q)&&!loose)continue;
+      if(depth>=1&&isAdj(q,sA))continue;
+      if(depth+1<K&&isAdj(q,sB))continue;
+      let bad=false;for(let k=0;k<path.length-1;k++){const p=path[k];if(p[0]===q[0]&&p[1]===q[1]){bad=true;break}if(isAdj(p,q)&&!(k===0&&depth+1===K)){bad=true;break}}
+      if(bad)continue;
+      const lst=path[path.length-1];if(lst&&q[0]===lst[0]&&q[1]===lst[1])continue;
+      // 出口のとなりの本線以外の枝・本線タイルには、始点Aと終点Bの両どなり以外で触れてよい（コストで減らす）
+      path.push(q);dfs(q,depth+1);path.pop();
+    }
+  };
+  nbr(sA).forEach(q=>{if(occ.has(cKey(q[0],q[1]))||(terr(q)&&!loose))return;path.push(q);dfs(q,1);path.pop()});
+  return best;
+}
+
+function latBuild(){
+  const guide={curve:curveMain,L:curveMain.getLength(),G:[]};
+  {const N=Math.ceil(guide.L/.5);for(let i=0;i<=N;i++){const p=curveMain.getPointAt(i/N);guide.G.push({x:p.x,z:p.z})}}
+  const bLo=BRIDGE_N-4,bHi=BRIDGE_N+3;
+  let cands=[];
+  for(const s of [2.9,3.0,3.1,3.2,3.3]){const r=latWalk(guide,s,150,bLo,bHi);if(r)cands.push(...r)}
+  cands.sort((a,b)=>a.score-b.score);
+  for(const cd of cands){if(latAssemble(cd,guide))return}
+  throw new Error('lattice failed');
+}
+function latAssemble(best,guide){
+  const s=best.s;LATINFO={s,x0:best.x0,z0:best.z0};LAT.s=s;
+  const W=c=>new V3(best.x0+c[0]*s,0,best.z0+c[1]*s);
+  const main={},occ=new Map(),cellOf={};
+  best.cells.forEach((c,k)=>{const id=String(k+1);main[id]=c;cellOf[id]=c;occ.set(cKey(c[0],c[1]),{id})});
+  // 本線
+  const chain=(ids,cells)=>{ids.forEach((id,k)=>{const c=cells[k],nx=cells[k+1]||null,pv=cells[k-1]||null;POS[id]=W(c);
+    let d=nx?[nx[0]-c[0],nx[1]-c[1]]:pv?[c[0]-pv[0],c[1]-pv[1]]:[1,0];HEAD[id]=new V3(d[0],0,d[1])})};
+  const mids=[];for(let n=1;n<=150;n++)mids.push(String(n));
+  chain(mids,mids.map(id=>main[id]));
+  LATINFO.main=main;LATINFO.occ=occ;
+  // 分岐
+  LATCONN=[];const BRC={};
+  const defs=[['U',12,20,21],['W',8,20,21],['S',10,80,81],['R',10,80,81],['D',8,86,90],['C',8,86,90],['G',8,120,124]];
+  for(const [pre,cnt,a,b] of defs){
+    const conn=((Math.abs(main[String(a)][0]-main[String(b)][0])+Math.abs(main[String(a)][1]-main[String(b)][1]))&1)===0?true:false;
+    // 主線のあいだの「歩数」の偶奇：歩数が偶数のときは、分岐の枚数+接続パーツ(1)で奇数歩にそろえる
+    let steps=b-a,needConn=(steps%2===0);
+    let r=latBranch(pre,cnt,String(a),String(b),needConn,main,occ,false)||latBranch(pre,cnt,String(a),String(b),needConn,main,occ,true);
+    if(!r)return null;
+    const cells=[];
+    r.forEach((c,k)=>{occ.set(cKey(c[0],c[1]),{id:pre+'?',branch:1});cells.push(c)});
+    let ids=[];let ci=0;
+    cells.forEach((c,k)=>{if(needConn&&k===0){LATCONN.push({cell:c,pos:W(c),pre});}else{ci++;ids.push(pre+ci)}});
+    const tc=needConn?cells.slice(1):cells;
+    const aC=main[String(a)],bC=main[String(b)];
+    ids.forEach((id,k)=>{const c=tc[k],nx=tc[k+1]||bC,c0=c;POS[id]=W(c);HEAD[id]=new V3(nx[0]-c[0],0,nx[1]-c[1]);cellOf[id]=c});
+    BRC[pre]={cells:[aC,...cells,bC],a,b,conn:needConn};
+  }
+  // 曲線の代わり：中心を結んだ折れ線（地形の用途（章の色・歩道）で使う）
+  const poly=(cells)=>{const pts=cells.map(c=>W(c));let acc=[0];for(let i=1;i<pts.length;i++)acc.push(acc[i-1]+pts[i].distanceTo(pts[i-1]));
+    const L=acc[acc.length-1];return{getLength:()=>L,getPointAt:t=>{const d=Math.max(0,Math.min(1,t))*L;let k=1;while(k<acc.length-1&&acc[k]<d)k++;const u=(d-acc[k-1])/Math.max(1e-6,acc[k]-acc[k-1]);return pts[k-1].clone().lerp(pts[k],Math.max(0,Math.min(1,u)))},
+      getTangentAt:t=>{const d=Math.max(0,Math.min(1,t))*L;let k=1;while(k<acc.length-1&&acc[k]<d)k++;return pts[k].clone().sub(pts[k-1]).normalize()},pts}};
+  curveMain=poly(mids.map(id=>main[id]));
+  for(const pre in BRC)branchCurves[pre]=poly(BRC[pre].cells);
+  LATINFO.cellOf=cellOf;LATINFO.main=main;LATINFO.BRC=BRC;return true;
+}
+
+/* ---- 見た目：正方形ブロック。側面アイボリー、上面は鮮やかなパステル＋白い枠、角は少し面取り ---- */
+function latBlock(g,p0,x,z,fillCol,plateTex,heading,opts={}){
+  const s=LAT.s,T=LAT.T,c=LAT.edge,bv=LAT.bev,hs=s/2;
+  const top=(px,pz)=>designH(px,pz)+T,bot=(px,pz)=>designH(px,pz)-.35-(opts.bridge?1.1:0);
+  const pos=[],col=[],nor=[];const IVO=new THREE.Color(0xfff1d4),CHA=new THREE.Color(0xfffaf0),UND=new THREE.Color(0xffffff);
+  const P=(px,pz,y)=>[px-p0.x,y-p0.y,pz-p0.z];
+  const cx=x-p0.x,cz=z-p0.z;
+  const face=(pts,color)=>{                                   // 4頂点の面を、外向きの法線で追加（折り目をはっきり）
+    const a=pts[0],b=pts[1],cc=pts[2],d=pts[3];
+    let u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];
+    let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const m=[(a[0]+cc[0])/2-cx,(a[1]+cc[1])/2-(top(x,z)-p0.y)+LAT.T/2,(a[2]+cc[2])/2-cz];
+    if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]<0){n=[-n[0],-n[1],-n[2]];pts=[a,d,cc,b]}
+    const l=Math.hypot(n[0],n[1],n[2])||1;n=[n[0]/l,n[1]/l,n[2]/l];
+    // 三角形2枚（法線が外向きになる順）
+    [[0,1,2],[0,2,3]].forEach(t=>t.forEach(k=>{pos.push(...pts[k]);col.push(color.r,color.g,color.b);nor.push(...n)}));
+    // 三角形の向き：法線と同じ向きの巻き方にそろえる
+    const L=pos.length/3;
+    for(const base of [L-6,L-3]){
+      const A=pos.slice(base*3,base*3+3),B=pos.slice(base*3+3,base*3+6),C=pos.slice(base*3+6,base*3+9);
+      const e1=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],e2=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];
+      const cr=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+      if(cr[0]*n[0]+cr[1]*n[1]+cr[2]*n[2]<0){for(let k=0;k<3;k++){const t=pos[(base+1)*3+k];pos[(base+1)*3+k]=pos[(base+2)*3+k];pos[(base+2)*3+k]=t}}
+    }
+  };
+  const xs=[x-hs,x+hs],zs=[z-hs,z+hs];
+  // 側面
+  for(const [ax,az,bx,bz] of [[xs[0],zs[0],xs[1],zs[0]],[xs[1],zs[0],xs[1],zs[1]],[xs[1],zs[1],xs[0],zs[1]],[xs[0],zs[1],xs[0],zs[0]]]){
+    face([P(ax,az,bot(ax,az)),P(bx,bz,bot(bx,bz)),P(bx,bz,top(bx,bz)-bv),P(ax,az,top(ax,az)-bv)],IVO)}
+  // 面取り
+  const oc=[[xs[0],zs[0]],[xs[1],zs[0]],[xs[1],zs[1]],[xs[0],zs[1]]],ic=[[xs[0]+c,zs[0]+c],[xs[1]-c,zs[0]+c],[xs[1]-c,zs[1]-c],[xs[0]+c,zs[1]-c]];
+  for(let k=0;k<4;k++){const k2=(k+1)%4;face([P(oc[k][0],oc[k][1],top(oc[k][0],oc[k][1])-bv),P(oc[k2][0],oc[k2][1],top(oc[k2][0],oc[k2][1])-bv),P(ic[k2][0],ic[k2][1],top(ic[k2][0],ic[k2][1])),P(ic[k][0],ic[k][1],top(ic[k][0],ic[k][1]))],CHA)}
+  face(ic.map(q=>P(q[0],q[1],top(q[0],q[1]))),UND);          // 上面（プレートの下地：白）
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  const body=new THREE.Mesh(geo,LATMAT());body.userData.noLift=1;body.castShadow=true;body.receiveShadow=true;g.add(body);
+  let plate=null;
+  if(plateTex){                                                // 番号・アイコン：上面にぴったり貼ったプレート（向きは進行方向が「上」）
+    const fw=heading,rt=new V3(-heading.z,0,heading.x),iw=s-2*c,pp=[],uv=[],ix=[0,1,2,0,2,3];
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sz])=>{const px=x+sx*(hs-c),pz=z+sz*(hs-c);pp.push(...P(px,pz,top(px,pz)+.012));
+      const dx=sx*(hs-c),dz=sz*(hs-c);uv.push(.5+(dx*rt.x+dz*rt.z)/iw,.5+(dx*fw.x+dz*fw.z)/iw)});
+    const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));pg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));pg.setIndex(ix);pg.computeVertexNormals();
+    // 向きをそろえる（上向き）
+    const nrm=pg.getAttribute('normal');if(nrm.getY(0)<0){pg.setIndex([0,2,1,0,3,2]);pg.computeVertexNormals()}
+    plate=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:plateTex}));plate.userData.noLift=1;plate.receiveShadow=true;g.add(plate);
+  }
+  return {body,plate};
+}
+let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshLambertMaterial({vertexColors:true}));
+
+function buildTiles(){                                         // 各マスのグループ（旗など）。形は buildCourseCells() が作る
+  SQDATA.forEach(sq=>{
+    const p=POS[sq.id],g=new THREE.Group();g.position.copy(p);
+    const gold=sq.c==='gold';
+    if(gold){
+      const s=LAT.s;
+      mesh(G_('pole',()=>new THREE.CylinderGeometry(.05,.05,2.2,8)),mat(0xffffff),s*.33,1.4,-s*.33,g);
+      const fl=mesh(G_('flag',()=>new THREE.PlaneGeometry(.9,.55)),new THREE.MeshPhongMaterial({color:0xf5b800,side:THREE.DoubleSide,shininess:60}),s*.33+.45,2.1,-s*.33,g);fl.userData.flag=1;
+    }
+    worldG.add(g);g.userData.lifted=1;TILE[sq.id]={g,base:null,top:null,sq};
+  });
+}
+function buildCourseCells(){
+  SQDATA.forEach(sq=>{
+    const id=sq.id,T=TILE[id],p0=POS[id],bridge=RIVER.bridge&&RIVER.bridge.includes(id);
+    const r=latBlock(T.g,p0,p0.x,p0.z,null,tileTexture(sq),HEAD[id],{bridge});
+    T.base=r.body;T.top=r.plate;
+  });
+  LATCONN.forEach(cn=>{                                         // 接続パーツ（番号なし）
+    const g=new THREE.Group(),p=cn.pos.clone();p.y=designH(p.x,p.z)+LAT.T;g.position.copy(p);
+    const tex=canvasTex(128,128,c=>{c.fillStyle='#f4e8cb';c.fillRect(0,0,128,128);c.strokeStyle='#fff';c.lineWidth=10;c.strokeRect(5,5,118,118);c.fillStyle='rgba(180,150,90,.35)';c.beginPath();c.arc(64,64,16,0,6.3);c.fill()});
+    latBlock(g,p,p.x,p.z,null,tex,new V3(0,0,-1));g.userData.lifted=1;worldG.add(g);
+  });
+}
+
+/* 監査：段のさかいにまたがるマス、となりのマスとの高さの差が大きい所を数える（0がのぞましい） */
+function courseAudit(){
+  const bad=[],s=LAT.s,ids=SQDATA.map(q=>q.id);
+  ids.forEach(id=>{const p=POS[id];if(latTerrPen(p.x,p.z,s))bad.push(id+':段にまたがる')});
+  const cells={};ids.forEach(id=>cells[id]=LATINFO.cellOf[id]);
+  ids.forEach(a=>{ids.forEach(b=>{if(a>=b)return;const ca=cells[a],cb=cells[b];if(Math.abs(ca[0]-cb[0])+Math.abs(ca[1]-cb[1])!==1)return;
+    const d=Math.abs(designH(POS[a].x,POS[a].z)-designH(POS[b].x,POS[b].z));if(d>.5)bad.push(a+'-'+b+':段差'+d.toFixed(2))})});
+  return bad;
+}
 /* ===== 島：外周のある地形・断面・海・川/滝/橋・コースの土台 =====
    ゲームの進行データ（POS/HEAD/マスのID・接続）はそのまま。ここは見た目の高さ(y)と地形だけを作る。 */
-const BRIDGE_N=98,SEA_Y=-5,SLAB_T=.75,TILE_T=.3;
+const BRIDGE_N=98,SEA_Y=-5,SLAB_T=.6,TILE_T=.3;
 /* ---- 島の形：コースからの距離でつくる（コースに沿ったコンパクトな島） ---- */
 let IFLD=null;
 const ISL_OUT=[[-78,43],[-58,48],[-30,42],[0,41],[30,42],[56,45],[72,35],[78,15],[77,-5],[80,-24],[76,-46],[50,-57],[20,-59],[-10,-57],[-40,-51],[-64,-45],[-75,-31],[-80,-10],[-80,12],[-80,30]];   // 島の外周（設計図）
@@ -2544,9 +2688,7 @@ function keyH(n){                                          // コースの高さ
 const BR_ENDS={U:[20,21],W:[20,21],S:[80,81],R:[80,81],D:[86,90],C:[86,90],G:[120,124]},BR_CH={U:0,W:0,S:2,R:2,D:3,C:3,G:4};
 let CS=[],CURVES=[];                                      // コース上の点：{x,z,y(土台の上面),ch}
 function islandInit(){                                    // 道ができた直後：マスの高さを決める（POSのyだけ）
-  for(let n=1;n<=150;n++)POS[n].y=keyH(n)+SLAB_T;
-  for(const pre in BR_ENDS){const [a,b]=BR_ENDS[pre],c=branchCurves[pre],cnt=Object.keys(POS).filter(k=>k.startsWith(pre)).length;
-    for(let j=1;j<=cnt;j++)POS[pre+j].y=lerpN(keyH(a),keyH(b),j/(cnt+1))+SLAB_T}
+  for(const k in POS)POS[k].y=designH(POS[k].x,POS[k].z)+SLAB_T;
   CS=[];CURVES=[];
   const addC=(curve,N,hAt,chAt)=>{const arr=[];for(let i=0;i<=N;i++){const t=i/N,p=curve.getPointAt(t),q={x:p.x,z:p.z,y:hAt(t)+SLAB_T,ch:chAt(t)};arr.push(q);CS.push(q)}CURVES.push(arr)};
   addC(curveMain,320,t=>keyH(1+149*t),t=>chapterOf(String(Math.round(1+149*t))));
@@ -2792,7 +2934,7 @@ function paintLandUse(){
   // 道路（やわらかいグレー）と、その両がわの歩道（ベージュの石畳）：コースぜんぶに
   c.lineJoin='round';c.lineCap='round';
   const strokeAll=(w,st)=>{c.lineWidth=w*S;c.strokeStyle=st;CURVES.forEach(arr=>{c.beginPath();arr.forEach((q,i)=>i?c.lineTo(X(q.x),Z(q.z)):c.moveTo(X(q.x),Z(q.z)));c.stroke()})};
-  strokeAll(8.6,'#bfae88');strokeAll(8.0,pats[1]);strokeAll(5.4,'#8f8e90');strokeAll(5.2,'#a3a2a4');
+  // （マスの下には道路も歩道もつくらない：ブロックがそのままコースになる）
   STAIR_LINKS.forEach(L=>{c.save();c.translate(X(L.x),Z(L.z));c.rotate(Math.atan2(L.dz,L.dx));c.fillStyle='#bfae88';c.fillRect(-3.8*S,-(L.w/2+.4)*S,(3.8+L.D+4.2)*S,(L.w+.8)*S);c.fillStyle=pats[0];c.fillRect(-3.8*S,-L.w/2*S,(3.8+L.D+4.2)*S,L.w*S);c.restore()});   // 階段の上と下の歩道（行き先のない階段をつくらない）
   // 住宅の玄関から歩道へ、アプローチ（ベージュの小道）
   placed.forEach(e=>{if(e.kind!=='house')return;const q=nearestTile(e.x,e.z);if(!q)return;const a=Math.atan2(q.x-e.x,q.z-e.z),d=Math.hypot(q.x-e.x,q.z-e.z);

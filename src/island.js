@@ -1,6 +1,6 @@
 /* ===== 島：外周のある地形・断面・海・川/滝/橋・コースの土台 =====
    ゲームの進行データ（POS/HEAD/マスのID・接続）はそのまま。ここは見た目の高さ(y)と地形だけを作る。 */
-const BRIDGE_N=98,SEA_Y=-5,SLAB_T=.75,TILE_T=.3;
+const BRIDGE_N=98,SEA_Y=-5,SLAB_T=.6,TILE_T=.3;
 /* ---- 島の形：コースからの距離でつくる（コースに沿ったコンパクトな島） ---- */
 let IFLD=null;
 const ISL_OUT=[[-78,43],[-58,48],[-30,42],[0,41],[30,42],[56,45],[72,35],[78,15],[77,-5],[80,-24],[76,-46],[50,-57],[20,-59],[-10,-57],[-40,-51],[-64,-45],[-75,-31],[-80,-10],[-80,12],[-80,30]];   // 島の外周（設計図）
@@ -59,9 +59,7 @@ function keyH(n){                                          // コースの高さ
 const BR_ENDS={U:[20,21],W:[20,21],S:[80,81],R:[80,81],D:[86,90],C:[86,90],G:[120,124]},BR_CH={U:0,W:0,S:2,R:2,D:3,C:3,G:4};
 let CS=[],CURVES=[];                                      // コース上の点：{x,z,y(土台の上面),ch}
 function islandInit(){                                    // 道ができた直後：マスの高さを決める（POSのyだけ）
-  for(let n=1;n<=150;n++)POS[n].y=keyH(n)+SLAB_T;
-  for(const pre in BR_ENDS){const [a,b]=BR_ENDS[pre],c=branchCurves[pre],cnt=Object.keys(POS).filter(k=>k.startsWith(pre)).length;
-    for(let j=1;j<=cnt;j++)POS[pre+j].y=lerpN(keyH(a),keyH(b),j/(cnt+1))+SLAB_T}
+  for(const k in POS)POS[k].y=designH(POS[k].x,POS[k].z)+SLAB_T;
   CS=[];CURVES=[];
   const addC=(curve,N,hAt,chAt)=>{const arr=[];for(let i=0;i<=N;i++){const t=i/N,p=curve.getPointAt(t),q={x:p.x,z:p.z,y:hAt(t)+SLAB_T,ch:chAt(t)};arr.push(q);CS.push(q)}CURVES.push(arr)};
   addC(curveMain,320,t=>keyH(1+149*t),t=>chapterOf(String(Math.round(1+149*t))));

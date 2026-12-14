@@ -35,7 +35,7 @@ function paintLandUse(){
   // 道路（やわらかいグレー）と、その両がわの歩道（ベージュの石畳）：コースぜんぶに
   c.lineJoin='round';c.lineCap='round';
   const strokeAll=(w,st)=>{c.lineWidth=w*S;c.strokeStyle=st;CURVES.forEach(arr=>{c.beginPath();arr.forEach((q,i)=>i?c.lineTo(X(q.x),Z(q.z)):c.moveTo(X(q.x),Z(q.z)));c.stroke()})};
-  strokeAll(8.6,'#bfae88');strokeAll(8.0,pats[1]);strokeAll(5.4,'#8f8e90');strokeAll(5.2,'#a3a2a4');
+  // （マスの下には道路も歩道もつくらない：ブロックがそのままコースになる）
   STAIR_LINKS.forEach(L=>{c.save();c.translate(X(L.x),Z(L.z));c.rotate(Math.atan2(L.dz,L.dx));c.fillStyle='#bfae88';c.fillRect(-3.8*S,-(L.w/2+.4)*S,(3.8+L.D+4.2)*S,(L.w+.8)*S);c.fillStyle=pats[0];c.fillRect(-3.8*S,-L.w/2*S,(3.8+L.D+4.2)*S,L.w*S);c.restore()});   // 階段の上と下の歩道（行き先のない階段をつくらない）
   // 住宅の玄関から歩道へ、アプローチ（ベージュの小道）
   placed.forEach(e=>{if(e.kind!=='house')return;const q=nearestTile(e.x,e.z);if(!q)return;const a=Math.atan2(q.x-e.x,q.z-e.z),d=Math.hypot(q.x-e.x,q.z-e.z);

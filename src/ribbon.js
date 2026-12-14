@@ -59,7 +59,24 @@ function carveBuild(){
   const cell=4,map=new Map();all.forEach(q=>{const k=Math.floor(q.x/cell)+'_'+Math.floor(q.z/cell);(map.get(k)||map.set(k,[]).get(k)).push(q)});
   CARVE={cell,map,in:LAT.W/2+1.4,R:LAT.W/2+1.4+6};
 }
+function ribDesign(){                                         // 2D設計図(design_data.js)から、マスの位置と分岐をそのまま読みこむ
+  const T=DESIGN.tiles;RIB.bad=[];RIB.chains={};RIB.ds=LAT.s=3.1;
+  for(const id in T)POS[id]=new V3(T[id].x,0,T[id].z);
+  RIB.chains.main=[...Array(150)].map((_,i)=>String(i+1));
+  for(const pre in DESIGN.loops){const c=DESIGN.loops[pre];RIB.chains[pre]=[String(c.a),...[...Array(c.cnt)].map((_,k)=>pre+(k+1)),String(c.b)]}
+  const hd=(a,b)=>b.clone().sub(a).setY(0).normalize();
+  for(const id of RIB.chains.main){const n=+id,pv=POS[String(Math.max(1,n-1))],nx=POS[String(Math.min(150,n+1))];HEAD[id]=hd(pv,nx)}
+  HEAD['20']=hd(POS['19'],POS['W1']);HEAD['21']=hd(POS['W8'],POS['22']);HEAD['80']=hd(POS['79'],POS['S1']);HEAD['81']=hd(POS['S10'],POS['82']);
+  for(const pre in DESIGN.loops){const ch=RIB.chains[pre];for(let k=1;k<ch.length-1;k++)HEAD[ch[k]]=hd(POS[ch[k-1]],POS[ch[k+1]])}
+  BRIDGE_N=DESIGN.bridgeTile;
+  buildRiverPath();
+  LATINFO={s:3.1,BRC:{},main:null};
+  curveMain=ribPolyline(RIB.chains.main.map(id=>POS[id]));
+  for(const pre in DESIGN.loops)branchCurves[pre]=ribPolyline(RIB.chains[pre].map(id=>POS[id]));
+  carveBuild();ribQuads();return true;
+}
 function ribBuild(){
+  if(DM)return ribDesign();
   if(!IFLD)islandField();
   const ds=LAT.s=RIB.ds,N=150,guide=new THREE.CatmullRomCurve3(ribGuidePoints(),false,'catmullrom',.5);guide.arcLengthDivisions=3000;
   const L=guide.getLength(),spacing=L/(N-1);RIB.ds=LAT.s=spacing;
@@ -129,8 +146,9 @@ function ribQuads(){                                          // 各マスの四
       if(RIB.quad[id]&&chain!==RIB.chains.main)return;
       const c=pts[i];
       let b0,b1;
-      if(i>0)b0=bnd(i-1);else{const f=bnd(0);b0={m:c.clone().addScaledVector(f.t,-(_pv(c,pts[1])/2)),t:f.t}}
-      if(i<pts.length-1)b1=bnd(i);else{const f=bnd(pts.length-2);b1={m:c.clone().addScaledVector(f.t,_pv(c,pts[pts.length-2])/2),t:f.t}}
+      const gapP=i>0&&_pv(pts[i],pts[i-1])>5,gapN=i<pts.length-1&&_pv(pts[i],pts[i+1])>5;
+      if(i>0&&!gapP)b0=bnd(i-1);else if(i>0){const f=bnd(i-1);b0={m:c.clone().addScaledVector(f.t,-LAT.s/2),t:f.t}}else{const f=bnd(0);b0={m:c.clone().addScaledVector(f.t,-(_pv(c,pts[1])/2)),t:f.t}}
+      if(i<pts.length-1&&!gapN)b1=bnd(i);else if(i<pts.length-1){const f=bnd(i);b1={m:c.clone().addScaledVector(f.t,LAT.s/2),t:f.t}}else{const f=bnd(pts.length-2);b1={m:c.clone().addScaledVector(f.t,_pv(c,pts[pts.length-2])/2),t:f.t}}
       if(chain!==RIB.chains.main){                       // 分岐の出入口のマス：本線のマスと角がぶつからないよう、根元をすこし縮める
         if(i===1)b0={m:b0.m.clone().addScaledVector(b0.t,JN),t:b0.t};
         if(i===chain.length-2)b1={m:b1.m.clone().addScaledVector(b1.t,-JN),t:b1.t}}

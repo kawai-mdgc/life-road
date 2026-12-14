@@ -247,11 +247,15 @@ function lighthouse(x,z){
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function withSeed(seed,fn){const o=Math.random;Math.random=mulberry32(seed);try{return fn()}finally{Math.random=o}}
 const WORLD_SEED=20261112;
-const coastZ=x=>63+2.4*Math.sin(x*.045)+1.3*Math.sin(x*.11+1.3);          // 陸と砂浜の境目
-const seaZ=x=>coastZ(x)+12+1.2*Math.sin(x*.07+2);                          // 砂浜と海の境目
+const coastZ=x=>DM?999:63+2.4*Math.sin(x*.045)+1.3*Math.sin(x*.11+1.3);          // 陸と砂浜の境目
+const seaZ=x=>DM?1100:coastZ(x)+12+1.2*Math.sin(x*.07+2);                          // 砂浜と海の境目
 const zoneAt=(x,z)=>z>seaZ(x)?'sea':z>coastZ(x)?'sand':'land';
 const RIVER={w:6,pts:[],curve:null,src:null,bridge:[],half:4};
-function buildRiverPath(){                                                 // 川：北東の池 → マス95の橋 → 東の海へ（橋は1本だけ）
+function buildRiverPath(){
+  if(DM){const pts=DESIGN.river.pts.map(p=>new V3(p[0],0,p[1])),p=POS[BRIDGE_N];RIVER.w=DESIGN.river.w;
+    RIVER.curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.5);RIVER.pts=RIVER.curve.getSpacedPoints(240);RIVER.src=pts[0];
+    RIVER.bridge=SQDATA.map(q=>q.id).filter(id=>POS[id]&&POS[id].distanceTo(p)<14&&riverDist(POS[id].x,POS[id].z)<RIVER.w/2+1.4);
+    RIVER.half=Math.max(4,...RIVER.bridge.map(id=>POS[id].distanceTo(p)))+1.6;return}                                                 // 川：北東の池 → マス95の橋 → 東の海へ（橋は1本だけ）
   const p=POS[BRIDGE_N],h=HEAD[BRIDGE_N];let d=new V3(-h.z,0,h.x).normalize();if(d.z>0)d.multiplyScalar(-1);   // 北（海）へ向かう向き
   const side=new V3(h.x,0,h.z).normalize(),P=(t,sd=0)=>p.clone().addScaledVector(d,t).addScaledVector(side,sd).setY(0);
   const pts=[P(-9,8.5),P(-6,5),P(-3,2),P(0,0),P(5,0),P(10,.5),P(16,1),P(24,1),P(34,1)];
@@ -369,7 +373,7 @@ function buildScenery(){
   // 地面・海・川・橋は buildIsland() がつくる
   buildLotterySites();                                                     // 宝くじ売り場・抽選会場（マスのとなり）
   const R=(a,b)=>a+Math.random()*(b-a);
-  buildAreas();                                                            // エリアごとの街並み（areas.js）
+  if(DM)buildDesign();else buildAreas();                                   // エリアごとの街並み（areas.js）
   // 第6章 夕焼けの海辺：ヤシは陸のきわ、灯台は砂浜、ヨットは海
   {const sunM=mesh(new THREE.SphereGeometry(9,20,16),new THREE.MeshBasicMaterial({color:0xffc58a,fog:false}),-75,7,170,worldG);sunM.userData.sun=1;sunM.userData.noLift=1;
    
@@ -398,7 +402,7 @@ function buildScenery(){
   buildMansions();
   buildWeddingSites();
   buildProps();
-  try{buildWaterDecor();buildFill();buildFoam();buildPier();buildStalls();buildBirds()}catch(e){console.error('decor',e)}
+  if(!DM)try{buildWaterDecor();buildFill();buildFoam();buildPier();buildStalls();buildBirds()}catch(e){console.error('decor',e)}
   {const p=POS[1],h=HEAD[1],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2})}   // スタートのゲート
   for(let i=0;i<14;i++){const a=i/14*6.283+Math.random()*.3,rr=170+Math.random()*130;cloud(Math.cos(a)*rr*1.3,36+Math.random()*18,Math.sin(a)*rr*.8-6,.9+Math.random()*1.2)}   // 雲は島のまわりだけ（コースやプレイ画面にかからない）
 }

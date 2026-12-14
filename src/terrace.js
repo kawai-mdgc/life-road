@@ -3,17 +3,17 @@
    同じ段の地面は完全に水平。段と段のさかいには石の擁壁（と階段）、コースが通る所だけ長い坂（RAMPS）にする。 */
 const TIER={low:1.2,mid:3.0,high:5.0};
 const TERR=DISTRICTS.filter(d=>d.tier).map(d=>[d.tier,...d.rect]);          // 段の長方形は街区表(districts.js)から作る       // 城の丘
-const RAMPS=[                      // コースが段を越える所：まわりごと長い坂にする
+const RAMPS=DM?[]:[                      // コースが段を越える所：まわりごと長い坂にする
   {x0:30,x1:46,z0:11.5,z1:19,ax:'x'},
   {x0:46,x1:74,z0:-29,z1:-11,ax:'z'}];
 /* 階段：高い側の土地を階段のかたちに「切りこむ」。切りこんだ床は低い側の高さ、奥までいくと高い側の高さにつながる。
    (x,z)=さかいの線の上の点、(dx,dz)=低い側→高い側の向き、w=幅。両はし（下と上）には歩道の舗装が続く。 */
-const STAIR_LINKS=[
+const STAIR_LINKS=DM?[]:[
   {x:0,z:11.5,dx:0,dz:-1,w:3.4,why:'商店街の通り ↔ オフィス街の台地'},
   {x:0,z:.5,dx:0,dz:1,w:3.4,why:'中央広場 ↔ オフィス街の台地'},
   {x:-34,z:-8,dx:-1,dz:0,w:3.4,why:'中央広場 ↔ 公園'},
   {x:-50,z:35,dx:-1,dz:0,w:3.4,why:'海べの遊歩道 ↔ 学校'}];
-function tierBase(x,z){let t='mid';for(const [k,a,b,c,d] of TERR)if(x>=a&&x<c&&z>=b&&z<d)t=k;return TIER[t]}
+function tierBase(x,z){if(DM){let h=.9;for(const b of DESIGN.terrain){const R=b.rect;if(x>=R[0]&&x<R[2]&&z>=R[1]&&z<R[3])h=Math.max(h,.9+b.h*.45)}return h}let t='mid';for(const [k,a,b,c,d] of TERR)if(x>=a&&x<c&&z>=b&&z<d)t=k;return TIER[t]}
 let CARVE=null;                         // コースにそった「なだらかな帯」：{cell,map,R}。ribbon.js の carveBuild() が作る
 function designH(x,z){
   const h=designH0(x,z);if(!CARVE)return h;

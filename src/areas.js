@@ -220,3 +220,14 @@ function buildProps(){
   grove('autumn',77,-34,3,3,.9,1.1);grove('sakura',48,-40,3,3.5,.9,1.15);
   grove('round',-72,9,3,3,.95,1.2);grove('sakura',-40,-12,3,3,.95,1.2);
 }
+
+/* ===== ?design=1：2D設計図の通りに置く（設計図の位置・GLB。GLBの無い施設は未配置のまま一覧に残す）===== */
+const DESIGN_MISSING=[];
+function buildDesign(){
+  for(const o of [...DESIGN.facilities,...DESIGN.houses]){
+    if(!o.glb){DESIGN_MISSING.push(o.name);continue}
+    if(!GLB_FP[o.glb]){DESIGN_MISSING.push(o.name+'（寸法なし）');continue}
+    const s=glbRect(o.kind==='house'?'house':o.kind,o.glb,o.x,o.z,{maxd:4,gap:.6,rim:1.5});if(!s)DESIGN_MISSING.push(o.name+'（置けず）');
+  }
+  window.__designMissing=DESIGN_MISSING;
+}

@@ -9,11 +9,11 @@ f('elem','小学校','school','school',150,520,16,10,{area:1});
 f('field','校庭','ground',null,270,525,18,11,{area:1,parent:'elem'});
 f('park1','公園','park','bench',100,575,9,9,{area:1});
 // 2 大学（左上）
-f('univ','大学','univ',null,340,175,20,12,{area:2,need:'新規GLB（大学本館）'});
-f('library','図書館','lib',null,480,148,12,9,{area:2,parent:'univ',need:'新規GLB'});
-f('dorm','学生寮','dorm','studio_apartment',495,205,9,8,{area:2,parent:'univ'});
-f('ucafe','カフェ','cafe','cafe',255,225,8,7,{area:2,parent:'univ'});
-f('ufountain','噴水','park','fountain',385,225,7,7,{area:2,parent:'univ'});
+f('univ','大学','univ',null,215,205,20,12,{area:2,need:'新規GLB（大学本館）'});
+f('library','図書館','lib',null,335,175,12,9,{area:2,parent:'univ',need:'新規GLB'});
+f('dorm','学生寮','dorm','studio_apartment',325,235,9,8,{area:2,parent:'univ'});
+f('ucafe','カフェ','cafe','cafe',150,268,8,7,{area:2,parent:'univ'});
+f('ufountain','噴水','park','fountain',250,275,7,7,{area:2,parent:'univ'});
 // 3 中央（都市部）
 f('office1','高層オフィス1','office','office',470,375,10,10,{area:3});
 f('office2','高層オフィス2','office','office',545,370,10,10,{area:3});

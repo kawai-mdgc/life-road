@@ -24,6 +24,7 @@ for(const [pre,cnt,a,b,side,kind] of defs){const pa=[tiles[a].x,tiles[a].z],pb=[
   const dIsl=(x,z)=>{let m=1e9;for(let i=0;i<ISLq.length;i++){const a=ISLq[i],b=ISLq[(i+1)%ISLq.length];const dx=b[0]-a[0],dz=b[1]-a[1],tt=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));m=Math.min(m,Math.hypot(x-a[0]-tt*dx,z-a[1]-tt*dz))}return m};
   let best=null;for(const sd of [side,-side]){let lo=0,hi=60,Q;for(let it=0;it<40;it++){const Bm=(lo+hi)/2;Q=bumpPath(pa,pb,sd,Bm,kind);if(plen(Q)<target)lo=Bm;else hi=Bm}
    const Bm=(lo+hi)/2;Q=bumpPath(pa,pb,sd,Bm,kind);const pp=resamp(Q,cnt+2);let sc=0;for(let k=1;k<=cnt;k++){const [x,z]=pp[k];if(!inP(x,z)||dIsl(x,z)<6)sc+=10;for(const q of Object.values(tiles)){if(q.id===String(a)||q.id===String(b))continue;const dd=Math.hypot(q.x-x,q.z-z);if(dd<6)sc+=(6-dd)}}
+   if(pre==='U'){const mz=Q[Math.floor(Q.length/2)][1];sc+=mz*0.01*-1*-1; sc=(sc>=10*3?sc:sc)+ (mz)*0.5}
    if(!best||sc<best.sc)best={sc,B:Bm,Q,sd}}
   const B=best.B,Q=best.Q;const side2=best.sd;const pts=resamp(Q,cnt+2);for(let k=1;k<=cnt;k++)T(pre+k,pts[k],pre,k,{from:String(a),to:String(b)});loops[pre]={a,b,side:side2,cnt,depth:+B.toFixed(1),kind}}
 // ---- 島・川・橋・エリア

@@ -487,7 +487,7 @@ V.results=async()=>{
 /* ---------- 道具ボタン ---------- */
 $('#btnIsl').onclick=()=>{                                   // 島ぜんたいを見るカメラ（高低差や池の確認用）
   Cam.island=!Cam.island;
-  if(Cam.island){Cam._sv=[Cam.userDist,Cam.userEl];Cam.userDist=230;Cam.userEl=.75;if(Cam.is2D){Cam.set2D(false);$('#btn2d').textContent='🗺 2D表示'}}
+  if(Cam.island){Cam._sv=[Cam.userDist,Cam.userEl];Cam.userDist=262;Cam.userEl=.72;if(Cam.is2D){Cam.set2D(false);$('#btn2d').textContent='🗺 2D表示'}}
   else if(Cam._sv){Cam.userDist=Cam._sv[0];Cam.userEl=Cam._sv[1]}
   $('#btnIsl').textContent=Cam.island?'🎮 戻る':'🏝 全体';Sound.click()};
 $('#btn2d').onclick=()=>{Cam.set2D(!Cam.is2D);$('#btn2d').textContent=Cam.is2D?'🎥 3D表示':'🗺 2D表示';Sound.click()};

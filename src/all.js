@@ -4977,8 +4977,10 @@ function initWorld(){
   scene=new THREE.Scene();scene.background=linCol(SKY[0]);scene.fog=new THREE.Fog(linCol(SKY[0]),FOG_N,FOG_F);skyCol.copy(scene.background);
   camP=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.5,2200);
   camO=new THREE.OrthographicCamera(-1,1,1,-1,1,800);
-  hemi=new THREE.HemisphereLight(0xf0f4ff,0x8fb070,.44);scene.add(hemi);
-  sun=new THREE.DirectionalLight(0xffe9c4,1.25);sun.position.set(70,90,38);scene.add(sun);scene.add(sun.target);
+  hemi=new THREE.HemisphereLight(0xf4f8ff,0x9cc27c,.5);scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xfff1d6,1.12);sun.position.set(70,90,38);scene.add(sun);scene.add(sun.target);
+  {const dusk=new THREE.PointLight(0xff8a3c,3.2,60,1.2);dusk.position.set(-62,12,-32);scene.add(dusk);window.__dusk=dusk}   // 老後エリアだけ、夕焼けのあたたかい光
+
   sun.castShadow=true;const sm=QLOW?1024:2048;sun.shadow.mapSize.set(sm,sm);
   const sc=sun.shadow.camera;sc.left=-46;sc.right=46;sc.top=46;sc.bottom=-46;sc.near=1;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.0012;sun.shadow.normalBias=.04;
   scene.add(new THREE.AmbientLight(0xffffff,.06));
@@ -5067,10 +5069,10 @@ let sTgt=new V3(),sAz=.6,sEl=.95,sDist=250;
 function updateCamera(dt,cur){
   const k=1-Math.exp(-dt*(Cam.title?2:Cam.followObj?9:4.5));
   let tgt,az,el,dist;
-  if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(10,0,-4);az=Cam.userAz;el=.66;dist=250}
+  if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(0,0,-10);az=Cam.userAz;el=.66;dist=250}
   else if(Cam.is2D){
     camO.position.set(Cam.pan.x,300,Cam.pan.z);camO.up.set(0,0,-1);camO.lookAt(Cam.pan.x,0,Cam.pan.z);return;
-  }else if(Cam.island){tgt=new V3(10,0,-4);az=Cam.userAz;el=Cam.userEl;dist=Cam.userDist}      // 島ぜんたいを見わたす（ドラッグで回す・ホイールでズーム）
+  }else if(Cam.island){tgt=new V3(0,0,-10);az=Cam.userAz;el=Cam.userEl;dist=Cam.userDist}      // 島ぜんたいを見わたす（ドラッグで回す・ホイールでズーム）
   else if(Cam.peek&&cars[Cam.peek.id]){                                   // とびカメラ：ほかの人（自分も）の表情・現在地をのぞく
     const c=cars[Cam.peek.id],ry=c.g.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry);
     if(Cam.peek.mode==='face'){tgt=c.g.position.clone().add(new V3(0,c.heaven?1.25:.95,0));az=Math.atan2(fx,fz)+.3;el=.18;dist=c.heaven?6:5}
@@ -5653,7 +5655,7 @@ V.results=async()=>{
 /* ---------- 道具ボタン ---------- */
 $('#btnIsl').onclick=()=>{                                   // 島ぜんたいを見るカメラ（高低差や池の確認用）
   Cam.island=!Cam.island;
-  if(Cam.island){Cam._sv=[Cam.userDist,Cam.userEl];Cam.userDist=230;Cam.userEl=.75;if(Cam.is2D){Cam.set2D(false);$('#btn2d').textContent='🗺 2D表示'}}
+  if(Cam.island){Cam._sv=[Cam.userDist,Cam.userEl];Cam.userDist=262;Cam.userEl=.72;if(Cam.is2D){Cam.set2D(false);$('#btn2d').textContent='🗺 2D表示'}}
   else if(Cam._sv){Cam.userDist=Cam._sv[0];Cam.userEl=Cam._sv[1]}
   $('#btnIsl').textContent=Cam.island?'🎮 戻る':'🏝 全体';Sound.click()};
 $('#btn2d').onclick=()=>{Cam.set2D(!Cam.is2D);$('#btn2d').textContent=Cam.is2D?'🎥 3D表示':'🗺 2D表示';Sound.click()};

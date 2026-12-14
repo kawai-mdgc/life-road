@@ -762,8 +762,10 @@ function makeDoll(o){
   {const sm=mesh(G_('dsmile',()=>new THREE.TorusGeometry(.03,.007,5,10,Math.PI)),mat(0x8a3a3a,40),.124,.452,0,g);sm.rotation.set(o.sad?0:Math.PI,Math.PI/2,0);if(o.sad)sm.position.y=.428;if(o.joy)sm.scale.set(1.35,1.35,1)}
   [-1,1].forEach(sd=>{                                            // うで（服の色）と手
     const up=o.pose==='up'||(o.pose==='wave'&&sd>0),w=male?.03:0;
-    if(up){const a=mesh(G_('darm',()=>new THREE.CylinderGeometry(.028,.032,.17,8)),mat(body,90),.01,.39,sd*(.17+w),g);a.rotation.x=sd*.55;
-      mesh(G_('dhand',()=>new THREE.SphereGeometry(.033,8,6)),mat(skin,60),.01,.475,sd*(.22+w),g);return}
+    if(up){const pv=new THREE.Group();pv.position.set(.01,.36,sd*(.17+w));g.add(pv);              // 肩を軸に、手をふれるようにまとめておく
+      const a=mesh(G_('darm',()=>new THREE.CylinderGeometry(.028,.032,.17,8)),mat(body,90),0,.03,0,pv);a.rotation.x=sd*.55;
+      mesh(G_('dhand',()=>new THREE.SphereGeometry(.033,8,6)),mat(skin,60),0,.115,sd*.05,pv);
+      if(o.pose==='wave'&&sd>0)g.userData.wave=pv;return}
     const a=mesh(G_('darm',()=>new THREE.CylinderGeometry(.028,.032,.17,8)),mat(body,90),.01,.2,sd*(.135+w),g);a.rotation.x=sd*-.28;
     mesh(G_('dhand',()=>new THREE.SphereGeometry(.033,8,6)),mat(skin,60),.01,.115,sd*(.16+w),g);
   });

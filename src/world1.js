@@ -91,7 +91,8 @@ function drawIcon(ctx,kind,cx,cy,s){
 }
 function star(ctx,cx,cy,R,r,n){ctx.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rad=i%2?r:R;ctx.lineTo(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad)}ctx.closePath()}
 function tileTexture(sq){                                // マスの上面（256pxで高精細に）
-  const base=TILE_COL[sq.c];
+  const PASTEL=[0xff9cc0,0xffd25a,0x86c6ff,0xbfa4ff];                       // マスの地色はパステル4色を順ぐりに。ゲームの効果は、アイコンの下の丸い色で示す
+  const eff=TILE_COL[sq.c],base=sq.c==='gold'?eff:PASTEL[((+sq.n||0)+(sq.r==='main'?0:(sq.r.charCodeAt(0)%4)))%4];
   const tex=canvasTex(256,256,(ctx)=>{
     ctx.scale(2,2);
     const g=ctx.createRadialGradient(52,46,6,64,64,70);g.addColorStop(0,'#ffffff');g.addColorStop(.35,hex(base));g.addColorStop(1,hex(base));
@@ -103,10 +104,11 @@ function tileTexture(sq){                                // マスの上面（25
     if(sq.c==='blue')icon={item:'card',duel:'roulette',family:'heart',job:'tie',event:'q',lottery:'ticket'}[sq.k];
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
     ctx.lineWidth=6;ctx.strokeStyle='rgba(30,20,50,.55)';
-    ctx.font=`900 28px ${FONT}`;const label=sq.id;ctx.strokeText(label,64,25);ctx.fillText(label,64,25);
+    ctx.font=`900 34px ${FONT}`;const label=sq.id;ctx.strokeText(label,64,24);ctx.fillText(label,64,24);
     ctx.font=`900 15px ${FONT}`;ctx.lineWidth=4;const age=ageOfKey(sq.id)+'歳';
     const tw=ctx.measureText(age).width+12;ctx.fillStyle='rgba(30,20,50,.5)';rr(ctx,64-tw/2,37,tw,17,8);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(age,64,46);   // 年齢のラベル
-    drawIcon(ctx,icon,64,83,42);
+    ctx.fillStyle=hex(eff);ctx.beginPath();ctx.arc(64,85,27,0,6.283);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();   // 効果の色の丸
+    drawIcon(ctx,icon,64,85,40);
     if(sq.c==='gold'){const t=sq.id==='1'?'START':sq.id==='150'?'GOAL':'STOP';ctx.font=`900 15px ${FONT}`;ctx.lineWidth=4;ctx.strokeText(t,64,112);ctx.fillText(t,64,112)}
   });
   tex.anisotropy=8;return tex;

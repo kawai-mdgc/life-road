@@ -199,7 +199,26 @@ function buildTiles(){
     worldG.add(g);g.userData.lifted=1;TILE[sq.id]={g,base:null,top:null,sq};
   });
 }
+/* 縁石：コースぜんたいを、白〜クリーム色の太い帯でぐるっと囲む（マスの下に敷く。マスのまわりと、輪の内側・外側にはみ出して見える） */
+function buildCurb(){
+  const mat=new THREE.MeshLambertMaterial({color:0xfff3dc}),hw=LAT.W/2+.55;
+  for(const pre in RIB.chains){
+    const ch=RIB.chains[pre].map(id=>POS[id]);const pts=[];
+    for(let i=0;i<ch.length-1;i++){const a=ch[i],b=ch[i+1],n=Math.max(1,Math.round(_pv(a,b)/.7));for(let k=0;k<n;k++)pts.push(a.clone().lerp(b,k/n))}
+    pts.push(ch[ch.length-1].clone());
+    const pos=[],idx=[];
+    pts.forEach((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],t=b.clone().sub(a).setY(0).normalize(),nx=-t.z,nz=t.x;
+      for(const s of [-1,1]){const x=p.x+nx*hw*s,z=p.z+nz*hw*s,y=designH(x,z)+LAT.T-.1,yb=designH(x,z)-.25;pos.push(x,y,z,x,yb,z)}});
+    for(let i=0;i<pts.length-1;i++){const a=i*4,b=a+4;
+      idx.push(a,b,a+2, a+2,b,b+2);                    // 上面
+      idx.push(a,a+1,b, b,a+1,b+1);                    // 左の側面
+      idx.push(a+2,b+2,a+3, a+3,b+2,b+3)}              // 右の側面
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0xfff3dc,side:THREE.DoubleSide}));m.userData.noLift=1;m.receiveShadow=true;worldG.add(m);
+  }
+}
 function buildCourseCells(){
+  buildCurb();
   SQDATA.forEach(sq=>{
     const id=sq.id,T=TILE[id],p0=POS[id],bridge=RIVER.bridge&&RIVER.bridge.includes(id);
     if(!RIB.quad[id])return;

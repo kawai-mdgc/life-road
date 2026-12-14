@@ -2873,18 +2873,24 @@ function signMesh(w,h,title,sub,o={}){                                   // 表�
 }
 /* 汎用の建物。o: floors, fh(1階の高さ), wall, roof(色), flat(平らな屋根), awning(色), sign(文字), signBg, door, glass, extra(P,w,d,H) */
 function townBldg(g,w,d,o={}){
-  const P=new Parts(),F=o.floors||1,fh=o.fh||2.3,H=F*fh,wall=o.wall||0xfff0d0,gl=o.glass||0x9ad2ff;
+  const F=o.floors||1,fh=o.fh||2.3,H=F*fh,gl=o.glass||0x9ad2ff;
+  const acc=o.accent??(o.signBg?parseInt(o.signBg.slice(1),16):0xe8564b),mix=(a,b,k)=>{const A=new THREE.Color(a),B=new THREE.Color(b);return A.lerp(B,k).getHex()};
+  const wall=mix(o.wall||0xfff0d0,acc,.14),P=new Parts(),pitched=o.gable||(F<=2&&!o.flatRoof),rc=o.gable&&o.roof?o.roof:mix(acc,0xffffff,.3);
   P.box(w,.18,d,.06,0xdad4c6,0,.09,0);                                              // 土台
   P.box(w-.5,H,d-.5,.25,wall,0,.18+H/2,0);
-  if(o.flat!==false&&!o.gable){P.box(w-.1,.28,d-.1,.1,o.roof||0xe9e2d2,0,.18+H+.14,0);P.box(w-.9,.5,d-.9,.15,o.roof2||0xdcd6c8,-w*.12,.18+H+.5,-d*.1)}
-  if(o.gable)P.roof(d-.2,Math.min(2.4,w*.28),w+.2,o.roof||0xe8564b,0,.18+H,0,{ry:Math.PI/2});
+  P.box(w-.3,.2,d-.3,.08,mix(acc,0xffffff,.35),0,.18+.1,0);                          // すそのアクセント帯
+  if(pitched)P.roof(d-.2,Math.min(2.6,w*.3),w+.2,rc,0,.18+H,0,{ry:Math.PI/2});
+  else{P.box(w-.1,.3,d-.1,.1,mix(acc,0xffffff,.45),0,.18+H+.15,0);P.box(w-1.0,.9,d-1.0,.15,o.roof2||0xdcd6c8,-w*.1,.18+H+.75,-d*.1);P.box(.3,.3,.3,.05,acc,w*.3,.18+H+.45,d*.25)}
   const fz=(d-.5)/2+.03,cols=Math.max(2,Math.floor((w-1.6)/2));
   for(let f=0;f<F;f++)for(let k=0;k<cols;k++){
     const x=(k-(cols-1)/2)*((w-1.8)/cols),y=.18+f*fh+fh*.58;
     if(f===0&&Math.abs(x)<1.1)continue;                                             // 入口の分、1階の窓をあける
     P.box(.95,1.05,.1,.05,0xffffff,x,y,fz);P.box(.78,.88,.12,.04,gl,x,y,fz+.02,{},'g');P.box(.05,.88,.14,.01,0xffffff,x,y,fz+.03);
+    P.box(.2,1.0,.08,.03,acc,x-.62,y,fz+.02);P.box(.2,1.0,.08,.03,acc,x+.62,y,fz+.02);   // 窓の左右の雨戸
+    if(f===0){P.box(1.0,.22,.28,.05,0x7a5a3a,x,y-.7,fz+.12);for(let q=-1;q<=1;q++)P.sph(.1,[0xff8fb8,0xffd25a,0xffffff][q+1],x+q*.3,y-.55,fz+.16)}   // 花のはこ
   }
-  P.box(1.7,1.7,.12,.08,o.door||0x8a5a34,0,.18+.85,fz+.02);                         // 入口
+  P.box(1.9,1.9,.12,.08,0xffffff,0,.18+.95,fz+.01);P.box(1.6,1.75,.12,.08,o.door||0x8a5a34,0,.18+.88,fz+.04);   // 入口（白い枠）
+  P.box(2.2,.18,.7,.05,acc,0,.18+2.05,fz+.3);                                                 // 入口のひさし
   if(o.awning){const n=6,aw=w-1,seg=aw/n;for(let k=0;k<n;k++)P.box(seg,.12,.8,.03,k%2?0xffffff:o.awning,-aw/2+seg*(k+.5),.18+fh*.82,fz+.4,{rx:.25})}
   if(o.side)for(let f=0;f<F;f++)P.box(w-.3,.12,.5,.04,o.side,0,.18+f*fh+fh,fz+.2);   // 階ごとの庇（ベランダ風の線）
   if(o.extra)o.extra(P,w,d,H,fz);
@@ -2941,7 +2947,7 @@ function archAt(tid,title,sub,bg,o={}){                                         
 /* ===== 年代ごとの街 ===== */
 const TW={                                                              // 建物の見本（色・屋根・看板）
   station:(g,w,d)=>{const inner=new THREE.Group();inner.position.z=2.2;g.add(inner);
-    townBldg(inner,w,d-4.4,{floors:2,wall:0xf3ecdd,roof:0xd7e8f5,sign:'中央駅',signBg:'#3f6fb5',signLift:1.4,
+    townBldg(inner,w,d-4.4,{flatRoof:1,floors:2,wall:0xf3ecdd,roof:0xd7e8f5,sign:'中央駅',signBg:'#3f6fb5',signLift:1.4,
       extra:(P,w,d,H)=>{P.cyl(d/2-.2,d/2-.2,w-.6,14,0xcfe6f7,0,H+.2,0,{rz:Math.PI/2,ry:0},'g')}});
     const P=new Parts();P.box(w-1,.12,.9,.03,0x8a8a92,0,.12,-d/2+2.6);P.box(w-1,.12,.9,.03,0x8a8a92,0,.12,-d/2+1.5);
     for(let k=0;k<3;k++){P.box(4.4,1.8,1.3,.3,k?0xf4f4f4:0xe8433b,-w/2+3.2+k*4.7,1.1,-d/2+2.05);P.box(4.0,.55,1.34,.1,0x9ad2ff,-w/2+3.2+k*4.7,1.5,-d/2+2.05,{},'g');P.box(4.42,.3,1.32,.1,0x3f6fb5,-w/2+3.2+k*4.7,.45,-d/2+2.05)}
@@ -2950,13 +2956,13 @@ const TW={                                                              // 建�
   cafe:(g,w,d)=>townBldg(g,w,d,{floors:1,fh:2.9,wall:0xd98b5f,roof:0xb5703f,awning:0xe8564b,sign:'CAFE',signBg:'#8a5a34',signLift:.7,
       extra:(P,w,d,H)=>{P.cyl(.55,.45,.5,14,0xffffff,w*.28,H+.55,0);P.cyl(.4,.4,.1,14,0x6b3f1f,w*.28,H+.82,0)}}),
   resto:(g,w,d)=>townBldg(g,w,d,{floors:2,wall:0xe9b3a8,roof:0xcf9488,awning:0xc0392b,sign:'RESTAURANT',signBg:'#a03a2f',signLift:.6}),
-  conv:(g,w,d)=>townBldg(g,w,d,{floors:1,fh:3,wall:0xffffff,roof:0xf2f2f2,glass:0xd6f0ff,sign:'24H STORE',signBg:'#2f9e5a',signLift:.5,
+  conv:(g,w,d)=>townBldg(g,w,d,{flatRoof:1,floors:1,fh:3,wall:0xffffff,roof:0xf2f2f2,glass:0xd6f0ff,sign:'24H STORE',signBg:'#2f9e5a',signLift:.5,
       extra:(P,w,d,H,fz)=>{P.box(w-.7,.35,.4,.06,0xe8433b,0,H-.1,fz+.15);P.box(w-.7,.3,.4,.06,0x2f9e5a,0,H-.45,fz+.15)}}),
   lib:(g,w,d)=>townBldg(g,w,d,{floors:2,wall:0xf1e3c8,roof:0xcdbf9f,glass:0xffe9b0,sign:'図書館',signBg:'#6b5b4a',signLift:1.2}),
   dorm:(g,w,d)=>townBldg(g,w,d,{floors:4,fh:2.2,wall:0xe9c9b8,roof:0xcfb2a2,side:0xffffff,sign:'学生寮',signBg:'#9a6b55',signLift:.3}),
   book:(g,w,d)=>townBldg(g,w,d,{floors:1,fh:2.9,wall:0xf3d7dd,roof:0xdcb9c1,awning:0xe38aa0,sign:'書店',signBg:'#8a4a5a',signLift:.7}),
   community:(g,w,d)=>townBldg(g,w,d,{floors:2,wall:0xf6e3c0,roof:0xd9c8a4,glass:0xffe9b0,sign:'コミュニティセンター',signBg:'#c9953a',signLift:1.3}),
-  hall:(g,w,d)=>townBldg(g,w,d,{floors:2,fh:2.8,wall:0xf0e6d2,roof:0xcdbf9f,sign:'文化ホール',signBg:'#8a6fb0',signLift:1,
+  hall:(g,w,d)=>townBldg(g,w,d,{flatRoof:1,floors:2,fh:2.8,wall:0xf0e6d2,roof:0xcdbf9f,sign:'文化ホール',signBg:'#8a6fb0',signLift:1,
       extra:(P,w,d,H,fz)=>{for(let k=0;k<4;k++)P.cyl(.28,.28,H,10,0xffffff,-2.4+k*1.6,.18+H/2,fz+.35);P.box(w-3,.3,1.1,.08,0xfff8ea,0,H+.3,fz+.3)}}),
   shops:(g,w,d)=>{const n=3,sw=w/n;for(let k=0;k<n;k++){const c=new THREE.Group();c.position.x=-w/2+sw*(k+.5);g.add(c);
       townBldg(c,sw-.2,d,{floors:2,fh:2.3,wall:[0xf9c9c9,0xcdeac0,0xfff0b0][k],roof:0xe0d6c4,awning:[0xe8564b,0x3fa05a,0xe0a020][k],sign:['SHOP','BAKERY','FLOWER'][k],signBg:['#d9534f','#3f8f55','#c8901a'][k],signLift:.2})}},

@@ -267,6 +267,30 @@ function zoneOk(x,z,r,zone){
   if(zone==='sea')return z-r>=seaZ(x)+2;
   return true;
 }
+/* 四角い敷地（建物の実際の外形）での配置：o.w,o.d=横・奥行き（軸にそろえた長方形）。円で近似すると、通りに面して建物を詰められないため */
+function canPlaceRect(x,z,o){
+  const hw=o.w/2,hd=o.d/2,zone=o.zone||'land';
+  if(Math.abs(x)>150||z<-92)return false;
+  const rr=Math.min(hw,hd);if(!zoneOk(x,z,rr,zone))return false;
+  for(const [a,b] of [[0,0],[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]])if(islM(x+a,z+b)<(o.rim??2.5))return false;
+  const h0=designH(x,z);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)if(Math.abs(designH(x+i/3*(hw+.1),z+j/3*(hd+.1))-h0)>.02)return false;   // 敷地ぜんたいが水平
+  const gap=o.gap??1.2,TH=LAT.s/2;
+  for(const q of allPts)if(Math.abs(q.x-x)<hw+gap+TH&&Math.abs(q.z-z)<hd+gap+TH)return false;       // マス（正方形ブロック）に近すぎない
+  if(riverDist(x,z)<Math.hypot(hw,hd)+RIVER.w/2+.8)return false;
+  const mg=o.mg??.4;
+  for(const q of placed){if(q.hw){if(Math.abs(q.x-x)<q.hw+hw+mg&&Math.abs(q.z-z)<q.hd+hd+mg)return false}
+    else{const cx=Math.max(Math.abs(q.x-x)-hw,0),cz=Math.max(Math.abs(q.z-z)-hd,0);if(Math.hypot(cx,cz)<q.r+mg)return false}}
+  return true;
+}
+function nearRect(cx,cz,o={},maxd=10){
+  for(let d=0;d<=maxd;d+=1){const n=d<1?1:Math.ceil(d*1.6);for(let k=0;k<n;k++){const a=k/n*6.2832+d*.7,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
+    // 向き：いちばん近いマスのほうへ正面を向ける（東西南北のどれか）。向きによって横と奥行きを入れかえる
+    let bq=null,bd=1e9;for(const q of allPts){const dd=(q.x-x)**2+(q.z-z)**2;if(dd<bd){bd=dd;bq=q}}
+    const dx=bq.x-x,dz=bq.z-z,fx=Math.abs(dx)>Math.abs(dz)?Math.sign(dx):0,fz=fx?0:Math.sign(dz)||1;
+    const ww=fx?o.d:o.w,dd2=fx?o.w:o.d,oo={...o,w:ww,d:dd2};
+    if(canPlaceRect(x,z,oo))return{x,z,fx,fz,e:reg(o.kind||'obj',x,z,0,oo)}}}
+  return null;
+}
 function canPlace(x,z,r,o={}){
   const lim=o.far?420:150;if(Math.abs(x)>lim||z<(o.far?-300:-92))return false;
   const zone=o.zone||'land';if(!zoneOk(x,z,r,zone))return false;
@@ -278,7 +302,7 @@ function canPlace(x,z,r,o={}){
   for(const q of placed)if((q.x-x)**2+(q.z-z)**2<(q.r+r)**2)return false;
   return true;
 }
-function reg(kind,x,z,r,o={}){const e={kind,x,z,r,zone:o.zone||'land',gap:o.gap??ROAD_GAP,res:!!o.res,deco:!!o.deco,g:null};placed.push(e);return e}
+function reg(kind,x,z,r,o={}){const e={kind,x,z,r,zone:o.zone||'land',gap:o.gap??ROAD_GAP,res:!!o.res,deco:!!o.deco,g:null};if(o.w){e.hw=o.w/2;e.hd=o.d/2;e.r=Math.hypot(e.hw,e.hd)}placed.push(e);return e}
 function nearSpot(cx,cz,r,o={},maxd=14){                                  // 設計図の位置のいちばん近くで、ルールに合う場所を探す
   for(let d=0;d<=maxd;d+=1.2){const n=d<1?1:Math.ceil(d*1.6);for(let k=0;k<n;k++){const a=k/n*6.2832+d*.7,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(canPlace(x,z,r,o))return{x,z,e:reg(o.kind||'obj',x,z,r,o)}}}
   return null;
@@ -311,13 +335,13 @@ function scatter(ch,n,sizeFn,make,rad0,rad1,o={}){
 function checkWorld(){                                                     // 自動チェック：重なり・場違いな配置を数えてconsoleに出す
   const L=placed.filter(e=>!e.res&&!e.deco),EPS=1e-6;let road=0,river=0,zone=0,pair=0,spill=0;
   L.forEach(e=>{
-    if(allPts.some(q=>Math.hypot(q.x-e.x,q.z-e.z)<e.r+e.gap-EPS))road++;
+    if(e.hw?allPts.some(q=>Math.abs(q.x-e.x)<e.hw+e.gap+LAT.s/2-EPS&&Math.abs(q.z-e.z)<e.hd+e.gap+LAT.s/2-EPS):allPts.some(q=>Math.hypot(q.x-e.x,q.z-e.z)<e.r+e.gap-EPS))road++;
     if(e.zone!=='sea'&&riverDist(e.x,e.z)<e.r+RIVER.w/2+.8-EPS)river++;
     if(!zoneOk(e.x,e.z,e.r-EPS,e.zone))zone++;
     if(e.g){const b=new THREE.Box3().setFromObject(e.g),c=b.getCenter(new V3()),sz=b.getSize(new V3());   // 実物が、登録した半径からはみ出していないか
-      if(Math.max(Math.abs(c.x-e.x)+sz.x/2,Math.abs(c.z-e.z)+sz.z/2)>e.r+.6)spill++}
+      if(e.hw?(Math.abs(c.x-e.x)+sz.x/2>e.hw+.8||Math.abs(c.z-e.z)+sz.z/2>e.hd+.8):Math.max(Math.abs(c.x-e.x)+sz.x/2,Math.abs(c.z-e.z)+sz.z/2)>e.r+.6)spill++}
   });
-  for(let i=0;i<placed.length;i++)for(let j=i+1;j<placed.length;j++){const a=placed[i],b=placed[j];if(a.res&&b.res)continue;if(a.deco||b.deco)continue;if(Math.hypot(a.x-b.x,a.z-b.z)<a.r+b.r-EPS)pair++}
+  for(let i=0;i<placed.length;i++)for(let j=i+1;j<placed.length;j++){const a=placed[i],b=placed[j];if(a.res&&b.res)continue;if(a.deco||b.deco)continue;if(a.hw&&b.hw){if(Math.abs(a.x-b.x)<a.hw+b.hw-EPS&&Math.abs(a.z-b.z)<a.hd+b.hd-EPS)pair++}else if(a.hw||b.hw){const R=a.hw?a:b,C=a.hw?b:a,cx=Math.max(Math.abs(C.x-R.x)-R.hw,0),cz=Math.max(Math.abs(C.z-R.z)-R.hd,0);if(Math.hypot(cx,cz)<C.r-EPS)pair++}else if(Math.hypot(a.x-b.x,a.z-b.z)<a.r+b.r-EPS)pair++}
   const cross=SQDATA.filter(q=>riverDist(POS[q.id].x,POS[q.id].z)<RIVER.w/2+.9&&!RIVER.bridge.includes(q.id)).length;
   let tiles=0;const ids=SQDATA.map(q=>q.id);                                  // マスどうしの重なり・海や施設の上のマス
   for(let i=0;i<ids.length;i++){const a=POS[ids[i]];

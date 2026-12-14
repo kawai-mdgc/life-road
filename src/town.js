@@ -282,3 +282,16 @@ function buildFill(){
      n++}
    for(const [x,z,r] of [[22,-20,0],[34,-18,0],[8,-20,0]]){const e=prop('fill_bus',x,z,2.4,()=>sceneryBusStop(x,z,designH(x,z),r),[],true);if(e)break}}
 }
+
+/* 波打ち際：島のまわりに、白い泡の帯（改修フェーズ4） */
+function buildFoam(){
+  const P=islPoly(),N=P.length;let cx=0,cz=0;P.forEach(q=>{cx+=q[0];cz+=q[1]});cx/=N;cz/=N;
+  const pos=[],uv=[],idx=[],d1=2.4,d2=4.6;
+  for(let i=0;i<N;i++){const a=P[(i-1+N)%N],b=P[(i+1)%N],p=P[i];let nx=b[1]-a[1],nz=-(b[0]-a[0]);const L=Math.hypot(nx,nz)||1;nx/=L;nz/=L;if(nx*(p[0]-cx)+nz*(p[1]-cz)<0){nx=-nx;nz=-nz}
+    const w=1+.25*Math.sin(i*.7);pos.push(p[0]+nx*d1,SEA_Y+.08,p[1]+nz*d1,p[0]+nx*d2*w,SEA_Y+.08,p[1]+nz*d2*w);uv.push(i/6,0,i/6,1)}
+  for(let i=0;i<N;i++){const j=(i+1)%N,a=i*2,b=a+1,c=j*2,d=c+1;idx.push(a,c,b,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+  const t=canvasTex(256,32,(c,w,h)=>{const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.9)';for(let k=0;k<26;k++)c.fillRect(k*10+Math.random()*4,2+Math.random()*4,6,2)});
+  t.wrapS=THREE.RepeatWrapping;
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m);
+}

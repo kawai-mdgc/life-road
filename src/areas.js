@@ -41,13 +41,13 @@ function buildAreas(){
   reg('plaza',0,-8,10.6,{res:true});                          // 中央のルーレット広場（まわりに何も置かない）
   const cols=[0x9cc3ea,0xb3d1ee,0xc4b6ee,0xa5dfd0,0xf3c394,0xf0b8c8];
   // ── 学校街区（南西）：校舎は北（本通り）向き。校庭は地面の絵で描く。桜は校庭ぞいに一列だけ ──
-  {const s=nearSpot(-62,36,7.4,{kind:'school',rim:1.5},8);if(s){s.e.g=school(s.x,s.z,Math.PI);
-     for(let x=-70;x<=-52;x+=4.5)prop('tree',x,20.5,2.2,()=>tree(x,20.5,'sakura',1.05));
-     const a=nearSpot(-54,28,3.6,{kind:'slide',gap:2.4},6);if(a){a.e.g=slide(a.x,a.z,1)}
-     const b=nearSpot(-52,38,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
+  {const s=nearSpot(-34,28,7.4,{kind:'school',rim:1.5,gap:1.2},6);if(s){s.e.g=school(s.x,s.z,Math.PI);
+     for(let x=-46;x<=-24;x+=4.5)prop('tree',x,19.6,2.2,()=>tree(x,19.6,'sakura',1.05));
+     const a=nearSpot(-45,32,3.6,{kind:'slide',gap:2.4},6);if(a){a.e.g=slide(a.x,a.z,1)}
+     const b=nearSpot(-45,40,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
   // ── 商店街（低地）：本通りの南がわに、店が壁のようにすき間なく並ぶ。玄関はぜんぶ北の通りへ。店ごとに高さ・色・種類を変える ──
   {const T=[['shop',3.9,'studio_apartment',0xf3c6a5],['cafe',3.9],['conv',3.6],['shop',3.9,'office',0xb9d6f0],['shop',3.9,'studio_apartment',0xf6e1a0],['shop',4.1,'tower_apartment',0xc8e6c0],['shop',3.9,'office',0xe8c0d8],['shop',3.9,'studio_apartment',0xc4bdf0]];
-   let cx=-35;                                                      // 西はしから、となりとの間をほぼ詰めて東へ（半径の合計ぶんずつ進む）。モデルは引きのばさず、そのままの形で大きさだけそろえる
+   let cx=-20.4;                                                      // 西はしから、となりとの間をほぼ詰めて東へ（半径の合計ぶんずつ進む）。モデルは引きのばさず、そのままの形で大きさだけそろえる
    T.forEach(([k,r,gn,cf],i)=>{const z=26.4;if(i)cx+=T[i-1][1]+r+.15;
      if(k==='cafe'){const s=nearSpot(cx,z,r,{kind:'cafe',gap:1.2},1.5);if(s){s.e.g=cafe(s.x,s.z,Math.PI);s.e.asset='cafe'}}
      else if(k==='conv'){glbBldg('shop','convenience_store',cx,z,r,{gap:1.2,maxd:1.5})}
@@ -81,6 +81,7 @@ function buildAreas(){
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
   {const c=glbBldg('castle','castle_house',-54,-27,4.2,{gap:1.2,rim:2,maxd:6});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
   ensureRequired();
+  setTimeout(facilityReport,0);
 }
 
 /* ===== 必須施設の管理：マップを作り直しても、これらが勝手に消えないようにする（なければ、置ける場所を広く探して置く） ===== */
@@ -93,6 +94,34 @@ function ensureRequired(){
   });
   window.__missingAssets=miss;
   console.log('[LIFE ROAD] 必須施設チェック：'+(miss.length?'置けなかった → '+miss.join(', '):'すべて配置済み'));
+}
+/* ---- 施設の完全マニフェスト：マップに「実際に表示されているか」を数えて報告する（消えたら赤字で警告）----
+   [表示名, 判定, 最低数]。判定は placed の kind / asset と、モデル(g)の有無で行う */
+const FACILITY_MANIFEST=[
+  ['学校',e=>e.kind==='school',1],['病院',e=>e.kind==='hospital',1],['銀行',e=>e.kind==='bank',1],['警察署',e=>e.kind==='police',1],
+  ['結婚式場',e=>e.kind==='wedding',2],['スタート/ゴールゲート',e=>e.kind==='gate',2],['ルーレット広場',e=>e.kind==='roulette',1],
+  ['カフェ',e=>e.asset==='cafe',1],['コンビニ',e=>e.asset==='convenience_store',1],['オフィス',e=>e.asset==='office',3],
+  ['タワーマンション',e=>e.asset==='tower_apartment',3],['ワンルームマンション',e=>e.asset==='studio_apartment',2],
+  ['一軒家',e=>e.asset==='standard_house',1],['ファミリーハウス',e=>e.asset==='family_house',1],['ログハウス',e=>e.asset==='log_house',1],['平屋',e=>e.asset==='single_story_house',1],
+  ['お城風の家',e=>e.asset==='castle_house',1],['海辺の家',e=>e.asset==='beach_house',1],['観覧車',e=>e.asset==='ferris_wheel',1],['遊園地',e=>e.asset==='amusement_park',1],['温泉',e=>e.asset==='hot_spring',1],
+  ['公園・噴水',e=>e.kind==='park',1],['豪邸',e=>e.kind==='mansion',2]
+  // 市役所は P3（公共エリア）で追加する
+];
+/* ---- 縮尺の基準表（P0では測るだけ。挙動は変えない）：GLBの元の高さ(m)と、目標の縮尺。目標1.0に統一するのは P1 以降 ---- */
+const GLB_NATIVE_H={office:21.2,tower_apartment:29.6,studio_apartment:9.6,cafe:7.7,hospital:8.4,standard_house:5.1,family_house:7.7,log_house:6.8,single_story_house:5.4,beach_house:6.3,castle_house:12.1,convenience_store:5.5,ferris_wheel:10,amusement_park:8.5,hot_spring:7.6};
+const SCALE_TARGET={default:1.0,ferris_wheel:1.6};          // ランドマークの観覧車だけ1.6倍
+function scaleReport(){
+  const out=[];placed.forEach(e=>{const H=GLB_NATIVE_H[e.asset];if(!H||!e.g)return;e.g.updateMatrixWorld(true);const h=new THREE.Box3().setFromObject(e.g).getSize(new THREE.Vector3()).y;
+    out.push({asset:e.asset,x:Math.round(e.x),z:Math.round(e.z),k:+(h/H).toFixed(2),target:SCALE_TARGET[e.asset]||SCALE_TARGET.default})});
+  window.__scales=out;const ks=out.map(o=>o.k);console.log('[LIFE ROAD] 縮尺レポート：'+out.length+'棟 ／ 実測 '+Math.min(...ks)+'〜'+Math.max(...ks)+'（目標 1.0）');return out;
+}
+if(typeof location!=='undefined'&&/test=1/.test(location.search))setTimeout(()=>{try{scaleReport()}catch(e){console.error('scale',e)}},9500);
+function facilityReport(){
+  const rows=FACILITY_MANIFEST.map(([name,f,min])=>{const n=placed.filter(e=>f(e)&&(e.g||e.kind==='bank'||e.kind==='police'||e.kind==='roulette'||e.kind==='gate'||e.kind==='wedding'||e.kind==='park'||e.kind==='mansion')).length;return {name,n,min,ok:n>=min}});
+  window.__facilities=rows;const bad=rows.filter(r=>!r.ok);
+  if(bad.length)console.error('[LIFE ROAD] 施設が足りません → '+bad.map(r=>r.name+' '+r.n+'/'+r.min).join(', '));
+  else console.log('[LIFE ROAD] 施設マニフェスト：'+rows.length+'項目すべてOK');
+  return rows;
 }
 // ── 地面の模様：草地だけにせず、石畳・花の草地・砂・畑・グラウンドで変化をつける ──
 const GTEX={};

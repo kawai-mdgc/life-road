@@ -141,7 +141,7 @@ function latAssemble(best,guide){
 /* ---- 見た目：正方形ブロック。側面アイボリー、上面は鮮やかなパステル＋白い枠、角は少し面取り ---- */
 function latBlock(g,p0,x,z,fillCol,plateTex,heading,opts={}){
   const s=LAT.s,T=LAT.T,c=LAT.edge,bv=LAT.bev,hs=s/2;
-  const top=(px,pz)=>designH(px,pz)+T,bot=(px,pz)=>designH(px,pz)-.35-(opts.bridge?1.1:0);
+  const top=(px,pz)=>designH(px,pz)+T,bot=(px,pz)=>Math.min(designH(px,pz)-.35,Hfull(px,pz)-.1)-(opts.bridge?1.1:0);   // 地形のほうが低い所は、足を地面まで伸ばして浮かせない
   const pos=[],col=[],nor=[];const IVO=new THREE.Color(0xfff1d4),CHA=new THREE.Color(0xfffaf0),UND=new THREE.Color(0xffffff);
   const P=(px,pz,y)=>[px-p0.x,y-p0.y,pz-p0.z];
   const cx=x-p0.x,cz=z-p0.z;
@@ -221,3 +221,34 @@ function courseAudit(){
     const d=Math.abs(designH(POS[a].x,POS[a].z)-designH(POS[b].x,POS[b].z));if(d>.5)bad.push(a+'-'+b+':段差'+d.toFixed(2))})});
   return bad;
 }
+
+/* 完全監査：重なり／すきま／浮き・埋まり／擁壁・階段との干渉／建物との干渉 をまとめて数える（0がのぞましい）*/
+function courseAuditFull(){
+  const s=LAT.s,hs=s/2,ids=SQDATA.map(q=>q.id),R={overlap:[],gap:[],bury:[],wall:[],stair:[],bldg:[]},INFO={skirt:[]};
+  const seen=new Map();ids.forEach(id=>{const c=LATINFO.cellOf[id],k=cKey(c[0],c[1]);if(seen.has(k))R.overlap.push(id+'='+seen.get(k));else seen.set(k,id)});
+  LATCONN.forEach(cn=>{const k=cKey(cn.cell[0],cn.cell[1]);if(seen.has(k))R.overlap.push('joint='+seen.get(k));else seen.set(k,'J')});
+  // つながり：本線は n→n+1、分岐は 本線A→1→…→最後→本線B が辺で接しているか
+  const adj=(a,b)=>Math.abs(Math.hypot(POS[a].x-POS[b].x,POS[a].z-POS[b].z)-s)<1e-6;
+  for(let n=1;n<150;n++)if(!adj(String(n),String(n+1)))R.gap.push(n+'-'+(n+1));
+  for(const pre in LATINFO.BRC){const B=LATINFO.BRC[pre],cells=B.cells,tiles=[];let k=0;
+    // 分岐の各マス（ジョイントを除く）が、前後のセル（ジョイントを含む）と辺で接しているか
+    for(let i=1;i<cells.length-1;i++){const a=cells[i-1],b=cells[i];if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])!==1)R.gap.push(pre+':'+i)}
+    const last=cells[cells.length-2],bb=cells[cells.length-1];if(Math.abs(last[0]-bb[0])+Math.abs(last[1]-bb[1])!==1)R.gap.push(pre+':end')}
+  // 浮き・埋まり：ブロックの四隅と中心で、地形の高さと設計高さが合っているか
+  ids.forEach(id=>{const p=POS[id];[[0,0],[-hs,-hs],[hs,-hs],[hs,hs],[-hs,hs]].forEach(([dx,dz])=>{const d=Hfull(p.x+dx,p.z+dz)-designH(p.x+dx,p.z+dz);if(d>.25)R.bury.push(id+':'+d.toFixed(2));else if(d<-.25&&!(RIVER.bridge||[]).includes(id))INFO.skirt.push(id)})});
+  // 擁壁・階段との干渉（ブロックの四角に、擁壁の線・階段の長方形がかかるか）
+  const inSq=(x,z,id,m)=>Math.abs(x-POS[id].x)<hs+m&&Math.abs(z-POS[id].z)<hs+m;
+  ids.forEach(id=>{
+    WALLSEGS.forEach(q=>{const ex=q.ax==='x'?.2:TG.s/2,ez=q.ax==='x'?TG.s/2:.2;if(Math.abs(q.x-POS[id].x)<hs+ex&&Math.abs(q.z-POS[id].z)<hs+ez)R.wall.push(id)});
+    STAIR_LINKS.forEach(L=>{const w=L.w/2+.3,D=L.D+.5,x0=Math.min(L.x,L.x+L.dx*D)-(L.dz?w:0),x1=Math.max(L.x,L.x+L.dx*D)+(L.dz?w:0),z0=Math.min(L.z,L.z+L.dz*D)-(L.dx?w:0),z1=Math.max(L.z,L.z+L.dz*D)+(L.dx?w:0);
+      if(POS[id].x+hs>x0&&POS[id].x-hs<x1&&POS[id].z+hs>z0&&POS[id].z-hs<z1)R.stair.push(id)})});
+  // 建物（実際の外形）とブロックの重なり
+  placed.forEach(e=>{if(!e.g||e.deco||e.kind==='lamp'||e.kind==='boat'||e.kind==='tree'||e.kind==='bench'||e.kind==='bed'||e.kind==='mail'||e.kind==='fence'||e.kind==='gate'||e.kind==='pond')return;
+    e.g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(e.g);
+    ids.forEach(id=>{const p=POS[id];if(b.min.x<p.x+hs&&b.max.x>p.x-hs&&b.min.z<p.z+hs&&b.max.z>p.z-hs)R.bldg.push((e.asset||e.kind)+'×'+id)})});
+  const total=Object.values(R).reduce((a,v)=>a+v.length,0);R.total=total;window.__courseAudit=R;R.info='地面が低くて足を伸ばしたマス '+INFO.skirt.length+'個';
+  const sum=Object.keys(R).filter(k=>k!=='total'&&k!=='info').map(k=>k+' '+R[k].length).join(' ／ ');
+  (total?console.error:console.log)('[LIFE ROAD] コース監査：'+sum+' → 合計 '+total+'件');
+  return R;
+}
+if(typeof location!=='undefined'&&/test=1/.test(location.search))setTimeout(()=>{try{courseAuditFull()}catch(e){console.error('audit',e)}},9000);

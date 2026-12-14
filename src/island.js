@@ -213,6 +213,7 @@ function buildIsland(){
 }
 
 /* ---- 段のさかいの擁壁と階段 ---- */
+let WALLSEGS=[];
 function buildWalls(){
   const T=TG,S=T.s,n=T.nx,runs=[];
   const vx=i=>T.x0+i*S,vz=j=>T.z0+j*S,hv=(i,j)=>designH(vx(i),vz(j)),land=(i,j)=>islM(vx(i),vz(j))>2.5;
@@ -233,7 +234,7 @@ function buildWalls(){
   });
   const stairs=STAIR_LINKS;
   const paved=q=>!isGrass(q.x,q.z,3.2)||!isGrass(q.x+q.dx*3,q.z+q.dz*3,2)||!isGrass(q.x-q.dx*3,q.z-q.dz*3,2);   // 舗装（道・敷地）に面した段差だけ擁壁にする。芝生だけの段差は自然ななだらかな土手
-  const list=segs.filter(q=>paved(q)),N=list.length;
+  const list=segs.filter(q=>paved(q)),N=list.length;WALLSEGS=list;
   const stone=new THREE.MeshLambertMaterial({color:0xffffff}),cop=new THREE.MeshLambertMaterial({color:0xffffff});
   const bx=new THREE.BoxGeometry(1,1,1);
   const W=new THREE.InstancedMesh(bx,stone,N),C=new THREE.InstancedMesh(bx,cop,N),m4=new THREE.Matrix4(),col=new THREE.Color();

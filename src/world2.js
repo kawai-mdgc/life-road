@@ -61,7 +61,7 @@ function tree(x,z,kind,s=1){                                 // ミニチュア�
   else if(kind!=='pine'&&kind!=='palm')glbSwap(g,'tree',{s:1.1});
   return g;
 }
-function houseSmall(x,z,wall,roof,s=1,rot=0){                 // おうち：角丸の壁・厚みのある屋根・えんとつ・玄関・窓のお花・さく・ポスト
+function houseSmall(x,z,wall,roof,s=1,rot=0,gn=null){                 // おうち：角丸の壁・厚みのある屋根・えんとつ・玄関・窓のお花・さく・ポスト
   const P=new Parts(),g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;g.scale.setScalar(s);
   const W=0xffffff,ro=shade(roof,.82),stone=0xd2ccbe;
   P.box(3.3,.22,2.9,.08,stone,0,.11,0);
@@ -80,7 +80,7 @@ function houseSmall(x,z,wall,roof,s=1,rot=0){                 // おうち：角
   for(let i=-5;i<=5;i++){if(Math.abs(i*.36)<.55)continue;P.box(.2,.78,.07,.03,0xfff6e8,i*.36,.4,2.5)}
   [[-1.2,1.3],[1.2,1.3]].forEach(a=>{P.box(1.3,.09,.06,.02,0xfff6e8,a[0]*(1.07),.3,2.5,{sx:a[1]/1.3});P.box(1.3,.09,.06,.02,0xfff6e8,a[0]*1.07,.62,2.5,{sx:a[1]/1.3})});
   P.box(.15,.9,.15,.04,0x8a6a4a,1.95,.45,2.35);P.box(.5,.4,.36,.15,0xe8433b,1.95,1.0,2.35);
-  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,HOUSE_GLB[houseN++%6],{r:3.85,face:true});return g;
+  P.build(g);worldG.add(g);occ.push({g});glbSwap(g,gn||HOUSE_GLB[houseN++%6],{r:3.85,face:true});return g;
 }
 function building(x,z,w,h,d,col,i=0,go=null){                        // オフィスビル：窓わくの壁・ふちどり・1階のお店・屋上の設備。形は4種類
   const g=new THREE.Group();g.position.set(x,0,z);

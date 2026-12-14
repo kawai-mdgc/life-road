@@ -35,7 +35,7 @@ function lampsAlong(n0,n1,step,every){                      // 街灯：コー�
 const face90=(x,z)=>Math.round(faceTile(x,z)/(Math.PI/2))*Math.PI/2;
 function glbBldg(kind,name,x,z,r,o={}){                        // GLBの建物をひとつ置く（設計図の位置のいちばん近く）
   const s=nearSpot(x,z,r,{kind,...o},o.maxd||10);if(!s)return null;
-  const g=new THREE.Group();g.position.set(s.x,0,s.z);worldG.add(g);s.e.g=g;occ.push({g});glbSwap(g,name,{r,face:true});return s;
+  const g=new THREE.Group();g.position.set(s.x,0,s.z);worldG.add(g);s.e.g=g;s.e.asset=name;occ.push({g});glbSwap(g,name,{r,face:true});return s;
 }
 function buildAreas(){
   reg('plaza',0,-8,10.6,{res:true});                          // 中央のルーレット広場（まわりに何も置かない）
@@ -46,26 +46,24 @@ function buildAreas(){
      const a=nearSpot(-54,28,3.6,{kind:'slide',gap:2.4},6);if(a){a.e.g=slide(a.x,a.z,1)}
      const b=nearSpot(-52,38,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
   // ── 商店街（低地）：本通りの南がわに、店が壁のようにすき間なく並ぶ。玄関はぜんぶ北の通りへ。店ごとに高さ・色・種類を変える ──
-  {const T=[['shop',3.7,6.4,6,0,0xf3c6a5,'studio_apartment',1],['cafe',3.9],['conv',3.6],['shop',3.85,6.8,7.5,1,0xb9d6f0,'office',.62],['cafeP',3.5],
-     ['shop',3.7,6.4,6,2,0xf6e1a0,'studio_apartment',1],['shop',3.85,6.8,7,3,0xc8e6c0,'office',.55],['shop',3.7,6.4,6.5,0,0xe8c0d8,'studio_apartment',1]];
-   let cx=-36;                                                      // 西はしから、となりとの間をほぼ詰めて東へ（半径の合計ぶんずつ進む）
-   T.forEach(([k,r,w,h,v,cf,gn,ky],i)=>{const z=26.4;if(i)cx+=T[i-1][1]+r+.15;
-     if(k==='hospital'){const s=nearSpot(cx,z,r,{kind:'hospital',gap:1.2},1.5);if(s)s.e.g=hospital(s.x,s.z,Math.PI);return}
-     if(k==='hospital'){const s=nearSpot(cx,z,r,{kind:'hospital',gap:1.2},1.5);if(s)s.e.g=hospital(s.x,s.z,Math.PI)}
-     else if(k==='cafe'){const s=nearSpot(cx,z,r,{kind:'cafe',gap:1.2},1.5);if(s)s.e.g=cafe(s.x,s.z,Math.PI)}
-     else if(k==='cafeP'){const s=nearSpot(cx,z,r,{kind:'cafe',gap:1.2},1.5);if(s)s.e.g=cafeProc(s.x,s.z,Math.PI)}
+  {const T=[['shop',3.9,'studio_apartment',0xf3c6a5],['cafe',3.9],['conv',3.6],['shop',3.9,'office',0xb9d6f0],['shop',3.9,'studio_apartment',0xf6e1a0],['shop',4.1,'tower_apartment',0xc8e6c0],['shop',3.9,'office',0xe8c0d8],['shop',3.9,'studio_apartment',0xc4bdf0]];
+   let cx=-35;                                                      // 西はしから、となりとの間をほぼ詰めて東へ（半径の合計ぶんずつ進む）。モデルは引きのばさず、そのままの形で大きさだけそろえる
+   T.forEach(([k,r,gn,cf],i)=>{const z=26.4;if(i)cx+=T[i-1][1]+r+.15;
+     if(k==='cafe'){const s=nearSpot(cx,z,r,{kind:'cafe',gap:1.2},1.5);if(s){s.e.g=cafe(s.x,s.z,Math.PI);s.e.asset='cafe'}}
      else if(k==='conv'){glbBldg('shop','convenience_store',cx,z,r,{gap:1.2,maxd:1.5})}
-     else{const s=nearSpot(cx,z,r,{kind:'building',gap:1.2},1.5);if(s)s.e.g=building(s.x,s.z,w,h,6.4,cf,v,{name:gn,ky})}});
+     else{const s=nearSpot(cx,z,r,{kind:'building',gap:1.2},1.5);if(s){s.e.g=building(s.x,s.z,r*1.5,10,r*1.4,cf,i,{name:gn});s.e.asset=gn}}});
    // 通りに面した店先の小物（歩道ぞいのベンチ・花壇）
    [[-27,20.8],[-12,20.8],[3,20.8],[17.5,20.8],[26,20.8]].forEach(([x,z],i)=>{if(i%2===0)prop('bench',x,z,.9,()=>propBench(x,z,Math.PI));else prop('bed',x,z,.9,()=>propFlowerbed(x,z,1.9,0))});}
   // ── オフィス街（中段の台地）：商店街を見下ろす位置に、背の高いビルだけを一列に。玄関は南（階段のある擁壁の上） ──
-  {const h=nearSpot(36,4.5,3.5,{kind:'hospital',gap:.8},3);if(h)h.e.g=hospital(h.x,h.z,Math.PI,3.5)}   // 病院（中段・オフィス街のとなり）
-  {[-28,-21,-14,-7,7,14,21,28].forEach((x,i)=>{const w=4.4,d=4.2,r=Math.max(w,d)/2+.45,s=nearSpot(x,5,r,{kind:'building',gap:1.2},3);if(!s)return;
-     s.e.g=building(s.x,s.z,w,[17,22,15,24,20,16,23,18][i],d,cols[i%6],i+1,{name:i%3===1?'tower_apartment':'office',ky:i%3===1?1.1:1.55})})}
+  {const h=nearSpot(36,6,3.5,{kind:'hospital',gap:.8},3);if(h){h.e.g=hospital(h.x,h.z,Math.PI,3.5);h.e.asset='hospital'}}   // 病院（中段・オフィス街のとなり）
+  {[-34,-25.4,-16.8,-8.2,8.2,16.8,25.4].forEach((x,i)=>{const r=4.3,gn=i%2?'tower_apartment':'office',s=nearSpot(x,6,r,{kind:'building',gap:1.2},1.2);if(!s)return;   // 中央（x=0）は階段のための空き
+     s.e.g=building(s.x,s.z,r*1.5,10,r*1.4,cols[i%6],i,{name:gn});s.e.asset=gn})}
   // ── 住宅街（中段・東）：二列の家が、それぞれ前の通り（コース）に玄関を向けて並ぶ。前に柵・門まわり、うらに庭 ──
   {const w=[0xfff3d6,0xffe0e0,0xe0f3ff,0xeaffe0,0xfff3d6,0xffe0e0,0xe0f3ff,0xeaffe0],rf=[0xf08a7e,0x7fb2f0,0xb08a6a,0x7fcf9a,0x7fb2f0,0xf08a7e,0xb08a6a,0x7fcf9a];let k=0;
-   [[44,1.3],[51.5,1.3],[59,1.3],[66.5,1.3],[44,8.6],[51.5,8.6],[59,8.6],[66.5,8.6]].forEach(([x,z],i)=>{const s=nearSpot(x,z,3.4,{kind:'house',gap:1.6},2.5);if(!s)return;
-     s.e.g=houseSmall(s.x,s.z,w[i],rf[i],1,0);const q=nearestTile(s.x,s.z),a=Math.atan2(q.x-s.x,q.z-s.z),fx=s.x+Math.sin(a)*4.3,fz=s.z+Math.cos(a)*4.3;
+   [[44,1.3,'standard_house'],[51.5,1.3,'family_house'],[59,1.3,'log_house'],[66.5,1.3,'single_story_house'],[44,8.6,'family_house'],[51.5,8.6,'studio_apartment'],[59,8.6,'tower_apartment'],[66.5,8.6,'standard_house']].forEach(([x,z,gn],i)=>{
+     const apt=/apartment/.test(gn),s=nearSpot(x,z,apt?4:3.4,{kind:apt?'building':'house',gap:1.6},2.5);if(!s)return;
+     s.e.asset=gn;s.e.g=apt?building(s.x,s.z,5.6,10,5.4,cols[i%6],i,{name:gn}):houseSmall(s.x,s.z,w[i],rf[i],1,0,gn);if(apt)return;
+     const q=nearestTile(s.x,s.z),a=Math.atan2(q.x-s.x,q.z-s.z),fx=s.x+Math.sin(a)*4.3,fz=s.z+Math.cos(a)*4.3;
      prop('fence',fx,fz,.5,()=>propFence(fx,fz,4.4,Math.abs(Math.cos(a))>.7?0:Math.PI/2),[s.e]);
      if(i%2===0){const mx=s.x+Math.cos(a)*2.9+Math.sin(a)*3.6,mz=s.z-Math.sin(a)*2.9+Math.cos(a)*3.6;prop('mail',mx,mz,.4,()=>propMailbox(mx,mz,0),[s.e])}});
    // 住宅の裏の共同の庭（芝生は庭・公園だけ）
@@ -82,8 +80,20 @@ function buildAreas(){
   // ── 高級住宅街（北の高台）：豪邸・式場が石畳の庭に面して並ぶ。庭木は式場のまわりだけ ──
   // ── 城の丘（ゴール）：道がらせんにのぼる輪の中にお城 ──
   {const c=glbBldg('castle','castle_house',-54,-27,4.2,{gap:1.2,rim:2,maxd:6});if(c){for(const a of [0.6,2.2,3.8,5.4]){const x=c.x+Math.cos(a)*9,z=c.z+Math.sin(a)*9;prop('tree',x,z,2.4,()=>tree(x,z,'round',1.05))}}}
+  ensureRequired();
 }
 
+/* ===== 必須施設の管理：マップを作り直しても、これらが勝手に消えないようにする（なければ、置ける場所を広く探して置く） ===== */
+const REQUIRED_ASSETS=[['amusement_park','leisure',58.5,34,6],['ferris_wheel','leisure',67,25,5],['hot_spring','hotspring',46.5,31,5.5],['castle_house','castle',-54,-27,4.2],['beach_house','seaside',-24,36,4.6],['log_house','house',59,1.3,3.4],['studio_apartment','building',51.5,8.6,3.9],['tower_apartment','building',59,8.6,4.2]];
+function ensureRequired(){
+  const miss=[];
+  REQUIRED_ASSETS.forEach(([name,kind,x,z,r])=>{
+    if(placed.some(e=>e.asset===name&&e.g))return;
+    const s=glbBldg(kind,name,x,z,r,{gap:1.2,rim:2,maxd:60});if(!s)miss.push(name);
+  });
+  window.__missingAssets=miss;
+  console.log('[LIFE ROAD] 必須施設チェック：'+(miss.length?'置けなかった → '+miss.join(', '):'すべて配置済み'));
+}
 // ── 地面の模様：草地だけにせず、石畳・花の草地・砂・畑・グラウンドで変化をつける ──
 const GTEX={};
 function groundTex(kind){

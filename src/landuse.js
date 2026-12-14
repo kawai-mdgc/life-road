@@ -28,7 +28,7 @@ function paintLandUse(){
   const lot=(a,b,x,z)=>{c.fillStyle=LOT2;rect(a-.3,b-.3,x+.3,z+.3,.6);c.fillStyle=LOT;rect(a,b,x,z,.5)};
   lot(-50,9,40,32.2);                                               // 商店街の敷地（店の前の舗装）
   c.fillStyle=pats[0];rect(-50,32.8,40,38,.5);                    // 水辺の遊歩道（南の海べ）
-  lot(-31,-19,28,.2);lot(-33,.5,33,9);lot(-70,19,-50,45);                                               // オフィス街の敷地
+  lot(-31,-19,28,.2);lot(-38,.5,38,11.5);lot(-70,19,-50,45);                                               // オフィス街の敷地
   {const R=12.2,cx=0,cz=-8;c.fillStyle='#dccdab';circ(cx,cz,R+.5);c.fillStyle=pats[0];circ(cx,cz,R);c.fillStyle='#f0d9a0';circ(cx,cz,R-1.5);c.fillStyle=pats[2];circ(cx,cz,R-2.2)}   // 中央広場（円）
   [[BANK_POS,6.6],[POLICE_POS,5.9],[JAIL_POS,5.9]].forEach(([p,r])=>{c.fillStyle=LOT2;rect(p.x-r*.78-.3,p.z-r*.78-.3,p.x+r*.78+.3,p.z+r*.78+.3,.6);c.fillStyle=LOT;rect(p.x-r*.78,p.z-r*.78,p.x+r*.78,p.z+r*.78,.5)});
   placed.forEach(e=>{if(e.kind==='mansion'&&e.g){const q=e.r*.9;lot(e.x-q,e.z-q,e.x+q,e.z+q)}});          // 高台の豪邸の敷地（石の庭）
@@ -36,6 +36,7 @@ function paintLandUse(){
   c.lineJoin='round';c.lineCap='round';
   const strokeAll=(w,st)=>{c.lineWidth=w*S;c.strokeStyle=st;CURVES.forEach(arr=>{c.beginPath();arr.forEach((q,i)=>i?c.lineTo(X(q.x),Z(q.z)):c.moveTo(X(q.x),Z(q.z)));c.stroke()})};
   strokeAll(8.6,'#bfae88');strokeAll(8.0,pats[1]);strokeAll(5.4,'#8f8e90');strokeAll(5.2,'#a3a2a4');
+  STAIR_LINKS.forEach(L=>{c.save();c.translate(X(L.x),Z(L.z));c.rotate(Math.atan2(L.dz,L.dx));c.fillStyle='#bfae88';c.fillRect(-3.8*S,-(L.w/2+.4)*S,(3.8+L.D+4.2)*S,(L.w+.8)*S);c.fillStyle=pats[0];c.fillRect(-3.8*S,-L.w/2*S,(3.8+L.D+4.2)*S,L.w*S);c.restore()});   // 階段の上と下の歩道（行き先のない階段をつくらない）
   // 住宅の玄関から歩道へ、アプローチ（ベージュの小道）
   placed.forEach(e=>{if(e.kind!=='house')return;const q=nearestTile(e.x,e.z);if(!q)return;const a=Math.atan2(q.x-e.x,q.z-e.z),d=Math.hypot(q.x-e.x,q.z-e.z);
     c.strokeStyle='#e8dcc0';c.lineWidth=1.5*S;c.beginPath();c.moveTo(X(e.x+Math.sin(a)*2.2),Z(e.z+Math.cos(a)*2.2));c.lineTo(X(e.x+Math.sin(a)*(d-4.2)),Z(e.z+Math.cos(a)*(d-4.2)));c.stroke()});

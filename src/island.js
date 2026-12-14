@@ -210,16 +210,7 @@ function buildIsland(){
     [-1,1].forEach(sd=>{const a=mesh(new THREE.TorusGeometry(3.4,.34,8,24,Math.PI),cream,0,RWY[iB]-p.y-.2,sd*1.8,g);a.scale.set(1,.7,1)});
     [-1,1].forEach(sd=>mesh(new THREE.CylinderGeometry(.75,.9,-bedY-.7,10),dk,sd*(RIVER.w/2+1),(bedY-.7)/2-.35,0,g));
     worldG.add(g)}
-  // ---- コースの土台（白〜クリーム色の厚み）：一本の連続した道 ----
-  CURVES.forEach(arr=>{
-    const n=arr.length,pp=[],cc=[],ix=[],W=3.6,T=1.7,cTop=[1,.96,.84],cSide=[.95,.87,.7];
-    arr.forEach((q,i)=>{const a=arr[Math.max(0,i-1)],b=arr[Math.min(n-1,i+1)],tx=b.x-a.x,tz=b.z-a.z,l=Math.hypot(tx,tz)||1,nx_=-tz/l*W/2,nz_=tx/l*W/2;
-      pp.push(q.x+nx_,q.y,q.z+nz_, q.x-nx_,q.y,q.z-nz_, q.x+nx_,Math.min(q.y-T,terrainY(q.x+nx_,q.z+nz_)-.5),q.z+nz_, q.x-nx_,Math.min(q.y-T,terrainY(q.x-nx_,q.z-nz_)-.5),q.z-nz_);   // 土台は地面まで届かせる（浮かせない）
-      cc.push(...cTop,...cTop,...cSide,...cSide);
-      if(i<n-1){const o=i*4,p=o+4;ix.push(o,p,o+1,o+1,p,p+1, o,o+2,p,p,o+2,p+2, o+1,p+1,o+3,o+3,p+1,p+3)}});
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));g.setIndex(ix);g.computeVertexNormals();
-    const m=mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),0,0,0,worldG);m.userData.noLift=1;
-  });
+  buildCourseCells();                                       // マス自体がコースになる（土台の帯はつくらない）
   liftWorld();
 }
 
@@ -234,7 +225,7 @@ function buildWalls(){
     if(land(i,j+1)){const h2=hv(i,j+1);if(Math.abs(h2-h)>.45)segs.push({x:vx(i),z:(vz(j)+vz(j+1))/2,ax:'z',lo:Math.min(h,h2),hi:Math.max(h,h2),dx:0,dz:h2>h?1:-1})}
   }
   // 階段：長い擁壁には、まんなかに1か所つける
-  const used=new Set(),stairs=[];
+  const used=new Set();
   const key=q=>q.ax+Math.round(q.x*4)+'_'+Math.round(q.z*4);const idx=new Map();segs.forEach(q=>idx.set(key(q),q));
   segs.forEach(q=>{
     if(used.has(q))return;const run=[q];used.add(q);
@@ -242,14 +233,9 @@ function buildWalls(){
     for(const sg of [1,-1]){c=q;for(;;){const nk=q.ax+Math.round((c.x+step[0]*sg)*4)+'_'+Math.round((c.z+step[1]*sg)*4),nq=idx.get(nk);if(!nq||used.has(nq)||Math.abs(nq.hi-q.hi)>.01||Math.abs(nq.lo-q.lo)>.01)break;used.add(nq);run[sg>0?'push':'unshift'](nq);c=nq}}
     runs.push(run);
   });
-  const skip=new Set();
-  runs.forEach(run=>{const L=run.length*S,m=run[Math.floor(run.length/2)];if(L<9||m.hi-m.lo>4.2||RAMPS.some(r=>m.x>r.x0-3&&m.x<r.x1+3&&m.z>r.z0-3&&m.z<r.z1+3))return;
-    const rise=m.hi-m.lo,nst=Math.ceil(rise/.26),w=3.2;
-    // 低い側の壁ぎわに立つ（壁の面は低い側の頂点の位置にある）
-    const px=m.ax==='x'?m.x-m.dx*S/2:m.x,pz=m.ax==='z'?m.z-m.dz*S/2:m.z;
-    stairs.push({x:px,z:pz,dx:m.dx,dz:m.dz,lo:m.lo,hi:m.hi,n:nst,w});
-    run.forEach(q=>{if(Math.hypot(q.x-m.x,q.z-m.z)<w/2+.8)skip.add(q)})});
-  const list=segs.filter(q=>!skip.has(q)),N=list.length;
+  const stairs=STAIR_LINKS;
+  const paved=q=>!isGrass(q.x,q.z,3.2)||!isGrass(q.x+q.dx*3,q.z+q.dz*3,2)||!isGrass(q.x-q.dx*3,q.z-q.dz*3,2);   // 舗装（道・敷地）に面した段差だけ擁壁にする。芝生だけの段差は自然ななだらかな土手
+  const list=segs.filter(q=>paved(q)),N=list.length;
   const stone=new THREE.MeshLambertMaterial({color:0xffffff}),cop=new THREE.MeshLambertMaterial({color:0xffffff});
   const bx=new THREE.BoxGeometry(1,1,1);
   const W=new THREE.InstancedMesh(bx,stone,N),C=new THREE.InstancedMesh(bx,cop,N),m4=new THREE.Matrix4(),col=new THREE.Color();
@@ -264,9 +250,9 @@ function buildWalls(){
   const stepM=new THREE.MeshLambertMaterial({color:0xe8dcc0}),sideM=new THREE.MeshLambertMaterial({color:0xcbbd9c});
   stairs.forEach(st=>{
     const nn=st.n,rise=(st.hi-st.lo)/nn,run=.5,g=new THREE.Group(),ang=Math.atan2(st.dx,st.dz);g.position.set(st.x,0,st.z);g.rotation.y=ang;g.userData.noLift=1;
-    for(let k=0;k<nn;k++){const h=(k+1)*rise,d=(nn-k)*run-run/2;       // 局所座標：+z が高い側
-      const b=new THREE.Mesh(bx,stepM);b.scale.set(st.w,h+.6,run+.02);b.position.set(0,st.lo+h/2-.3,-d);g.add(b)}
-    [-1,1].forEach(sd=>{const c=new THREE.Mesh(bx,sideM);c.scale.set(.3,st.hi-st.lo+.9,nn*run);c.position.set(sd*(st.w/2+.15),(st.lo+st.hi)/2-.1,-nn*run/2);g.add(c)});
+    for(let k=0;k<nn;k++){const h=(k+1)*rise;                          // 局所座標：+z が高い側。1段ごとの踏面
+      const b=new THREE.Mesh(bx,stepM);b.scale.set(st.w-.02,h+.6,run+.01);b.position.set(0,st.lo+h/2-.3,k*run+run/2);g.add(b)}
+    const top=new THREE.Mesh(bx,sideM);top.scale.set(st.w-.02,.1,.4);top.position.set(0,st.hi-.05,nn*run+.2);g.add(top);
     worldG.add(g);STAIRS.push(st)});
 }
 const STAIRS=[];

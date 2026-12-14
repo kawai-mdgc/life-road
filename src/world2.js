@@ -278,7 +278,7 @@ function canPlaceRect(x,z,o){
   for(const q of allPts)if(Math.abs(q.x-x)<hw+gap+TH&&Math.abs(q.z-z)<hd+gap+TH)return false;       // マス（正方形ブロック）に近すぎない
   if(riverDist(x,z)<Math.hypot(hw,hd)+RIVER.w/2+.8)return false;
   const mg=o.mg??.4;
-  for(const q of placed){if(q.hw){if(Math.abs(q.x-x)<q.hw+hw+mg&&Math.abs(q.z-z)<q.hd+hd+mg)return false}
+  for(const q of placed){if(q.hw){const m2=(o.w>=7&&q.hw>=3.5&&!q.deco&&!o.relax)?Math.max(mg,.42*Math.min(o.w,q.hw*2)):mg;if(Math.abs(q.x-x)<q.hw+hw+m2&&Math.abs(q.z-z)<q.hd+hd+m2)return false}   // 建物どうしは幅の約4割は離す
     else{const cx=Math.max(Math.abs(q.x-x)-hw,0),cz=Math.max(Math.abs(q.z-z)-hd,0);if(Math.hypot(cx,cz)<q.r+mg)return false}}
   return true;
 }

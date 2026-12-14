@@ -51,9 +51,9 @@ function townPlace(kind,w,d,tids,build,o={}){
 function townPlace1(kind,w,d,tid,build,o={}){
   const p=POS[String(tid)],h=HEAD[String(tid)];if(!p||!h)return null;
   const sides=o.sides||[1,-1];
-  for(const off of (o.offs||[8,10.5,13,16]).concat(o.offs?[]:[19,23]))for(const sd of sides){
+  for(const off of (o.offs||[8,10.5,13,16]).concat(o.offs?[17,20,24]:[19,23]))for(const sd of sides){
     const cx=p.x-h.z*sd*off,cz=p.z+h.x*sd*off;
-    const s=nearRect(cx,cz,{kind,w:w+.8,d:d+.8,gap:o.gap??1,rim:o.rim??1.5,mg:o.mg??.3,tol:o.tol??.8},o.maxd??7);
+    const s=nearRect(cx,cz,{kind,w:w+.8+(o.pad||0),d:d+.8+(o.pad||0),gap:o.gap??1,rim:o.rim??1.5,mg:o.mg??1.6,relax:true,tol:o.tol??.8},o.maxd??9);
     if(!s)continue;
     let hmax=-9,hmin=9;const ww=s.fx?d:w,dd=s.fx?w:d;
     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const y=designH(s.x+i/2*ww/2,s.z+j/2*dd/2);hmax=Math.max(hmax,y);hmin=Math.min(hmin,y)}
@@ -141,7 +141,7 @@ function buildTown(){
   townPlace('ubook',7,6,['U5','U9','U12'],T.book);
   // ── 社会人前半（マス21〜80）──
   areaSign(22,'社会人期','22〜42歳　マス21〜80','#7a6aa8');
-  townPlace('station',13,9,[30,34,38,26],T.station,{offs:[9,12,15]});
+  townPlace('station',13,9,[30,34,38,26],T.station,{offs:[9,12,15],pad:2.4});
   townPlace('cowork',8,6,[26,42,48,54],T.cowork);
   townPlace('wcafe',7,6,[28,44,50],T.cafe);
   townPlace('resto',8,6,[32,46,56],T.resto);
@@ -149,7 +149,7 @@ function buildTown(){
   // ── 後半戦（マス81〜135）──
   areaSign(92,'後半戦','45〜64歳　マス81〜135','#c9953a');
   townPlace('community',10,6.5,[100,104,108,96],T.community,{offs:[9,12,15]});
-  townPlace('hall',10,6.5,[112,116,120,124],T.hall,{offs:[9,12,15]});
+  townPlace('hall',10,6.5,[112,116,120,124],T.hall,{offs:[9,12,15],pad:2});
   townPlace('shops',12,6,[96,128,132,102],T.shops,{offs:[8,10.5,13]});
   townPlace('bighouse',9,7.5,[118,126,130,106],T.house,{offs:[9,12,15]});
   // ── 老後（マス136〜150）──
@@ -157,7 +157,8 @@ function buildTown(){
   townPlace('onsen',10,7.5,[140,143,142,146],T.onsen,{offs:[8,10.5,13]});
   townPlace('clinic',8,6,[137,139,144],T.clinic);
   townPlace('salon',8,6,[141,145,147],T.salon);
-  townPlace('lighthouse',4.5,4.5,[133,142,146,148],T.light,{offs:[6,8,10]});
+  {for(const x0 of [-30,-14,-48,0,-60]){let z=-48;while(z>-90&&islM(x0,z)>7.6)z-=.5;                           // 灯台：北の海岸ぎわ
+     const e=prop('lighthouse',x0,z,3.3,()=>{const g=new THREE.Group();g.userData.lifted=1;g.position.set(x0,designH(x0,z),z);TW.light(g,4.5,4.5);worldG.add(g);occ.push({g});return g},[],true);if(e){TOWN.push({kind:'lighthouse',x:x0,z,tid:0});break}}}
 }
 
 /* ===== 水辺・崖・小物（改修 C）===== */

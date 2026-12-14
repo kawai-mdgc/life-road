@@ -55,14 +55,14 @@ function buildAreas(){
      const b=nearSpot(-45,40,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
   // ── 都市エリア：GLBを縮尺1.0のまま、四角い敷地で通りに面して詰めて置く。高さ（9.6／21／30）の差でスカイラインをつくる ──
   // 北帯（中段の台地・本通りの北がわ）：階段（x=0）をはさんで、左右に高層。玄関は南（通り）向き
-  [['tower_apartment',-9.6],['office',-20.4],['studio_apartment',-30],['tower_apartment',9.6],['office',20.4]].forEach(([n,x])=>glbRect('building',n,x,6.0,{gap:1.2,maxd:3}));
+  [['tower_apartment',-9.6],['office',-20.4],['studio_apartment',-30],['tower_apartment',9.6],['office',20.4]].forEach(([n,x])=>glbRect('building',n,x*1.25,6.0,{gap:4.2,maxd:5}));
   glbRect('hospital','hospital',32.5,6.0,{gap:1.2,maxd:3});
   // 公共エリア：市役所（中央広場のわき・低地の広場に面して）
   {const c=glbRect('cityhall','city_hall',34,-10,{gap:1.2,maxd:5,rim:3});if(!c)console.error('市役所の置き場所がありません')}                                  // 病院（北帯の東はし）
   // 南帯（低地・本通りの南がわ）：商店街。コンビニ・カフェ・商業ビルを壁のように連ねる（2列目はその奥）
   {let cx=-19;[['studio_apartment','building'],['cafe','cafe'],['convenience_store','shop'],['office','building'],['tower_apartment','building'],['studio_apartment','building']].forEach(([n,k],i)=>{
-     const fp=GLB_FP[n],s=glbRect(k,n,cx+fp[0]/2,22.2,{gap:1.2,maxd:2.5});cx+=fp[0]+.6;if(s)cx=Math.max(cx,s.x+(s.e.hw||fp[0]/2)+.6)});}
-  [['office',10],['office',-6],['studio_apartment',24],['tower_apartment',-22]].forEach(([n,x])=>glbRect('building',n,x,32,{gap:1.2,maxd:5}));            // 2列目（奥）
+     const fp=GLB_FP[n],tall=n==='office'||n==='tower_apartment',s=glbRect(k,n,cx+fp[0]/2,22.2,{gap:tall?4.2:1.2,maxd:3});cx+=fp[0]+(tall?4:.6);if(s)cx=Math.max(cx,s.x+(s.e.hw||fp[0]/2)+.6)});}
+  [['office',10],['office',-6],['studio_apartment',24],['tower_apartment',-22]].forEach(([n,x])=>glbRect('building',n,x*1.2,34,{gap:4.2,maxd:7}));            // 2列目（奥）
 
   // ── 住宅街（中段・東）：二列の家が、それぞれ前の通り（コース）に玄関を向けて並ぶ。前に柵・門まわり、うらに庭 ──
   // ── 遊園地・観覧車・温泉（北東）：ひとまとまりの街区 ──
@@ -105,7 +105,7 @@ function contactShadows(){
     m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
 }
 /* 四角い敷地の必須品：足りなければ、島ぜんたいを順に探して、条件をだんだんゆるめて置く */
-const REQ_RECT=[['seaside','beach_house',1,-24,36],['castle','castle_house',1,-60,-34],['hospital','hospital',1,32.5,6],['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
+const REQ_RECT=[['cafe','cafe',1,-5,24],['seaside','beach_house',1,-24,36],['castle','castle_house',1,-60,-34],['hospital','hospital',1,32.5,6],['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
 function ensureRects(){
   for(const [kind,name,n,ax,az] of REQ_RECT){
     let have=placed.filter(e=>e.asset===name&&e.g).length;

@@ -2688,14 +2688,14 @@ function buildAreas(){
      const b=nearSpot(-45,40,2.6,{kind:'swings',gap:2.4},6);if(b){swings(b.x,b.z,.5)}}}
   // ── 都市エリア：GLBを縮尺1.0のまま、四角い敷地で通りに面して詰めて置く。高さ（9.6／21／30）の差でスカイラインをつくる ──
   // 北帯（中段の台地・本通りの北がわ）：階段（x=0）をはさんで、左右に高層。玄関は南（通り）向き
-  [['tower_apartment',-9.6],['office',-20.4],['studio_apartment',-30],['tower_apartment',9.6],['office',20.4]].forEach(([n,x])=>glbRect('building',n,x,6.0,{gap:1.2,maxd:3}));
+  [['tower_apartment',-9.6],['office',-20.4],['studio_apartment',-30],['tower_apartment',9.6],['office',20.4]].forEach(([n,x])=>glbRect('building',n,x*1.25,6.0,{gap:4.2,maxd:5}));
   glbRect('hospital','hospital',32.5,6.0,{gap:1.2,maxd:3});
   // 公共エリア：市役所（中央広場のわき・低地の広場に面して）
   {const c=glbRect('cityhall','city_hall',34,-10,{gap:1.2,maxd:5,rim:3});if(!c)console.error('市役所の置き場所がありません')}                                  // 病院（北帯の東はし）
   // 南帯（低地・本通りの南がわ）：商店街。コンビニ・カフェ・商業ビルを壁のように連ねる（2列目はその奥）
   {let cx=-19;[['studio_apartment','building'],['cafe','cafe'],['convenience_store','shop'],['office','building'],['tower_apartment','building'],['studio_apartment','building']].forEach(([n,k],i)=>{
-     const fp=GLB_FP[n],s=glbRect(k,n,cx+fp[0]/2,22.2,{gap:1.2,maxd:2.5});cx+=fp[0]+.6;if(s)cx=Math.max(cx,s.x+(s.e.hw||fp[0]/2)+.6)});}
-  [['office',10],['office',-6],['studio_apartment',24],['tower_apartment',-22]].forEach(([n,x])=>glbRect('building',n,x,32,{gap:1.2,maxd:5}));            // 2列目（奥）
+     const fp=GLB_FP[n],tall=n==='office'||n==='tower_apartment',s=glbRect(k,n,cx+fp[0]/2,22.2,{gap:tall?4.2:1.2,maxd:3});cx+=fp[0]+(tall?4:.6);if(s)cx=Math.max(cx,s.x+(s.e.hw||fp[0]/2)+.6)});}
+  [['office',10],['office',-6],['studio_apartment',24],['tower_apartment',-22]].forEach(([n,x])=>glbRect('building',n,x*1.2,34,{gap:4.2,maxd:7}));            // 2列目（奥）
 
   // ── 住宅街（中段・東）：二列の家が、それぞれ前の通り（コース）に玄関を向けて並ぶ。前に柵・門まわり、うらに庭 ──
   // ── 遊園地・観覧車・温泉（北東）：ひとまとまりの街区 ──
@@ -2738,7 +2738,7 @@ function contactShadows(){
     m.rotation.x=-Math.PI/2;m.scale.set(e.hw*2+3.2,e.hd*2+3.2,1);m.position.set(e.x,designH(e.x,e.z)+.05,e.z);m.userData.noLift=1;m.userData.flat=1;m.renderOrder=2;worldG.add(m)});
 }
 /* 四角い敷地の必須品：足りなければ、島ぜんたいを順に探して、条件をだんだんゆるめて置く */
-const REQ_RECT=[['seaside','beach_house',1,-24,36],['castle','castle_house',1,-60,-34],['hospital','hospital',1,32.5,6],['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
+const REQ_RECT=[['cafe','cafe',1,-5,24],['seaside','beach_house',1,-24,36],['castle','castle_house',1,-60,-34],['hospital','hospital',1,32.5,6],['cityhall','city_hall',1,34,-10],['building','office',3,-20,6],['house','single_story_house',1,45,3],['building','tower_apartment',3,-10,6],['house','standard_house',1,-62,0],['house','family_house',1,57,4],['house','log_house',1,45,34]];
 function ensureRects(){
   for(const [kind,name,n,ax,az] of REQ_RECT){
     let have=placed.filter(e=>e.asset===name&&e.g).length;
@@ -2906,9 +2906,9 @@ function townPlace(kind,w,d,tids,build,o={}){
 function townPlace1(kind,w,d,tid,build,o={}){
   const p=POS[String(tid)],h=HEAD[String(tid)];if(!p||!h)return null;
   const sides=o.sides||[1,-1];
-  for(const off of (o.offs||[8,10.5,13,16]).concat(o.offs?[]:[19,23]))for(const sd of sides){
+  for(const off of (o.offs||[8,10.5,13,16]).concat(o.offs?[17,20,24]:[19,23]))for(const sd of sides){
     const cx=p.x-h.z*sd*off,cz=p.z+h.x*sd*off;
-    const s=nearRect(cx,cz,{kind,w:w+.8,d:d+.8,gap:o.gap??1,rim:o.rim??1.5,mg:o.mg??.3,tol:o.tol??.8},o.maxd??7);
+    const s=nearRect(cx,cz,{kind,w:w+.8+(o.pad||0),d:d+.8+(o.pad||0),gap:o.gap??1,rim:o.rim??1.5,mg:o.mg??1.6,relax:true,tol:o.tol??.8},o.maxd??9);
     if(!s)continue;
     let hmax=-9,hmin=9;const ww=s.fx?d:w,dd=s.fx?w:d;
     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const y=designH(s.x+i/2*ww/2,s.z+j/2*dd/2);hmax=Math.max(hmax,y);hmin=Math.min(hmin,y)}
@@ -2996,7 +2996,7 @@ function buildTown(){
   townPlace('ubook',7,6,['U5','U9','U12'],T.book);
   // ── 社会人前半（マス21〜80）──
   areaSign(22,'社会人期','22〜42歳　マス21〜80','#7a6aa8');
-  townPlace('station',13,9,[30,34,38,26],T.station,{offs:[9,12,15]});
+  townPlace('station',13,9,[30,34,38,26],T.station,{offs:[9,12,15],pad:2.4});
   townPlace('cowork',8,6,[26,42,48,54],T.cowork);
   townPlace('wcafe',7,6,[28,44,50],T.cafe);
   townPlace('resto',8,6,[32,46,56],T.resto);
@@ -3004,7 +3004,7 @@ function buildTown(){
   // ── 後半戦（マス81〜135）──
   areaSign(92,'後半戦','45〜64歳　マス81〜135','#c9953a');
   townPlace('community',10,6.5,[100,104,108,96],T.community,{offs:[9,12,15]});
-  townPlace('hall',10,6.5,[112,116,120,124],T.hall,{offs:[9,12,15]});
+  townPlace('hall',10,6.5,[112,116,120,124],T.hall,{offs:[9,12,15],pad:2});
   townPlace('shops',12,6,[96,128,132,102],T.shops,{offs:[8,10.5,13]});
   townPlace('bighouse',9,7.5,[118,126,130,106],T.house,{offs:[9,12,15]});
   // ── 老後（マス136〜150）──
@@ -3012,7 +3012,8 @@ function buildTown(){
   townPlace('onsen',10,7.5,[140,143,142,146],T.onsen,{offs:[8,10.5,13]});
   townPlace('clinic',8,6,[137,139,144],T.clinic);
   townPlace('salon',8,6,[141,145,147],T.salon);
-  townPlace('lighthouse',4.5,4.5,[133,142,146,148],T.light,{offs:[6,8,10]});
+  {for(const x0 of [-30,-14,-48,0,-60]){let z=-48;while(z>-90&&islM(x0,z)>7.6)z-=.5;                           // 灯台：北の海岸ぎわ
+     const e=prop('lighthouse',x0,z,3.3,()=>{const g=new THREE.Group();g.userData.lifted=1;g.position.set(x0,designH(x0,z),z);TW.light(g,4.5,4.5);worldG.add(g);occ.push({g});return g},[],true);if(e){TOWN.push({kind:'lighthouse',x:x0,z,tid:0});break}}}
 }
 
 /* ===== 水辺・崖・小物（改修 C）===== */
@@ -3366,7 +3367,7 @@ function canPlaceRect(x,z,o){
   for(const q of allPts)if(Math.abs(q.x-x)<hw+gap+TH&&Math.abs(q.z-z)<hd+gap+TH)return false;       // マス（正方形ブロック）に近すぎない
   if(riverDist(x,z)<Math.hypot(hw,hd)+RIVER.w/2+.8)return false;
   const mg=o.mg??.4;
-  for(const q of placed){if(q.hw){if(Math.abs(q.x-x)<q.hw+hw+mg&&Math.abs(q.z-z)<q.hd+hd+mg)return false}
+  for(const q of placed){if(q.hw){const m2=(o.w>=7&&q.hw>=3.5&&!q.deco&&!o.relax)?Math.max(mg,.42*Math.min(o.w,q.hw*2)):mg;if(Math.abs(q.x-x)<q.hw+hw+m2&&Math.abs(q.z-z)<q.hd+hd+m2)return false}   // 建物どうしは幅の約4割は離す
     else{const cx=Math.max(Math.abs(q.x-x)-hw,0),cz=Math.max(Math.abs(q.z-z)-hd,0);if(Math.hypot(cx,cz)<q.r+mg)return false}}
   return true;
 }

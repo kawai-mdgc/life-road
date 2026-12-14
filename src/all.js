@@ -2619,15 +2619,15 @@ function sideSpot(n,sd,r,o={}){                          // マスnの横（道�
   for(const extra of [0,1.3,2.6,4,6]){for(const s of [sd,-sd]){const d=r+gap+.3+extra,x=p.x-h.z*s*d,z=p.z+h.x*s*d;if(canPlace(x,z,r,o))return{x,z,s,n}}}
   return null;
 }
-function okProp(x,z,r,ign=[]){                           // 小物を置いてよい場所か（道・川・島の外・ほかの物をさける）
-  if(islM(x,z)<r+3.5||!zoneOk(x,z,r,'land')||!flatOk(x,z,r))return false;
+function okProp(x,z,r,ign=[],loose=false){                           // 小物を置いてよい場所か（道・川・島の外・ほかの物をさける）
+  if(islM(x,z)<r+3.5||!zoneOk(x,z,r,'land')||(!loose&&!flatOk(x,z,r)))return false;
   for(const q of allPts)if((q.x-x)**2+(q.z-z)**2<(r+1.95)**2)return false;
   if(riverDist(x,z)<r+RIVER.w/2+.5)return false;
   for(const q of placed){if(ign.includes(q))continue;if((q.x-x)**2+(q.z-z)**2<(q.r+r)**2)return false}
   return true;
 }
-function prop(kind,x,z,r,mk,ign=[]){                       // 小物をひとつ置く（置けなければ何もしない）
-  if(!okProp(x,z,r,ign))return null;const e=reg(kind,x,z,r,{gap:0,deco:true});e.g=mk();return e;
+function prop(kind,x,z,r,mk,ign=[],loose=false){                       // 小物をひとつ置く（置けなければ何もしない）
+  if(!okProp(x,z,r,ign,loose))return null;const e=reg(kind,x,z,r,{gap:0,deco:true});e.g=mk();return e;
 }
 function padAt(x,z,r,col=0xe6d8b8,h=.14){                  // 地面にしく丸い舗装（石畳・校庭など）
   const P=new Parts();P.cyl(r,r+.15,h,28,col,0,h/2,0);const g=P.build(worldG);g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh)o.userData.flat=1});return g;
@@ -2789,9 +2789,44 @@ function decal(kind,x,z,r,o={}){                           // 地面にはる模
   if(!o.w){const u=top.map;u.repeat.set(1,1)}
   worldG.add(m);e.g=m;return e;
 }
+/* コースぞいの飾り：芝生の街区だけ。コースの外側（輪の外・本線の両側）に、木・花壇・植え込みを間をあけて置く。
+   置けない所（建物・川・舗装の上）は okProp がはじくので、何も起きない */
+const DECOR_SKIP=new Set(['shop','plaza','ridge','leisure']);
+function ribbonDecor(){
+  const kinds=['round','sakura','round','pine','autumn'];let n=0,k=0;
+  for(const pre in RIB.chains){const ch=RIB.chains[pre].slice(1,-1).filter(id=>POS[id]);
+    ch.forEach((id,i)=>{
+      if(i%2!==(pre==='main'?1:0))return;
+      const p=POS[id],h=HEAD[id];if(!h||DECOR_SKIP.has(districtAt(p.x,p.z).id))return;
+      k++;const t=k%5,first=k%2?1:-1;
+      for(const d of [3.9,4.6,5.4])for(const sd of [first,-first]){
+        const x=p.x-h.z*sd*d,z=p.z+h.x*sd*d;let e=null;
+        if(t===0||t===3)e=prop('tree',x,z,1.5,()=>tree(x,z,kinds[(k>>1)%kinds.length],.75+.05*(k%4)),[],true);
+        else if(t===1)e=prop('bed',x,z,1.3,()=>propFlowerbed(x,z,2.2,Math.atan2(h.x,h.z)+1.5708),[],true);
+        else e=prop('bush',x,z,.9,()=>propBush(x,z,.9+.1*(k%3)),[],true);
+        if(e){n++;return}
+      }
+    })}
+  // 輪の内側（コースにかこまれた芝生）：真ん中に木、まわりに花壇と植え込み
+  for(const pre in RIB.chains){if(pre==='main')continue;
+    const poly=RIB.chains[pre].map(id=>[POS[id].x,POS[id].z]);if(DECOR_SKIP.has(districtAt(poly[4][0],poly[4][1]).id))continue;
+    let cx=0,cz=0;poly.forEach(q=>{cx+=q[0];cz+=q[1]});cx/=poly.length;cz/=poly.length;
+    const inside=(x,z)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+    let m=0;
+    for(const [dx,dz,t] of [[0,0,0],[2.6,0,1],[-2.6,0,2],[0,2.6,1],[0,-2.6,2],[1.8,1.8,2],[-1.8,-1.8,1],[3.6,0,2],[-3.6,0,1]]){
+      const x=cx+dx,z=cz+dz;if(!inside(x,z)||m>=5)continue;let e=null;
+      if(t===0)e=prop('tree',x,z,1.5,()=>tree(x,z,kinds[(m+k)%kinds.length],.85),[],true);
+      else if(t===1)e=prop('bed',x,z,1.2,()=>propFlowerbed(x,z,1.8,m*.9),[],true);
+      else e=prop('bush',x,z,.8,()=>propBush(x,z,1,[0xff9ec4,0xffd36b,0xb69cff][m%3]),[],true);
+      if(e){m++;n++}
+    }
+  }
+  window.__decorCount=n;
+}
 function buildProps(){
   paintLandUse();                                            // まず地面の絵（街区の舗装・広場・芝生）を描く
   lampsAlong(4,148,9,1);                                     // 街灯：コースに沿って決まった間隔でだけ
+  ribbonDecor();                                             // コースぞいの木・花壇・植え込み（画像のような、かわいい帯の縁どり）
   // 木は意味のある場所だけ：高級住宅街の庭・温泉の森・川ぞい・丘のふもと（ランダムなばらまきはしない）
   grove('pine',-45,-47,4,4.5,1,1.3);grove('round',20,-52,4,5,.95,1.2);grove('autumn',2,-52,4,5,.95,1.2);
   grove('autumn',77,-34,3,3,.9,1.1);grove('sakura',48,-40,3,3.5,.9,1.15);

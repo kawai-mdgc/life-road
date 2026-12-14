@@ -38,7 +38,7 @@ function glbBldg(kind,name,x,z,r,o={}){                        // GLBの建物�
   const g=new THREE.Group();g.position.set(s.x,0,s.z);worldG.add(g);s.e.g=g;s.e.asset=name;occ.push({g});glbSwap(g,name,{r,face:true});return s;
 }
 /* GLBを縮尺1.0のまま、四角い敷地で置く。正面はいちばん近いマス（通り）に向ける */
-const GLB_FP={kindergarten:[13.5,9.5],university:[20.2,11.5],library:[11,8.6],station:[13.5,7.8],lookout:[9.6,9.6],lighthouse:[4.8,4.8],school:[14.1,15],wedding_standard:[8.7,12],wedding_luxury:[12.5,15.6],police_station:[10.8,9.3],fountain:[6.5,6.5],bench:[2,.9],flower_bed:[3.5,1.5],amusement_park:[12,9],ferris_wheel:[10.8,4.2],castle_house:[8.6,8.1],hot_spring:[13.4,8.5],beach_house:[11.8,11.8],city_hall:[12.1,10.2],office:[9.9,10.4],tower_apartment:[9.8,8.4],studio_apartment:[8.0,7.1],cafe:[8.6,9.2],convenience_store:[11.2,9.6],hospital:[11.3,9.5],bank:[9.9,9.2],standard_house:[9.4,9.2],family_house:[10.6,9.6],log_house:[11.3,9.5],single_story_house:[11.9,9.5]};
+const GLB_FP={merry_go_round:[9.2,9.2],kindergarten:[13.5,9.5],university:[20.2,11.5],library:[11,8.6],station:[13.5,7.8],lookout:[9.6,9.6],lighthouse:[4.8,4.8],school:[14.1,15],wedding_standard:[8.7,12],wedding_luxury:[12.5,15.6],police_station:[10.8,9.3],fountain:[6.5,6.5],bench:[2,.9],flower_bed:[3.5,1.5],amusement_park:[12,9],ferris_wheel:[10.8,4.2],castle_house:[8.6,8.1],hot_spring:[13.4,8.5],beach_house:[11.8,11.8],city_hall:[12.1,10.2],office:[9.9,10.4],tower_apartment:[9.8,8.4],studio_apartment:[8.0,7.1],cafe:[8.6,9.2],convenience_store:[11.2,9.6],hospital:[11.3,9.5],bank:[9.9,9.2],standard_house:[9.4,9.2],family_house:[10.6,9.6],log_house:[11.3,9.5],single_story_house:[11.9,9.5]};
 function glbRect(kind,name,cx,cz,o={}){
   const fp=GLB_FP[name],sc=o.s||1;if(!fp)return null;
   const s=nearRect(cx,cz,{kind,w:fp[0]*sc,d:fp[1]*sc,gap:o.gap??1.2,mg:o.mg,rim:o.rim},o.maxd||6);if(!s)return null;
@@ -212,7 +212,7 @@ function ribbonDecor(){
   window.__decorCount=n;
 }
 function buildProps(){
-  if(DM){paintLandUse();buildDecorDM();return}                  // 設計図モード：飾りは design/decor.js のルール配置だけ（ばらまき・ランダムな林はなし）
+  if(DM){paintLandUse();buildDecorDM();buildVillagers();return}                  // 設計図モード：飾りは design/decor.js のルール配置だけ（ばらまき・ランダムな林はなし）
   paintLandUse();                                            // まず地面の絵（街区の舗装・広場・芝生）を描く
   lampsAlong(4,148,9,1);                                     // 街灯：コースに沿って決まった間隔でだけ
   ribbonDecor();                                             // コースぞいの木・花壇・植え込み（画像のような、かわいい帯の縁どり）

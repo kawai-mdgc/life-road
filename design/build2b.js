@@ -38,6 +38,7 @@ f('police_p','警察署 駐車場','parking',null,790,655,9,6,{area:3,parent:'po
 // 上部中央・右上（高台・遊園地）
 f('lookout','展望台','tower','lookout',610,70,10,10,{area:4,need:'新規GLB'});
 f('amuse','遊園地','amuse','amusement_park',790,110,16,12,{area:4});
+f('merry','メリーゴーランド','amuse','merry_go_round',705,118,10,10,{area:4,parent:'amuse'});
 f('ferris','観覧車','amuse','ferris_wheel',935,85,12,12,{area:4,parent:'amuse'});
 // 右・後半戦
 f('lux1','高級マンション1','mansion','tower_apartment',1185,450,9,9,{area:4});

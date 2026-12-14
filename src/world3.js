@@ -87,7 +87,7 @@ function update(){
     const s=(c.baseScale||1)*(Cam.is2D?1.9:1);c.g.scale.setScalar(s);
     c.seatG.children.forEach(d=>{if(!tweens.length)d.position.y=Math.abs(Math.sin(tAcc*2+(d.userData.ph||0)))*.015});
   }
-  if(window.islandTick)islandTick(tAcc);glbTick(dt);
+  if(window.islandTick)islandTick(tAcc);glbTick(dt);if(typeof villagerTick==='function')villagerTick(dt,tAcc);
   sway.forEach(g=>{g.rotation.z=Math.sin(tAcc*1.2+g.userData.ph)*.03});
   birdsTick(dt,performance.now()/1000);clouds.forEach(c=>{c.visible=!Cam.is2D;c.position.x+=c.userData.sp*dt;if(c.position.x>270)c.position.x=-270});
   if(bankCoin)bankCoin.rotation.z+=dt*1.5;

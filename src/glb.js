@@ -42,7 +42,15 @@ function glbBakeFerris(root,tint){                        // 観覧車：本体�
   for(let i=0;i<10;i++){const gn=node('ferris_wheel_Gondola_'+i);if(!gn)continue;const gp=wp(gn),gg=new THREE.Group();gg.position.copy(gp.clone().sub(wpos));gg.userData.gond=1;wg.add(gg);part('ferris_wheel_Gondola_'+i,gg,gp)}
   return{g:grp,bb};
 }
-function glbTick(dt){SPIN.forEach(w=>{w.rotation.z+=dt*.22;w.children.forEach(c=>{if(c.userData.gond)c.rotation.z=-w.rotation.z})})}
+function glbBakeSpin(root,tint){                           // メリーゴーランド：土台はそのまま、回る部分（merry_spin）だけ別にして回す
+  root.updateMatrixWorld(true);
+  const inSpin=o=>{for(let q=o;q;q=q.parent)if(q.name==='merry_spin')return true;return false};
+  const a=glbBake(root,tint,o=>!inSpin(o)),b=glbBake(root,tint,o=>inSpin(o));
+  const grp=new THREE.Group(),sp=new THREE.Group();sp.userData.spinY=1;
+  a.g.children.slice().forEach(m=>grp.add(m));b.g.children.slice().forEach(m=>sp.add(m));grp.add(sp);
+  return{g:grp,bb:a.bb.clone().union(b.bb)};
+}
+function glbTick(dt){SPIN.forEach(w=>{if(w.userData.spinY){w.rotation.y+=dt*.55;return}w.rotation.z+=dt*.22;w.children.forEach(c=>{if(c.userData.gond)c.rotation.z=-w.rotation.z})})}
 function glbLoad(name,tint,tkey,cb){
   const key=name+(tkey||'');
   let e=GLBC[key];
@@ -50,7 +58,7 @@ function glbLoad(name,tint,tkey,cb){
   e=GLBC[key]={t:null,q:[cb],fail:false};
   if(typeof THREE.GLTFLoader==='undefined'){e.fail=true;return}
   new THREE.GLTFLoader().load('assets/'+name+'.glb',gl=>{
-    try{e.t=name==='ferris_wheel'?glbBakeFerris(gl.scene,tint):glbBake(gl.scene,tint)}catch(err){e.fail=true;console.warn('GLB bake failed',name,err);return}
+    try{e.t=name==='ferris_wheel'?glbBakeFerris(gl.scene,tint):name==='merry_go_round'?glbBakeSpin(gl.scene,tint):glbBake(gl.scene,tint)}catch(err){e.fail=true;console.warn('GLB bake failed',name,err);return}
     e.q.forEach(f=>f(e.t));e.q=[];
     clearTimeout(GLBC.__t);GLBC.__t=setTimeout(()=>{if(window.__worldCheck){worldG.updateMatrixWorld(true);window.__worldCheck=checkWorld()}},2500);   // モデルが入れかわったあとで、配置チェックをやりなおす
   },undefined,()=>{e.fail=true});
@@ -70,7 +78,7 @@ function glbSwap(g,name,o={}){
     if(o.face)g.rotation.y=faceRoad(g.position.x,g.position.z);
     g.updateMatrixWorld(true);
     const oc=occ.find(q=>q.g===g);if(oc)oc.box=new THREE.Box3().setFromObject(g).expandByScalar(.5);
-    w.traverse(q=>{if(q.userData.spinWheel)SPIN.push(q)});
+    w.traverse(q=>{if(q.userData.spinWheel||q.userData.spinY)SPIN.push(q)});
     if(o.done)o.done(w,sxz);
   });
 }

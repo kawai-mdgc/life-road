@@ -54,18 +54,22 @@ Cam.set2D=on=>{scene.fog.near=on?9e4:FOG_N;scene.fog.far=on?1e5:FOG_F;if(skyDome
 
 /* ---------- 操作：ドラッグ回転・ホイール／ピンチでズーム（タッチ対応） ---------- */
 function bindInput(c){
-  const ptrs=new Map();let pinch=0;
-  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}Sound.resume()});
+  const ptrs=new Map();let pinch=0;let tap=null;
+  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=ptrs.size===1?{x:e.clientX,y:e.clientY,t:performance.now()}:null;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}Sound.resume()});
   c.addEventListener('pointermove',e=>{
     const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
     if(ptrs.size===2){
       const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoomBy(pinch/d);pinch=d;
     }else if(ptrs.size===1){
-      if(Cam.is2D){const s=2*(Cam.H/Cam.zoom2)/innerHeight;Cam.pan.x-=dx*s;Cam.pan.z-=dy*s}
+      if(Cam.is2D){Cam.panGoal=null;const s=2*(Cam.H/Cam.zoom2)/innerHeight;Cam.pan.x-=dx*s;Cam.pan.z-=dy*s}
       else{Cam.userAz-=dx*.006;Cam.userEl=clamp(Cam.userEl+dy*.005,.2,1.45)}
     }
   });
-  const up=e=>{ptrs.delete(e.pointerId);pinch=0};
+  const up=e=>{
+    if(Cam.is2D&&tap&&e.type==='pointerup'&&ptrs.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8&&performance.now()-tap.t<500){   // 2Dマップ：タップした地点へ視線をうつす
+      const Hh=Cam.H/Cam.zoom2,wx=Cam.pan.x+((e.clientX/innerWidth)*2-1)*Hh*aspect(),wz=Cam.pan.z+((e.clientY/innerHeight)*2-1)*Hh;
+      Cam.panGoal=new V3(wx,0,wz)}
+    tap=null;ptrs.delete(e.pointerId);pinch=0};
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
   c.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(e.deltaY*.0012))},{passive:false});
 }
@@ -108,6 +112,7 @@ function updateCamera(dt,cur){
   let tgt,az,el,dist;
   if(Cam.title){Cam.userAz+=dt*.1;tgt=new V3(0,0,-10);az=Cam.userAz;el=.66;dist=250}
   else if(Cam.is2D){
+    if(Cam.panGoal){Cam.pan.lerp(Cam.panGoal,1-Math.exp(-dt*9));if(Cam.pan.distanceTo(Cam.panGoal)<.15)Cam.panGoal=null}
     camO.position.set(Cam.pan.x,300,Cam.pan.z);camO.up.set(0,0,-1);camO.lookAt(Cam.pan.x,0,Cam.pan.z);return;
   }else if(Cam.island){tgt=new V3(0,0,-10);az=Cam.userAz;el=Cam.userEl;dist=Cam.userDist}      // 島ぜんたいを見わたす（ドラッグで回す・ホイールでズーム）
   else if(Cam.peek&&cars[Cam.peek.id]){                                   // とびカメラ：ほかの人（自分も）の表情・現在地をのぞく

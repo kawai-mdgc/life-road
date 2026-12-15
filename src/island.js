@@ -75,7 +75,7 @@ function riverCarve(x,z,h){
   let md=1e9,mi=0;const P=RIVER.pts;
   for(let i=0;i<=RIV_END;i++){const d=(P[i].x-x)**2+(P[i].z-z)**2;if(d<md){md=d;mi=i}}
   const d=Math.sqrt(md),hw=RIVER.w/2+.5;
-  if(d<hw+3){const bed=RWY[mi]-.9,k=1-sm(hw,hw+2.6,d);h=lerpN(h,bed,k)}
+  if(d<hw+7){const bed=RWY[mi]-1.4;h=lerpN(h,Math.max(h,RWY[mi]+.7),1-sm(hw+2.2,hw+7,d));h=lerpN(h,bed,1-sm(hw-.1,hw+.9,d))}      // 地面をほって、川をながす：岸はほぼ垂直、水面より高い岸
   const sp=RIVER.src,ds=Math.hypot(x-sp.x,z-sp.z);
   if(ds<10){h=lerpN(h,Math.max(h,RWY[0]+.55),(1-sm(5.2,9,ds))*sm(hw-.8,hw+1.4,d));h=lerpN(h,RWY[0]-1.5,1-sm(3.7,4.7,ds))}      // はじまりの池：まわりをすこし高くして、ふちから急にくぼませる
   for(const p of PONDS){const dp=Math.hypot(x-p.x,z-p.z);if(dp<p.r+4.6){h=lerpN(h,p.wy+2.0,1-sm(p.r+.3,p.r+4.6,dp));h=lerpN(h,p.wy-1.3,1-sm(p.r-.3,p.r+.15,dp))}}      // まわりを平らな陸にして、池のふちだけ急にくぼませる
@@ -135,7 +135,7 @@ function buildIsland(){
   const S=1.25;let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;
   for(let z=IFLD.z0;z<IFLD.z0+IFLD.nz*IFLD.s;z+=5)for(let x=IFLD.x0;x<IFLD.x0+IFLD.nx*IFLD.s;x+=5)if(islM(x,z)>-4){bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);bz0=Math.min(bz0,z);bz1=Math.max(bz1,z)}
   const x0=Math.floor((bx0-8)/S)*S,z0=Math.floor((bz0-8)/S)*S,nx=Math.ceil((bx1-x0+8)/S)+1,nz=Math.ceil((bz1-z0+8)/S)+1,N=nx*nz;
-  const pos=new Float32Array(N*3),col=new Float32Array(N*3),type=new Uint8Array(N),hg=new Float32Array(N);
+  const nrw=new Float32Array(N),pos=new Float32Array(N*3),col=new Float32Array(N*3),type=new Uint8Array(N),hg=new Float32Array(N);
   const YG=new THREE.Color(0xa9de3c),DG=new THREE.Color(0x3fb83c),grass=new THREE.Color(GROUND_BASE),tmp=new THREE.Color(),sand=new THREE.Color(SAND_COL),rockC=new THREE.Color(0xb7ad98),MUD=new THREE.Color(0xa87a48);
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
     const k=j*nx+i,x=x0+i*S,z=z0+j*S,m=islM(x,z);let px=x,pz=z,py,tp=0;
@@ -147,12 +147,12 @@ function buildIsland(){
     const sc=pz-coastZ(px);if(sc>-1)tmp.lerp(sand,sm(-1,1.5,sc));
     if(py<SEA_Y+.8)tmp.lerp(sand,.9);
     if(m>1.2){const sp=RIVER.src,ds=Math.hypot(px-sp.x,pz-sp.z),dr=riverDist(px,pz);                   // 草→茶色の土→水：川と、川のはじまりの池のまわり
-      const kk=Math.max(1-sm(RIVER.w/2+.6,RIVER.w/2+2.0,dr),1-sm(4.8,6.8,ds));if(kk>0)tmp.lerp(MUD,kk*.95)}
+      const kk=Math.max(1-sm(RIVER.w/2+.6,RIVER.w/2+2.0,dr),1-sm(4.8,6.8,ds));if(kk>0){tmp.lerp(MUD,kk*.95);nrw[k]=kk}}
     col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b;
   }
   const idx=[];for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;if(type[a]===2&&type[b]===2&&type[c]===2&&type[d]===2)continue;idx.push(a,c,b,b,c,d)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
-  {const nr=geo.attributes.normal,rock=new THREE.Color(0xa59f8e);for(let k=0;k<N;k++){const ny=nr.getY(k);if(ny<.8){const t=Math.min(1,(.8-ny)*3);tmp.setRGB(col[k*3],col[k*3+1],col[k*3+2]).lerp(rock,t);col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b}}}
+  {const nr=geo.attributes.normal,rock=new THREE.Color(0xa59f8e),wallC=new THREE.Color(0x96673a);for(let k=0;k<N;k++){const ny=nr.getY(k);if(ny<.8){const t=Math.min(1,(.8-ny)*3);tmp.setRGB(col[k*3],col[k*3+1],col[k*3+2]).lerp(rock.clone().lerp(wallC,nrw[k]),t);col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b}}}
   const lmat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   if(LU){const uv=new Float32Array(N*2);for(let k=0;k<N;k++){uv[k*2]=(pos[k*3]-LU.x0)*LU.S/LU.W;uv[k*2+1]=1-(pos[k*3+2]-LU.z0)*LU.S/LU.H}geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));lmat.map=LU.tex;
     lmat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>','vec4 lu=texture2D(map,vUv);lu=mapTexelToLinear(lu);diffuseColor.rgb*=vColor*(1.0-lu.a)+lu.rgb;{float cd=distance(vUv,vec2('+((0-LU.x0)*LU.S/LU.W).toFixed(4)+','+(1-(-8-LU.z0)*LU.S/LU.H).toFixed(4)+'));float k=1.0-smoothstep(0.0,'+(34*LU.S/LU.W).toFixed(4)+',cd);float gr=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));diffuseColor.rgb=mix(vec3(gr),diffuseColor.rgb,1.0+0.45*k)*(1.0+0.05*k);}diffuseColor.rgb*=0.955+0.09*(0.5+0.25*sin(vUv.x*38.0+sin(vUv.y*23.0)*1.7)+0.25*sin(vUv.y*31.0-vUv.x*17.0));')}}      // 土地利用の絵：色のある所は舗装、透明な所は芝生（頂点の色）
@@ -282,12 +282,12 @@ const WUT={value:0};
 function waterShade(m,kind){
   m.onBeforeCompile=sh=>{sh.uniforms.uWT=WUT;
     sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    const depth=kind==='river'?'float e=abs(vUv.x*2.0-1.0);gl_FragColor.rgb*=mix(0.80,1.06,smoothstep(0.1,1.0,e));'
-      :'gl_FragColor.rgb*=mix(1.0,0.84,smoothstep(70.0,300.0,length(vWP.xz)));';
-    const wave=kind==='river'?'float w=sin(vWP.x*0.9+uWT*1.1)*sin(vWP.z*0.8-uWT*0.9);gl_FragColor.rgb*=0.95+0.06*w;'
-      :'float w=sin(vWP.x*0.07+uWT*0.4)*sin(vWP.z*0.06-uWT*0.3);gl_FragColor.rgb*=0.94+0.07*w;';
+    const depth=kind==='river'?'float e=abs(vUv.x*2.0-1.0);gl_FragColor.rgb*=mix(0.93,1.05,smoothstep(0.1,1.0,e));'
+      :'gl_FragColor.rgb*=mix(1.0,0.93,smoothstep(70.0,300.0,length(vWP.xz)));';
+    const wave=kind==='river'?'float w=sin(vWP.x*0.9+uWT*1.1)*sin(vWP.z*0.8-uWT*0.9);gl_FragColor.rgb*=0.975+0.04*w;'
+      :'float w=sin(vWP.x*0.07+uWT*0.4)*sin(vWP.z*0.06-uWT*0.3);gl_FragColor.rgb*=0.975+0.04*w;';
     sh.fragmentShader='uniform float uWT;varying vec3 vWP;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
-      depth+wave+'float gl=sin(vWP.x*3.4+uWT*1.9)*sin(vWP.z*3.0-uWT*1.4)*sin((vWP.x+vWP.z)*1.2+uWT*0.8);gl=smoothstep(0.8,0.97,gl);gl_FragColor.rgb+=vec3(1.0,0.97,0.84)*gl*0.6;\n#include <dithering_fragment>')};
+      depth+wave+'float gl=sin(vWP.x*3.4+uWT*1.9)*sin(vWP.z*3.0-uWT*1.4)*sin((vWP.x+vWP.z)*1.2+uWT*0.8);gl=smoothstep(0.86,0.98,gl);gl_FragColor.rgb+=vec3(1.0,0.97,0.84)*gl*0.4;\n#include <dithering_fragment>')};
 }
 /* ---- 魚：川と海のうかぶ小さな魚（背中が水面から見える） ---- */
 const FISH=[];

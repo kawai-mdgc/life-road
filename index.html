@@ -2355,7 +2355,7 @@ function fountainFx(g,w){
   const R=(hi.x-lo.x)/2,H=hi.y-lo.y,cx=(hi.x+lo.x)/2,cz=(hi.z+lo.z)/2,y0=lo.y;
   const fx=new THREE.Group();fx.position.set(cx,y0,cz);fx.userData.fx=1;g.add(fx);
   const gm=new THREE.SphereGeometry(1,8,6),wm=new THREE.MeshBasicMaterial({color:0xcdeeff,transparent:true,opacity:.85,depthWrite:false});
-  const drops=[],N=48,topY=H*.86,waterY=H*.24;
+  const drops=[],N=0,topY=H*.86,waterY=H*.24;
   for(let i=0;i<N;i++){const m=new THREE.Mesh(gm,wm);m.scale.setScalar(R*.045);m.userData.noLift=1;fx.add(m);drops.push({m,a:i/N*Math.PI*2,ph:(i*.618)%1,reach:R*(.5+.12*(i%4)),up:topY})}
   const rm=new THREE.RingGeometry(.86,1,28),rings=[];
   for(let i=0;i<3;i++){const mt=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}),m=new THREE.Mesh(rm,mt);m.rotation.x=-Math.PI/2;m.position.y=waterY+.03;fx.add(m);rings.push({m,mt,ph:i/3})}
@@ -2375,7 +2375,7 @@ function glbBakeFountain(root,tint){                      // 噴水：水の線�
   mt.onBeforeCompile=sh=>{sh.uniforms.uT=JET_U.uT;
     sh.vertexShader='varying vec3 vJ;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvJ=position;');
     sh.fragmentShader='uniform float uT;varying vec3 vJ;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
-      'float ph=length(vJ.xz)*2.2+vJ.y*1.1-uT*5.0;float st=sin(ph*3.14159);if(st<-.45)discard;gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),smoothstep(.2,1.,st)*.6);gl_FragColor.a*=.75+.25*st;\n#include <dithering_fragment>')};
+      'float ph=length(vJ.xz)*2.2+vJ.y*1.1-uT*2.0;float st=sin(ph*3.14159);if(st<-.45)discard;gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),smoothstep(.2,1.,st)*.6);gl_FragColor.a*=.75+.25*st;\n#include <dithering_fragment>')};
   const grp=new THREE.Group();a.g.children.slice().forEach(m=>grp.add(m));
   b.g.children.forEach(m=>{m.material=mt;m.userData.noLift=1;grp.add(m)});
   return{g:grp,bb:a.bb.clone().union(b.bb)};

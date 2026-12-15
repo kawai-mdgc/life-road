@@ -69,7 +69,7 @@ function islandInit(){                                    // 道ができた直�
 
 /* ---- 地形の高さ ---- */
 function hBase(x,z){return designH(x,z)}
-let RWY=[],RIV_END=0,FALL_I=0,PLAT=[];                    // 川の水面の高さ、川の終わり、滝の位置、ならした土地
+const MOUTH_FOAM=[];let MOUTH=null,RWY=[],RIV_END=0,FALL_I=0,PLAT=[];                    // 川の水面の高さ、川の終わり、滝の位置、ならした土地
 const PONDS=[];                                            // 池：{x,z,r,wy}  くぼませて水をはる
 function riverCarve(x,z,h){
   let md=1e9,mi=0;const P=RIVER.pts;
@@ -161,6 +161,9 @@ function buildIsland(){
   // ---- 島の側面：面取りブロックを積んだ、土台（芝は上面と薄い縁だけ） ----
   const cont=islContour(360),cols=[];{let acc=0,last=cont[0];cols.push({p:cont[0]});for(let i=1;i<=cont.length;i++){const q=cont[i%cont.length];acc+=Math.hypot(q[0]-last[0],q[1]-last[1]);last=q;if(acc>=1.1){cols.push({p:q});acc=0}}}
   cols.forEach((c,i)=>{const a=cols[(i+cols.length-1)%cols.length].p,b=cols[(i+1)%cols.length].p;let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;let nx_=tz,nz_=-tx;if(nx_*(c.p[0]-ISL_C.x)+nz_*(c.p[1]-ISL_C.z)<0){nx_=-nx_;nz_=-nz_}c.t=[tx,tz];c.n=[nx_,nz_];c.rim=Hfull(c.p[0],c.p[1])});
+  {const P=RIVER.pts,e=P[RIV_END],q=P[Math.max(0,RIV_END-3)],dl=Math.hypot(e.x-q.x,e.z-q.z)||1,dx=(e.x-q.x)/dl,dz=(e.z-q.z)/dl;      // 川の河口：海ぞいの崖を、川はばぶん切りさげて滝にする
+    let k=0;while(k<10&&islM(e.x+dx*k,e.z+dz*k)>.05)k+=.25;MOUTH={x:e.x+dx*k,z:e.z+dz*k,dx,dz,y:RWY[RIV_END]};
+    cols.forEach(c=>{const d=Math.hypot(c.p[0]-MOUTH.x,c.p[1]-MOUTH.z),hw=RIVER.w/2+.2;if(d<hw+2.4){const t=1-sm(hw,hw+2.4,d);c.rim=c.rim+(SEA_Y-.4-c.rim)*t}})}
   {const LH=1.45,pal=[[0xf0d9ab,0xf4dfb4,0xecd09a],[0xe3c08a,0xe8c894,0xdcb67c],[0xcf9f68,0xd8a974,0xc79560],[0xb98551,0xc4905a,0xae7b49],[0xa5784a,0xb0834f,0x9a6e42]],rockP=[0xc2b8a8,0xb3a999,0xa89e90];
     // 側面は、輪郭にそって一枚につながった壁。芝のふちはぷっくり張り出し、土はオレンジ茶の1色＋ブロックの縦の継ぎ目
     const FLOOR=SEA_Y-1.7,bands=[{pts:c=>LIP_PTS(c.rim),col:()=>0x6fdc34,sh:LIP_SH}];
@@ -205,6 +208,11 @@ function buildIsland(){
     const fg=new THREE.PlaneGeometry(RIVER.w*.92,yTop-yBot+.5),fm=mesh(fg,FALL_M,(f.x+f2.x)/2,(yTop+yBot)/2+.1,(f.z+f2.z)/2,worldG);fm.rotation.y=Math.atan2(dx,dz)+Math.PI/2*0;fm.userData.noLift=1;fm.userData.flat=1;fm.lookAt(fm.position.x+dx,fm.position.y,fm.position.z+dz);
     for(let i=0;i<4;i++){const rk=propRock(f.x+dz/dl*(RIVER.w/2+.9)*(i%2?1:-1)+dx/dl*i*.8,f.z-dx/dl*(RIVER.w/2+.9)*(i%2?1:-1),1+Math.random()*.7);rk.userData.noLift=1;rk.position.y=Hfull(rk.position.x,rk.position.z)-.3}
   }
+  if(MOUTH){const M=MOUTH,e=RIVER.pts[RIV_END],H=M.y-SEA_Y+.3,ang=Math.atan2(M.dx,M.dz),w=RIVER.w*.94;                // 河口の滝：崖から海へ
+    const ex=new THREE.Mesh(new THREE.PlaneGeometry(w,Math.hypot(M.x-e.x,M.z-e.z)+.2),RIV_M);ex.rotation.x=-Math.PI/2;ex.rotation.z=-ang;ex.position.set((M.x+e.x)/2,M.y+.02,(M.z+e.z)/2);ex.userData.flat=1;ex.userData.noLift=1;worldG.add(ex);
+    const sh=new THREE.Mesh(new THREE.PlaneGeometry(w,H),FALL_M);sh.position.set(M.x,SEA_Y+H/2-.3,M.z);sh.rotation.y=ang;sh.userData.flat=1;sh.userData.noLift=1;worldG.add(sh);
+    const fm=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.9});
+    for(let i=0;i<9;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.5+((i*7)%4)*.12,8,6),fm),o=(i-4)*w/9;f.position.set(M.x+M.dz*o+M.dx*.5,SEA_Y+.1,M.z-M.dx*o+M.dz*.5);f.userData.noLift=1;f.userData.flat=1;worldG.add(f);MOUTH_FOAM.push(f)}}
   {const p=POS[BRIDGE_N],h=HEAD[BRIDGE_N],g=new THREE.Group(),L=Math.max(RIVER.half*2,14);g.position.copy(p);g.rotation.y=Math.atan2(-h.z,h.x);g.userData.lifted=1;       // 橋：クリーム色の石のアーチ橋（コースと一体）
     const cream=mat(0xf6e6c2,18),dk=mat(0xe6d2a6,14),bedY=RWY[iB]-.9-p.y;
     mesh(new THREE.BoxGeometry(L,1.1,3.7),cream,0,-1.1,0,g);
@@ -308,7 +316,7 @@ function fishTick(t,dt){
     const tl=f.g.userData.tail;if(tl)tl.rotation.y=Math.sin(t*9+f.ph)*.5;
   });
 }
-function islandTick(t){WUT.value=t;fishTick(t,Math.min(.1,Math.max(0,t-(islandTick._p||t))));islandTick._p=t;                                   // 水面のやわらかな動き
+function islandTick(t){WUT.value=t;MOUTH_FOAM.forEach((f,i)=>f.scale.setScalar(1+.15*Math.sin(t*3+i)));fishTick(t,Math.min(.1,Math.max(0,t-(islandTick._p||t))));islandTick._p=t;                                   // 水面のやわらかな動き
   if(SEA_TEX){SEA_TEX.offset.x=t*.004;SEA_TEX.offset.y=t*.0026}
   if(SHORE_M)SHORE_M.opacity=.42+.12*Math.sin(t*1.3);
   if(WATER_TEX){WATER_TEX.offset.y=-t*.12}

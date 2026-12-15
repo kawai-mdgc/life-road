@@ -4938,8 +4938,8 @@ function buildStartPlaza(sp){
   g.position.set(sp.plaza.x,y,sp.plaza.z);g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);        // ローカル +x = 1マス目の方向
   const W=10.4,D=8.2,H=START_PLAZA_H;
   {const hh=h,sl=new THREE.Group();sl.userData.lifted=1;sl.userData.noLift=1;const c=POS[1];sl.position.set(c.x,designH(c.x,c.z),c.z);sl.rotation.y=Math.atan2(-hh.z,hh.x);worldG.add(sl);   // 1マス目〜門〜広場をなめらかにつなぐ床（マスの下には敷かない）
-   const slab=(d0,d1,w)=>{const m=mesh(new THREE.BoxGeometry(d1-d0,H+.35,w),mat(0xfff3dc,40),-(d0+d1)/2,(H-.35)/2,0,sl);m.receiveShadow=true};
-   slab(3.0,6.6,9.2)}
+   const slab=(d0,d1,w)=>{const m=mesh(new THREE.BoxGeometry(d1-d0,H+.32,w),mat(0xfff3dc,40),-(d0+d1)/2,(H-.35)/2-.015,0,sl);m.receiveShadow=true};
+   slab(1.7,6.6,9.2)}
   const base=mesh(new THREE.BoxGeometry(D,H,W),mat(0xf3ead8,40),0,H/2,0,g),rim=mesh(new THREE.BoxGeometry(D+.6,H*.6,W+.6),mat(0xfffaf0,40),0,H*.3,0,g);
   mesh(new THREE.BoxGeometry(D-1.0,.05,W-1.0),mat(0xffd9e4,30),0,H+.01,0,g);
   mesh(new THREE.BoxGeometry(D*.5,.06,3.0),mat(0xf08ab0,30),D*.25,H+.03,0,g);                       // 1マス目（門）へのびるピンクの道

@@ -118,7 +118,7 @@ async function checkVehicle(p){
 /* ---------- プレイヤー ---------- */
 function newPlayer(id,name,cpu,color,cloth,gender,look){
   look=look||{};
-  return{id,name,cpu,color,skin:look.skin,hair:look.hair,style:look.style,risk:Math.random(),newCar:false,wedding:0,cloth:cloth??color,gender:gender||'n',pos:'1',route:null,route2:null,cash:30000,notes:0,job:null,promo:0,qual:0,items:[],houses:[],stocks:[],
+  return{id,name,cpu,color,skin:look.skin,hair:look.hair,style:look.style,av3:look.av3||null,risk:Math.random(),newCar:false,wedding:0,cloth:cloth??color,gender:gender||'n',pos:'1',route:null,route2:null,cash:30000,notes:0,job:null,promo:0,qual:0,items:[],houses:[],stocks:[],
     spouse:false,lover:false,kids:0,pets:0,grand:0,skip:0,again:false,bonus:0,doubleNext:false,redShield:0,retired:false,
     president:false,abroad:false,memory:false,book:false,carLevel:0,coupon:false,booster:false,halfPay:false,astroUsed:false,
     finished:false,rank:0,lastRoll:0,report:[],spouseInfo:null,petList:[],loverInfo:null,affairInfo:null,kidList:[],jobless:0,spouseJobless:0,weddingCar:0,vstage:'stroller',oldVeh:null,route3:null,route4:null,joy:0,happy:100,bizTitle:'',settled:false,inJail:false,bonusTotal:0,chased:false,jobRank:0,tickets:[]};

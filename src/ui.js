@@ -9,7 +9,8 @@ const DEF_STYLE={m:'short',f:'long',n:'tuft'};
 const GENDERS=[['m','👦 男の子'],['f','👧 女の子'],['n','🧑 ひみつ']];
 const defAv=i=>({gender:i%2?'f':'m',cloth:CLOTH_COLS[(i*5+1)%CLOTH_COLS.length],car:CAR_COLS[i%CAR_COLS.length],skin:SKIN_COLS[1],hair:HAIR_COLS[i%4],style:DEF_STYLE[i%2?'f':'m']});
 const cleanAv=(a,i=0)=>{const g='mfn'.includes(a&&a.gender)&&a&&a.gender?a.gender:'n';return{gender:g,cloth:CLOTH_COLS.includes(a&&a.cloth)?a.cloth:CLOTH_COLS[0],car:CAR_COLS.includes(a&&a.car)?a.car:CAR_COLS[i%CAR_COLS.length],
-  skin:SKIN_COLS.includes(a&&a.skin)?a.skin:SKIN_COLS[1],hair:HAIR_COLS.includes(a&&a.hair)?a.hair:HAIR_COLS[1],style:HAIR_STYLES.some(x=>x[0]===(a&&a.style))?a.style:DEF_STYLE[g]}};
+  skin:SKIN_COLS.includes(a&&a.skin)?a.skin:SKIN_COLS[1],hair:HAIR_COLS.includes(a&&a.hair)?a.hair:HAIR_COLS[1],style:HAIR_STYLES.some(x=>x[0]===(a&&a.style))?a.style:DEF_STYLE[g],
+  av3:av3Clean(a&&a.av3,g,HAIR_STYLES.some(x=>x[0]===(a&&a.style))?a.style:DEF_STYLE[g])}};
 let AV=[],selRow=0;
 const DEF_NAME=['あなた','タロウ','ハナ','ケン','ミキ','ソラ'];
 const ITEM_ICON={health:'🏥',car:'🚗',fire:'🔥',sec:'🛡️',turbo:'🎟️',coin:'🪙',back:'⏪',nap:'😴',coupon:'🏷️',boost:'🎉',swap:'🔄',map:'🗺️',key:'🔑',watch:'⌚',neck:'💎',vcar:'🚙',paint:'🖼️',vase:'🏺',ball:'⚾',bonsai:'🌳',fossil:'🦖',meteor:'☄️',ukiyoe:'🌊',katana:'🗡️',wine:'🍷',goldcoin:'🪙',oldmap:'📜',figure:'🧸'};
@@ -501,36 +502,28 @@ $('#btnLog').onclick=()=>{logOn=!logOn;$('#logBox').classList.toggle('hidden',!l
 let avCb=null;
 function loadMe(){
   try{const s=JSON.parse(localStorage.getItem('liferoad_me')||'null');if(s){const a=cleanAv(s,0);a.name=String(s.name||'あなた').slice(0,8);return a}}catch(e){}
-  const g='mf'[rnd(2)];return{name:'あなた',gender:g,cloth:CLOTH_COLS[rnd(CLOTH_COLS.length)],car:CAR_COLS[rnd(CAR_COLS.length)],skin:SKIN_COLS[1],hair:HAIR_COLS[rnd(4)],style:DEF_STYLE[g]};
+  const g='mf'[rnd(2)];return{name:'あなた',gender:g,cloth:CLOTH_COLS[rnd(CLOTH_COLS.length)],car:CAR_COLS[rnd(CAR_COLS.length)],skin:SKIN_COLS[1],hair:HAIR_COLS[rnd(4)],style:DEF_STYLE[g],av3:av3FromStyle(DEF_STYLE[g],g)};
 }
 function saveMe(){try{localStorage.setItem('liferoad_me',JSON.stringify(AV[0]))}catch(e){}}
-let avTab='face';
-function renderAvatarEditor(){
-  const av=AV[0];
-  $('#avTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.t===avTab);b.onclick=()=>{avTab=b.dataset.t;Sound.click();renderAvatarEditor()}});
-  document.querySelectorAll('.avpane').forEach(e=>e.classList.toggle('hidden',e.dataset.t!==avTab));
-  $('#avGender').innerHTML=GENDERS.map(g=>`<button data-g="${g[0]}" class="${av.gender===g[0]?'pink':'alt'}">${g[1]}</button>`).join('');
-  $('#avGender').querySelectorAll('button').forEach(b=>b.onclick=()=>{av.gender=b.dataset.g;av.style=DEF_STYLE[av.gender];renderAvatarEditor()});
-  $('#avStyle').innerHTML=HAIR_STYLES.map(g=>`<button data-g="${g[0]}" class="${av.style===g[0]?'pink':'alt'}">${g[1]}</button>`).join('');
-  $('#avStyle').querySelectorAll('button').forEach(b=>b.onclick=()=>{av.style=b.dataset.g;renderAvatarEditor()});
-  [['swSkin',SKIN_COLS,'skin'],['swHair',HAIR_COLS,'hair']].forEach(([id,cols,key])=>{$('#'+id).innerHTML=cols.map(c=>`<span data-c="${c}" class="${av[key]===c?'sel':''}" style="background:${hex(c)}"></span>`).join('');
-    $('#'+id).querySelectorAll('span').forEach(e=>e.onclick=()=>{av[key]=+e.dataset.c;renderAvatarEditor()})});
-  $('#swCloth').innerHTML=CLOTH_COLS.map(c=>`<span data-c="${c}" class="${av.cloth===c?'sel':''}" style="background:${hex(c)}"></span>`).join('');
-  $('#swCar').innerHTML=CAR_COLS.map(c=>`<span data-c="${c}" class="${av.car===c?'sel':''}" style="background:${hex(c)}"></span>`).join('');
-  $('#swCloth').querySelectorAll('span').forEach(e=>e.onclick=()=>{av.cloth=+e.dataset.c;renderAvatarEditor()});
-  $('#swCar').querySelectorAll('span').forEach(e=>e.onclick=()=>{av.car=+e.dataset.c;renderAvatarEditor()});
-  $('#avPrev').src=renderAvatar(av);
-}
+
 function refreshAvIcon(){$('#avIconImg').src=renderAvatar(AV[0]);$('#avIconName').textContent=AV[0].name}
-function openAvatar(cb){avCb=cb;$('#avName').value=AV[0].name;renderAvatarEditor();$('#avModal').classList.remove('hidden')}
-function closeAvatar(){
-  AV[0].name=($('#avName').value.trim()||'あなた').slice(0,8);saveMe();
+/* アバター設定：アバター工房（avatar.html）をそのまま開き、「けってい」で選んだ見た目を受けとる */
+function avSendInit(){const f=$('#avFrame');if(f.contentWindow)f.contentWindow.postMessage({t:'av-init',av:AV[0]},location.origin)}
+function openAvatar(cb){avCb=cb;const f=$('#avFrame');
+  if(!f.dataset.on){f.dataset.on=1;f.src='avatar.html?embed=1'}else avSendInit();
+  $('#avModal').classList.remove('hidden')}
+function closeAvatar(av){
+  if(av){const name=String(av.name||'').trim().slice(0,8)||'あなた';AV[0]=cleanAv(av,0);AV[0].name=name;saveMe()}
   $('#avModal').classList.add('hidden');refreshAvIcon();
   const cb=avCb;avCb=null;if(cb)cb();
 }
+addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==$('#avFrame').contentWindow||!e.data)return;
+  if(e.data.t==='av-ready')avSendInit();
+  else if(e.data.t==='av-done')closeAvatar(e.data.av);
+  else if(e.data.t==='av-cancel')closeAvatar(null)});
 function buildTitle(){                                   // 保存済みのアバターを読み込む（なければランダム）
   AV[0]=loadMe();
-  $('#avIcon').onclick=()=>openAvatar(null);$('#avDone').onclick=closeAvatar;
+  $('#avIcon').onclick=()=>openAvatar(null);
   refreshAvIcon();
 }
 /* ---------- スマホ（iPhone・Android）向け：画面を消さない・拡大や引っぱり更新をおさえる・もどったら音を復帰 ---------- */

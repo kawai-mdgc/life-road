@@ -77,16 +77,10 @@ button.big{width:100%;font-size:1.15rem;padding:14px;margin:6px 0}
 .mem .st.ok{background:#bdf0c9;color:#0a7a45}
 #avIcon{position:fixed;top:10px;right:10px;z-index:60;background:#fffdf7ee;color:#3b2f4a;border:3px solid #fff;border-radius:18px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.2;box-shadow:var(--shadow)}
 #avIcon img{border-radius:10px;background:#eaf6ff}#avIcon span{font-size:.75rem;font-weight:900}#avIcon small{font-size:.62rem;color:#887}
-#avModal{position:fixed;inset:0;z-index:70;background:#0006;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
-#avModal .panel{max-width:520px;width:100%;margin:auto}
-.avrow{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
-#avPrev{background:#eaf6ff99;border-radius:14px;flex:none}
-.avside{flex:1;min-width:230px;text-align:left}
-.avtabs{display:flex;gap:4px;margin-bottom:6px}.avtabs button{flex:1;padding:8px 4px;font-size:.82rem;background:linear-gradient(#fff,#f3ead8);color:var(--ink);border-radius:12px 12px 4px 4px}
-.avtabs button.on{background:var(--pink);color:#fff}
-.avpane{min-height:150px}.avl{font-size:.8rem;font-weight:800;margin-top:6px}
+#avModal{position:fixed;inset:0;z-index:70;background:#0008;display:flex;align-items:center;justify-content:center;padding:10px}
+#avFrame{width:min(1240px,100%);height:min(900px,100%);border:0;border-radius:22px;background:#efe8d6;box-shadow:0 18px 50px #0006}
 #avModal,#titleScr,#cardBody,#cardBtns,#left,#testPanel,#groupPop .gp,#logBox{touch-action:pan-y;-webkit-overflow-scrolling:touch}#hand{touch-action:pan-x}
-@media(max-width:640px),(max-height:620px){#avModal{align-items:flex-start;padding:8px}#avPrev{width:150px;height:106px}.avside{min-width:100%}.avpane{min-height:128px}#avModal .prow{margin:2px 0 6px}#avDone{margin-top:4px!important;padding:11px}}
+@media(max-width:640px),(max-height:620px){#avModal{padding:0}#avFrame{border-radius:0;width:100%;height:100%}}
 #olResumeBox .rsinfo{font-size:.72rem;color:#776;margin:-2px 0 8px}#olResumeDel{color:#c4202a;text-decoration:underline;cursor:pointer;margin-left:6px}
 #rulesTxt{font-size:.8rem;text-align:left;margin-top:8px;line-height:1.6;color:#665}
 
@@ -338,22 +332,7 @@ button.alt{background:linear-gradient(#ffffff,#f3ead8)}
 <button id="skipBtn" class="hidden">⏭ スキップ</button>
 <div id="peekBar" class="hidden"><button id="pkPrev">◀</button><span id="pkName"></span><button id="pkNext">▶</button><button id="pkMode" class="alt">📍 現在地</button><button id="pkClose" class="pink">✕</button></div>
 <div id="podiumBar" class="hidden"></div><div id="photoFlash" class="hidden"></div>
-<div id="avModal" class="hidden">
- <div class="panel" id="avatarBox">
-  <div style="font-weight:900;font-size:1.1rem;margin-bottom:6px">🎨 アバター設定</div>
-  <div class="prow"><span>名前</span><input id="avName" type="text" maxlength="8" value="あなた"></div>
-  <div class="avrow">
-   <img id="avPrev" width="200" height="142" alt="アバターのプレビュー">
-   <div class="avside">
-    <div id="avTabs" class="avtabs"><button data-t="face">🙂 かお</button><button data-t="hair">💇 かみ</button><button data-t="wear">👕 服・車</button></div>
-    <div class="avpane" data-t="face"><div class="avl">せいべつ</div><div id="avGender" class="gbtn"></div><div class="avl">肌の色</div><div id="swSkin" class="sw"></div></div>
-    <div class="avpane" data-t="hair"><div class="avl">髪型</div><div id="avStyle" class="gbtn sm"></div><div class="avl">髪の色</div><div id="swHair" class="sw"></div></div>
-    <div class="avpane" data-t="wear"><div class="avl">服の色</div><div id="swCloth" class="sw"></div><div class="avl">車の色</div><div id="swCar" class="sw"></div></div>
-   </div>
-  </div>
-  <button id="avDone" class="pink big" style="margin-top:8px">OK</button>
- </div>
-</div>
+<div id="avModal" class="hidden"><iframe id="avFrame" title="アバター工房" src="about:blank"></iframe></div>
 
 <div id="mbar" class="hidden"><button id="mbPl" title="プレイヤー一覧">👥</button><div id="mbInfo"><div id="mbTop"><span id="mbName"></span><span id="mbMoney"></span></div><small id="mbSub"></small></div><button id="mbHand" title="カードを出す・しまう">🎴</button><button id="mbMenu" title="メニュー">☰</button></div>
 <div id="tools" class="hidden">
@@ -829,7 +808,7 @@ async function checkVehicle(p){
 /* ---------- プレイヤー ---------- */
 function newPlayer(id,name,cpu,color,cloth,gender,look){
   look=look||{};
-  return{id,name,cpu,color,skin:look.skin,hair:look.hair,style:look.style,risk:Math.random(),newCar:false,wedding:0,cloth:cloth??color,gender:gender||'n',pos:'1',route:null,route2:null,cash:30000,notes:0,job:null,promo:0,qual:0,items:[],houses:[],stocks:[],
+  return{id,name,cpu,color,skin:look.skin,hair:look.hair,style:look.style,av3:look.av3||null,risk:Math.random(),newCar:false,wedding:0,cloth:cloth??color,gender:gender||'n',pos:'1',route:null,route2:null,cash:30000,notes:0,job:null,promo:0,qual:0,items:[],houses:[],stocks:[],
     spouse:false,lover:false,kids:0,pets:0,grand:0,skip:0,again:false,bonus:0,doubleNext:false,redShield:0,retired:false,
     president:false,abroad:false,memory:false,book:false,carLevel:0,coupon:false,booster:false,halfPay:false,astroUsed:false,
     finished:false,rank:0,lastRoll:0,report:[],spouseInfo:null,petList:[],loverInfo:null,affairInfo:null,kidList:[],jobless:0,spouseJobless:0,weddingCar:0,vstage:'stroller',oldVeh:null,route3:null,route4:null,joy:0,happy:100,bizTitle:'',settled:false,inJail:false,bonusTotal:0,chased:false,jobRank:0,tickets:[]};
@@ -2418,6 +2397,200 @@ const OFFICE_GLB=['office','office','tower_apartment','studio_apartment','office
 const autumnTint=h=>c=>{const hsl={};c.getHSL(hsl);if(hsl.h>.17&&hsl.h<.48&&hsl.s>.15)c.setHSL(h,Math.min(1,hsl.s*1.15),hsl.l)};   // 緑の葉を紅葉の色にする
 
 function glbPreload(){['wedding_luxury','wedding_standard','city_hall','single_story_house','log_house','family_house','beach_house','castle_house'].forEach(n=>glbLoad(n,null,'',()=>{}))}   // 家カードの写真などで、すぐ使えるように先に読んでおく
+// ===== 新しいアバター（Blender製 assets/avatar.glb）=====
+// 人形（makeDoll）は、まず今までの簡易な人形を作り、avatar.glb を読み込めたら中身を新しいアバターに入れかえる。
+// 部品の組み合わせ（髪型・服・帽子・色・ポーズ）ごとに、頂点カラーの1つの形に焼きこんで使い回す（人が多くても軽い）。
+// 読み込みに失敗したときは、今までの人形のまま。
+const AV3={src:null,loading:false,fail:false,q:[],cache:{}};
+const AV3_S=.34;                                            // 全高 2.2 → 人形の高さ（今までの人形より2割ほど大きく）
+// 今までの髪型 → 新アバターの［前髪, うしろ髪, むすぶ］
+const AV3_STYLE={short:['swept','short'],spiky:['zigzag','short'],buzz:['open','short'],bob:['straight','bob'],long:['straight','long'],
+  pony:['center','short','pony'],bun:['center','short','topbun'],twin:['straight','short','twin'],tuft:['open','short','topbun']};
+const AV3_HAT={straw:'hat_straw',beret:'hat_beret',peaked:'hat_cap',helmet:'hat_cap'};
+// アバター設定（アバター工房と同じ着せ替え）。f=前髪 b=うしろ髪 t=むすぶ o=服 h=帽子 bk=背中 hd=持ち物 ck=ほっぺ ac=小物の色
+const AV3_OPT={f:[['zigzag','ジグザグ'],['swept','ななめ'],['swept_r','ななめ（はんたい）'],['straight','ぱっつん'],['center','まんなか分け'],['open','おでこ出し']],
+  b:[['short','ショート'],['bob','ボブ'],['long','ロング'],['flip','外ハネ']],
+  t:[['none','なし'],['pony','ポニーテール'],['twin','ツインテール'],['topbun','おだんご'],['twinbuns','ふたつおだんご'],['braids','みつあみ']],
+  o:[['sweater','セーター'],['hoodie','パーカー'],['tunic','チュニック'],['explorer','ジャケット'],['knight','よろい']],
+  h:[['none','なし'],['beret','ベレー'],['crown','おうかん'],['cap','キャップ'],['straw','むぎわら'],['wizard','まほう']],
+  bk:[['none','なし'],['cape','マント'],['backpack','リュック'],['wings','つばさ'],['satchel','かたかけ']],
+  hd:[['none','なし'],['sword','けん'],['star_wand','ほしのつえ'],['bouquet','はなたば'],['balloon','ふうせん']]};
+function av3FromStyle(style,g){const[f,b,t]=AV3_STYLE[style]||AV3_STYLE.short;return{f,b,t:t||'none',o:g==='f'?'tunic':'sweater',h:'none',bk:'none',hd:'none',ck:1,ac:0x8e6bff}}
+function av3Clean(a,g,style){                               // 保存・通信で受けとった見た目を、決まった選択肢だけにそろえる
+  const d=av3FromStyle(style,g),o={};
+  for(const k in AV3_OPT){const v=a&&a[k];o[k]=AV3_OPT[k].some(x=>x[0]===v)?v:d[k]}
+  o.ck=a&&a.ck===0?0:1;o.ac=typeof CLOTH_COLS!=='undefined'&&CLOTH_COLS.includes(a&&a.ac)?a.ac:d.ac;return o;
+}
+// 腕の向き（Blender 座標：+x 右手・+y 前・+z 上）。肘 e と手 h の行き先
+const AV3_POSE={down:{e:[.43,0,.72],h:[.56,.02,.52]},lap:{e:[.40,.06,.72],h:[.38,.24,.58]},hold:{e:[.43,.02,.72],h:[.56,.06,.53]},handle:{e:[.35,.14,.84],h:[.35,.30,.76]},up:{e:[.45,.02,1.2],h:[.5,.04,1.48]}};
+function av3Load(){
+  if(AV3.src||AV3.loading||AV3.fail)return;
+  if(typeof THREE==='undefined'||typeof THREE.GLTFLoader==='undefined'){AV3.fail=true;return}
+  AV3.loading=true;
+  new THREE.GLTFLoader().load('assets/avatar.glb',gl=>{
+    AV3.src=gl.scene;AV3.loading=false;
+    for(const k in portCache)delete portCache[k];               // 先に古い人形で撮った顔写真は撮りなおす
+    const q=AV3.q;AV3.q=[];q.forEach(f=>f());
+  },undefined,()=>{AV3.fail=true;AV3.loading=false;AV3.q=[]});
+}
+function av3Lin(hex){return new THREE.Color(hex).convertSRGBToLinear()}
+function av3Shade(c,k){const h={};c.getHSL(h);return c.clone().setHSL(h.h,h.s,Math.max(0,Math.min(1,h.l+k)))}
+// 組み合わせを決める
+function av3Spec(o){
+  const L=o.av3,hair=o.old?0xe9e9ee:(o.hair??0x4a3426),ride=AV3_RIDE[o.ride]?o.ride:null,pose=o.pose==='up'?'up':o.pose==='wave'?'wave':'down';
+  if(L){                                                     // アバター設定で選んだ見た目（職業の制服より優先）
+    const hat=L.h!=='none'?'hat_'+L.h:null,ht=L.t!=='none'&&!(hat&&/bun/.test(L.t))?L.t:null;
+    return{hf:L.f,hb:L.b,ht,hat,hatC:null,outfit:L.o,cloth:o.color??0x3f8cff,acc:L.ac,hair,skin:o.skin||0xffd9b3,pose,ride,
+      back:L.bk!=='none'?'back_'+L.bk:null,hand:L.hd!=='none'&&!ride?'hand_'+L.hd:null,cheek:L.ck!==0};
+  }
+  const look=o.job?LOOK[o.job]||{}:{};
+  const st=o.style||(o.gender==='m'?'short':o.gender==='f'?'long':'tuft');
+  const [hf,hb,ht0]=AV3_STYLE[st]||AV3_STYLE.short;
+  const hp=look.hat?look.hat.split(':'):[];
+  const hat=AV3_HAT[hp[0]]||null,hatC=hp[1]?parseInt(hp[1]):(hp[0]==='straw'?null:look.body??null);
+  const ht=ht0&&!(hat&&/bun/.test(ht0))?ht0:null;
+  const outfit=look.body!==undefined?'explorer':o.gender==='f'?'tunic':'sweater';
+  const cloth=look.body??o.color??0x3f8cff;
+  return{hf,hb,ht,hat,hatC,outfit,cloth,acc:o.color??cloth,hair,skin:o.skin||0xffd9b3,pose,ride,back:null,hand:null,cheek:true};
+}
+// 組み合わせを組み立てて、体と（手をふる）右腕に分けて焼きこむ
+function av3Bake(s){
+  const R=new THREE.Group(),src=AV3.src;
+  const take=n=>{const a=src.getObjectByName(n);if(!a)return null;const c=a.clone(true);R.add(c);return c};
+  const base=take('base'),hair=take(`hair_${s.hb}_${s.hf}`),tie=s.ht?take('tie_'+s.ht):null,hat=s.hat?take(s.hat):null,cloth=take('outfit_'+s.outfit);
+  if(s.back)take(s.back);const item=s.hand?take(s.hand):null;
+  R.updateMatrixWorld(true);
+  const N=n=>base.getObjectByName(n);
+  const armR=N('base_arm_R'),armL=N('base_arm_L'),elbR=N('base_elbow_R'),elbL=N('base_elbow_L');
+  if(cloth)for(const[a,e,sd]of[[armR,elbR,'R'],[armL,elbL,'L']]){
+    const up=cloth.getObjectByName(cloth.name+'_sleeve_'+sd),fo=cloth.getObjectByName(cloth.name+'_forearm_'+sd);if(up)a.attach(up);if(fo)e.attach(fo)}
+  const itemQ=item?item.getWorldQuaternion(new THREE.Quaternion()):null;if(item)elbR.attach(item);   // 持ち物は右手といっしょに動く
+  // 色：素材名（skin_… / hair_… / cloth_… など）ごとに差しかえる
+  const col={skin:av3Lin(s.skin),hair:av3Lin(s.hair),hairT:av3Lin(s.hair),cloth:av3Lin(s.cloth),accent:av3Lin(s.acc)};
+  col.hair2=av3Shade(col.hair,-.08);col.cloth2=av3Shade(col.cloth,-.06);
+  if(s.hatC!=null){col.hat=av3Lin(s.hatC);col.hat2=av3Shade(col.hat,-.08)}
+  R.traverse(o=>{if(!o.isMesh)return;const role=o.material.name.replace(/_[0-9a-f]{6}$/,'');if(col[role]){o.material=o.material.clone();o.material.color.copy(col[role])}});
+  // 腕の向き：pv の「下向き」を Blender 座標の点 b へ向ける
+  const DOWN=new V3(0,-1,0);
+  const aim=(pv,b)=>{R.updateMatrixWorld(true);
+    const t=new V3(b[0],b[2],-b[1]),p=pv.getWorldPosition(new V3());
+    const dir=t.sub(p).normalize().applyQuaternion(pv.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+    pv.quaternion.setFromUnitVectors(DOWN,dir)};
+  const rd=s.ride&&AV3_RIDE[s.ride];
+  const side=(p,k)=>[p[0]*k,p[1],p[2]];
+  if(rd&&s.pose==='down'){const P=AV3_POSE[rd.arm];aim(armR,side(P.e,1));aim(elbR,side(P.h,1));aim(armL,side(P.e,-1));aim(elbL,side(P.h,-1))}   // 乗りもの：ハンドルを持つ／ひざの上
+  else{
+    const P=s.pose==='down'?(item?AV3_POSE.hold:AV3_POSE.down):AV3_POSE.up,D=AV3_POSE.down;
+    aim(armR,side(P.e,1));aim(elbR,side(P.h,1));
+    const PL=s.pose==='up'?P:D;aim(armL,side(PL.e,-1));aim(elbL,side(PL.h,-1));
+  }
+  if(item){R.updateMatrixWorld(true);item.quaternion.copy(elbR.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(itemQ))}   // 持ち物の向きはそのまま
+  const legs=[N('base_leg_R'),N('base_leg_L')];
+  if(rd){if(rd.legs)legs.forEach(l=>l.rotation.x=1.35)}                                                     // 座る：足を前へ曲げる（隠すときは焼かない）
+  else for(const[l,k]of[[legs[0],1],[legs[1],-1]]){l.position.x+=k*.04;l.rotation.y=-k*.18}             // 立つ：足を少し開いて、つま先を外へ
+  R.updateMatrixWorld(true);
+  const under=(o,a)=>{for(let q=o;q;q=q.parent)if(q===a)return true;return false};
+  const cheeks=[N('base_cheek_R'),N('base_cheek_L')];
+  const inArm=o=>under(o,armR),hide=o=>(rd&&!rd.legs&&legs.some(l=>under(o,l)))||(!s.cheek&&cheeks.some(c=>under(o,c)));
+  if(s.pose!=='wave')return{body:glbBake(R,null,o=>!hide(o)),arm:null};
+  const sh=armR.getWorldPosition(new V3());
+  const arm=glbBake(R,null,inArm);arm.g.children.forEach(m=>m.geometry.translate(-sh.x,-sh.y,-sh.z));
+  return{body:glbBake(R,null,o=>!inArm(o)&&!hide(o)),arm,sh};
+}
+// 人形の中身にする部品（人形の座標：前が +x）
+function av3Parts(o){
+  const s=av3Spec(o),key=JSON.stringify(s);
+  const b=AV3.cache[key]||(AV3.cache[key]=av3Bake(s));
+  const out=[],c=new THREE.Group(),dy=s.ride?-AV3_HIP*AV3_S:0;c.rotation.y=-Math.PI/2;c.scale.setScalar(AV3_S);c.position.y=dy;c.add(b.body.g.clone(true));out.push(c);   // 乗るときは、こしの高さを人形の原点（座面）にそろえる
+  if(b.arm){                                                    // 手をふる右腕：肩を軸に横へふる（rotation.x）
+    const pv=new THREE.Group();pv.position.set(-b.sh.z*AV3_S,b.sh.y*AV3_S+dy,b.sh.x*AV3_S);
+    const a=new THREE.Group();a.rotation.y=-Math.PI/2;a.scale.setScalar(AV3_S);a.add(b.arm.g.clone(true));pv.add(a);out.push(pv);out.wave=pv}
+  out.forEach(q=>q.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}}));
+  return out;
+}
+function makeDoll(o){
+  const d=makeDollOld(o);
+  if(AV3.fail)return d;
+  const old=d.children.slice();
+  const swap=()=>{let n;try{n=av3Parts(o)}catch(e){console.warn('avatar3d',e);return}
+    old.forEach(c=>d.remove(c));delete d.userData.wave;
+    n.forEach(c=>d.add(c));if(n.wave)d.userData.wave=n.wave};
+  if(AV3.src)swap();else{AV3.q.push(swap);av3Load()}
+  return d;
+}
+
+// ===== 乗りもの（アバター工房と同じ形・同じ乗り方）=====
+// 工房の寸法（全高 2.2 のアバターに合わせた単位・前が +z）で作り、ゲームの向き（前が +x）と大きさに直して置く。
+// y=座面の高さ　k=工房での体の縮尺　z=体の前後の位置　legs=足を曲げて座る(1)／隠す(0)　arm=腕の形　ds=ゲームでの人形の大きさ　plat=家族が立つ台つき
+const AV3_RIDE={stroller:{y:.62,k:.62,z:0,legs:0,arm:'down',ds:.6},bike:{y:.95,k:.8,z:-.32,legs:1,arm:'handle',ds:.85},
+  chair:{y:.62,k:1,z:-.05,legs:1,arm:'lap',ds:.95,plat:1},echair:{y:.66,k:1,z:-.05,legs:1,arm:'lap',ds:.95,plat:1},
+  scooter:{y:.82,k:1,z:-.3,legs:1,arm:'handle',ds:.95,plat:1},car:{legs:0,arm:'down'}};
+const AV3_HIP=.48,AV3_PLAT=.065;
+const av3RideScale=t=>{const r=AV3_RIDE[t];return AV3_S*r.ds/r.k};
+function av3Seat(t){const r=AV3_RIDE[t],vs=av3RideScale(t);return{y:(r.plat?AV3_PLAT:0)+r.y*vs,x:r.z*vs}}
+// 角の丸い箱：箱の頂点を、内側の箱から半径rの球面に押し出して作る
+function av3RBox(w,h,d,r){
+  r=Math.max(0,Math.min(r,w/2-.002,h/2-.002,d/2-.002));
+  if(r<.004)return new THREE.BoxGeometry(w,h,d);
+  const s=3,n=2*s+1,g=new THREE.BoxGeometry(1,1,1,n,n,n),P=g.attributes.position,N=g.attributes.normal,H=[w/2,h/2,d/2];
+  const mp=(u,hh)=>{const t=(u+.5)*n;return t<=s?-hh+r*t/s:t>=s+1?hh-r+r*(t-s-1)/s:-hh+r+(t-s)*(2*hh-2*r)};
+  const p=new V3(),q=new V3(),dv=new V3();
+  for(let i=0;i<P.count;i++){
+    p.set(mp(P.getX(i),H[0]),mp(P.getY(i),H[1]),mp(P.getZ(i),H[2]));
+    q.set(Math.max(-H[0]+r,Math.min(H[0]-r,p.x)),Math.max(-H[1]+r,Math.min(H[1]-r,p.y)),Math.max(-H[2]+r,Math.min(H[2]-r,p.z)));
+    dv.subVectors(p,q);if(dv.lengthSq()<1e-12)continue;dv.normalize();
+    p.copy(q).addScaledVector(dv,r);P.setXYZ(i,p.x,p.y,p.z);N.setXYZ(i,dv.x,dv.y,dv.z);
+  }
+  g.computeBoundingSphere();return g;
+}
+const av3Hex=c=>typeof c==='number'?c:parseInt(c.slice(1),16);
+const av3Sh=(c,f)=>{const x=new THREE.Color(av3Hex(c));x.lerp(f<0?new THREE.Color(0,0,0):new THREE.Color(1,1,1),Math.abs(f));return x.getHex()};
+function vB(par,w,h,d,c,x,y,z,o={}){
+  const r=o.r??Math.min(w,h,d)*.12;
+  const k='vb'+[w,h,d,r].map(v=>v.toFixed(3)).join();
+  const m=mesh(G_(k,()=>av3RBox(w,h,d,r)),mat(av3Hex(c),20),x,y,z,par);
+  if(o.rx)m.rotation.x=o.rx;if(o.ry)m.rotation.y=o.ry;if(o.rz)m.rotation.z=o.rz;m.castShadow=o.cast!==false;m.receiveShadow=true;return m;
+}
+// 車輪：ゲームは車輪を rotation.z で回すので、回す軸がゲームの z（工房の x）になるように包む
+function vWheel(v,x,y,z,r,t){
+  const wg=new THREE.Group();wg.position.set(x,y,z);wg.rotation.y=-Math.PI/2;v.add(wg);
+  const tm=mesh(G_('vw'+r+'|'+t,()=>new THREE.TorusGeometry(r,t,10,28)),mat(0x2e2e36,20),0,0,0,wg);tm.castShadow=true;
+  vB(wg,r*.5,r*.5,t*1.6,'#e6e6e6',0,0,0,{r:r*.12});for(const a of[0,Math.PI/2])vB(wg,t*.8,r*1.9,t*.8,'#cfcfd6',0,0,0,{rz:a,r:.01});
+  v.wheels.push(wg);return wg;
+}
+const AV3_VEH={
+  stroller(v,c){
+    vB(v,.9,.46,1.1,c,0,.72,0,{r:.12});vB(v,.74,.05,.94,av3Sh(c,-.35),0,.96,0,{r:.02,cast:false});
+    vB(v,1,.62,.1,'#ffffff',0,1.22,-.56,{r:.04});vB(v,1,.1,.56,'#ffffff',0,1.52,-.33,{rx:.35,r:.04});
+    for(const sd of[-1,1]){vB(v,.07,.9,.07,'#dcdce2',sd*.4,1.18,-.78,{rx:-.45,r:.02});for(const z of[-.42,.42]){vB(v,.06,.42,.06,'#cfcfd6',sd*.4,.36,z,{r:.02});vB(v,.12,.28,.28,'#2e2e36',sd*.46,.14,z,{r:.1})}}
+    vB(v,.9,.08,.08,'#4a4a55',0,1.56,-.98,{r:.03})},
+  bike(v,c){
+    vWheel(v,0,.42,.78,.38,.06);vWheel(v,0,.42,-.78,.38,.06);
+    vB(v,.08,.08,1.12,c,0,.78,.06,{rx:.08,r:.03});vB(v,.08,.08,1.0,c,0,.55,.05,{rx:-.45,r:.03});vB(v,.08,.08,.8,c,0,.42,-.4,{r:.03});
+    vB(v,.08,.58,.08,c,0,.66,-.32,{rx:-.2,r:.03});vB(v,.07,.56,.07,'#cfcfd6',0,.68,.72,{rx:.28,r:.02});
+    vB(v,.07,.26,.07,'#4a4a55',0,1.02,.62,{r:.02});vB(v,.72,.07,.07,'#33333c',0,1.14,.6,{r:.03});vB(v,.28,.09,.38,'#33333c',0,.93,-.38,{r:.04});
+    vB(v,.44,.28,.32,'#c98a4b',0,1.0,.9,{r:.05});for(const sd of[-1,1])vB(v,.18,.05,.1,'#44444c',sd*.2,.3,-.05,{r:.02})},
+  chair(v,c){
+    vB(v,.8,.1,.7,c,0,.56,0,{r:.04});vB(v,.8,.72,.1,c,0,.95,-.36,{r:.04});
+    for(const sd of[-1,1]){vB(v,.08,.06,.6,'#44444c',sd*.44,.86,0,{r:.02});vB(v,.07,.5,.07,'#9a9aa6',sd*.44,.6,-.3,{r:.02});vB(v,.08,.08,.24,'#33333c',sd*.38,1.32,-.5,{r:.03});
+      vWheel(v,sd*.52,.46,-.08,.44,.05);vB(v,.06,.22,.06,'#9a9aa6',sd*.3,.24,.36,{r:.02});vB(v,.08,.16,.16,'#2e2e36',sd*.3,.08,.38,{r:.06})}
+    vB(v,.6,.05,.22,'#44444c',0,.17,.52,{r:.02})},
+  echair(v,c){
+    vB(v,.62,.3,.56,'#33334a',0,.32,-.04,{r:.06});vB(v,.84,.12,.72,c,0,.6,0,{r:.05});vB(v,.84,.74,.12,c,0,1.0,-.36,{r:.05});
+    for(const sd of[-1,1]){vB(v,.1,.08,.6,'#33333c',sd*.46,.9,0,{r:.03});vB(v,.16,.62,.62,'#2e2e36',sd*.46,.31,-.12,{r:.24});vB(v,.06,.26,.26,'#e6e6e6',sd*.55,.31,-.12,{r:.05});vB(v,.12,.24,.24,'#2e2e36',sd*.3,.12,.4,{r:.09})}
+    vB(v,.05,.16,.05,'#222222',.46,1.0,.24,{r:.02});vB(v,.11,.11,.11,'#ff4d5a',.46,1.1,.24,{r:.05});vB(v,.6,.05,.22,'#44444c',0,.16,.54,{r:.02})},
+  scooter(v,c){
+    vB(v,.8,.14,1.5,c,0,.27,0,{r:.06});vB(v,.66,.32,.32,c,0,.46,.62,{r:.1});vB(v,.6,.24,.42,'#33334a',0,.46,-.52,{r:.06});
+    vB(v,.1,.36,.1,'#cfcfd6',0,.52,-.28,{r:.03});vB(v,.64,.12,.58,'#f4efe0',0,.76,-.3,{r:.05});vB(v,.64,.5,.1,'#f4efe0',0,1.06,-.58,{r:.04});
+    vB(v,.1,.72,.1,'#dcdce2',0,.82,.5,{rx:-.35,r:.03});vB(v,.72,.08,.08,'#33333c',0,1.18,.38,{r:.03});vB(v,.5,.3,.34,'#c98a4b',0,.78,.82,{r:.05});
+    for(const sd of[-1,1])for(const z of[-.52,.52])vB(v,.14,.34,.34,'#2e2e36',sd*.42,.17,z,{r:.12})}
+};
+function av3Veh(t,color){
+  const v=new THREE.Group();v.wheels=[];
+  const L=new THREE.Group();L.rotation.y=Math.PI/2;L.scale.setScalar(av3RideScale(t));L.wheels=v.wheels;v.add(L);
+  if(AV3_RIDE[t].plat){L.position.y=AV3_PLAT;vB(v,1.5,.05,.8,0x8d8d99,0,.04,0,{r:.02,cast:false})}   // 家族が立つ台
+  AV3_VEH[t](L,color);return v;
+}
 /* ===== 街区表（島の設計図）=====
    島を「街区＝水平な区画」に分け、1か所に書く。ここから ①地形の段（高さ）②擁壁 ③階段の両端 ④地面の舗装 を作る。
    ・tier があるものは、その長方形を水平な段（low/mid/high）にする（あとに書いたものが優先。書かれていない所は mid）
@@ -4660,7 +4833,7 @@ function updatePolice(dt){
 }
 
 /* ---------- 人形（ピン） ---------- */
-const lookOf=c=>c?{color:c.cloth,gender:c.gender,skin:c.skin,hair:c.hair,style:c.style}:{};
+const lookOf=c=>c?{color:c.cloth,gender:c.gender,skin:c.skin,hair:c.hair,style:c.style,av3:c.av3}:{};
 const LOOK={
  '会社員':{body:0x2a3b6e,acc:['tie','bag']},'販売員':{body:0xffffff,acc:['apron:0xff9a3d']},'コック':{body:0xffffff,hat:'toque'},
  '美容師':{body:0x222222,acc:['pouch']},'大工':{body:0xd98c2b,hat:'helmet:0xffd23f',acc:['belt']},'バス運転手':{body:0x2e5aa8,hat:'peaked:0x1d2f58',acc:['glove']},
@@ -4677,7 +4850,7 @@ const LOOK={
  '公認会計士':{body:0x3a3a4a,acc:['tie','glasses','calc']},'漫画家':{body:0xf2c94c,hat:'beret:0x8a2a2a',acc:['pen']},
  'ゲームクリエイター':{body:0x3fb5d9,acc:['pad']},'プロスポーツ選手':{body:0xff6a2b,acc:['ball']},'宇宙飛行士':{body:0xf4f4f4,hat:'visor'}
 };
-function makeDoll(o){
+function makeDollOld(o){
   const g=new THREE.Group(),look=o.job?LOOK[o.job]||{}:{};
   const body=look.body??o.color;
   const male=o.gender==='m',skin=o.skin||0xffd9b3;
@@ -4811,10 +4984,6 @@ function addWheel(v,x,y,z,r,w=.08,col=0x222222){
   const h=mesh(new THREE.CylinderGeometry(r*.5,r*.5,w+.02,4),mat(0xdddddd,120),0,0,0,g);h.rotation.x=Math.PI/2;
   v.add(g);v.wheels.push(g);return g;
 }
-function tube(v,a,b,r,col){                 // x-y 平面の2点を結ぶ棒
-  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
-  const m=mesh(new THREE.CylinderGeometry(r,r,len,6),mat(col,90),(a[0]+b[0])/2,(a[1]+b[1])/2,a[2]||0,v);m.rotation.z=Math.atan2(dy,dx)-Math.PI/2;return m;
-}
 function buildCarModel(color){
   const v=new THREE.Group();v.wheels=[];
   mesh(new THREE.BoxGeometry(1.5,.3,.8),mat(color,100),0,.32,0,v);
@@ -4843,71 +5012,11 @@ function buildWeddingCar(){                    // ウェディングカー：白
   [-.3,.3].forEach(z=>mesh(new THREE.SphereGeometry(.06,6,6),mat(0xffd9e8,60),-.78,.44,z,v));
   return v;
 }
-function buildStroller(color){                // ベビーカー（0〜4歳）
-  const v=new THREE.Group();v.wheels=[];
-  mesh(new THREE.BoxGeometry(.62,.1,.46),mat(color,90),0,.38,0,v);
-  mesh(new THREE.BoxGeometry(.08,.34,.46),mat(color,90),-.26,.58,0,v);
-  const canopy=mesh(new THREE.SphereGeometry(.34,12,8,0,Math.PI*2,0,Math.PI/2),mat(0xffffff,80),-.06,.62,0,v);canopy.scale.set(1,.85,1.2);
-  [-.2,.2].forEach(z=>tube(v,[-.3,.45,z],[-.55,.82,z],.025,0xdddddd));
-  const bar=mesh(new THREE.CylinderGeometry(.03,.03,.5,8),mat(0xdddddd,90),-.55,.82,0,v);bar.rotation.x=Math.PI/2;
-  [-.2,.2].forEach(z=>{tube(v,[.2,.36,z],[.28,.12,z],.022,0xcccccc);tube(v,[-.2,.38,z],[-.28,.15,z],.022,0xcccccc)});
-  [[.28,.1,.26,.1],[.28,.1,-.26,.1],[-.28,.14,.28,.14],[-.28,.14,-.28,.14]].forEach(a=>addWheel(v,a[0],a[1],a[2],a[3],.07));
-  return v;
-}
-function buildBike(color){                    // 自転車（5〜17歳）
-  const v=new THREE.Group();v.wheels=[];
-  addWheel(v,.55,.3,0,.3,.05);addWheel(v,-.55,.3,0,.3,.05);
-  const f=color;
-  tube(v,[-.55,.3],[-.05,.3],.025,f);tube(v,[-.05,.3],[-.22,.66],.025,f);tube(v,[-.55,.3],[-.22,.66],.025,f);
-  tube(v,[-.05,.3],[.4,.62],.025,f);tube(v,[-.22,.66],[.4,.62],.025,f);tube(v,[.4,.62],[.55,.3],.025,0xcccccc);
-  const hb=mesh(new THREE.CylinderGeometry(.025,.025,.5,6),mat(0x222222,60),.42,.72,0,v);hb.rotation.x=Math.PI/2;
-  mesh(new THREE.BoxGeometry(.26,.05,.14),mat(0x222222,40),-.24,.69,0,v);
-  mesh(new THREE.BoxGeometry(.24,.14,.3),mat(0xb98550,40),.62,.52,0,v);          // 前かご
-  return v;
-}
-function buildChair(color){                   // 車椅子（70歳〜・免許返納）
-  const v=new THREE.Group();v.wheels=[];
-  mesh(new THREE.BoxGeometry(1.5,.05,.8),mat(0x8d8d99,40),0,.04,0,v);            // 家族が立つ台
-  mesh(new THREE.BoxGeometry(.5,.07,.5),mat(color,90),0,.36,0,v);
-  mesh(new THREE.BoxGeometry(.07,.46,.5),mat(color,90),-.25,.6,0,v);
-  [-.27,.27].forEach(z=>{mesh(new THREE.BoxGeometry(.4,.05,.05),mat(0x333344,60),0,.52,z,v);tube(v,[-.36,.8,z*.9],[-.5,.98,z*.9],.025,0x333344)});
-  mesh(new THREE.BoxGeometry(.2,.04,.4),mat(0x333344,60),.34,.2,0,v);
-  [-.3,.3].forEach(z=>addWheel(v,-.08,.34,z,.3,.05));
-  [-.2,.2].forEach(z=>addWheel(v,.3,.1,z,.08,.05));
-  return v;
-}
-function buildEChair(color){                  // 電動車椅子：バッテリーとジョイスティックつき
-  const v=new THREE.Group();v.wheels=[];
-  mesh(new THREE.BoxGeometry(1.5,.05,.8),mat(0x8d8d99,40),0,.04,0,v);
-  mesh(new THREE.BoxGeometry(.56,.2,.46),mat(0x333344,60),0,.22,0,v);                 // バッテリー
-  mesh(new THREE.BoxGeometry(.54,.08,.5),mat(color,90),0,.4,0,v);
-  mesh(new THREE.BoxGeometry(.08,.5,.5),mat(color,90),-.26,.66,0,v);
-  [-.28,.28].forEach(z=>mesh(new THREE.BoxGeometry(.44,.05,.06),mat(0x333344,60),0,.56,z,v));
-  mesh(new THREE.CylinderGeometry(.025,.025,.14,6),mat(0x222222,60),.2,.62,.28,v);mesh(new THREE.SphereGeometry(.04,8,6),mat(0xff4d5a,90),.2,.7,.28,v);   // ジョイスティック
-  mesh(new THREE.BoxGeometry(.2,.04,.4),mat(0x333344,60),.38,.22,0,v);
-  [-.3,.3].forEach(z=>addWheel(v,-.1,.22,z,.22,.08));
-  [-.22,.22].forEach(z=>addWheel(v,.32,.12,z,.12,.06));
-  return v;
-}
-function buildScooter(color){                 // シニアカー：ハンドル・かご・屋根つきの4輪
-  const v=new THREE.Group();v.wheels=[];
-  mesh(new THREE.BoxGeometry(1.5,.05,.8),mat(0x8d8d99,40),0,.04,0,v);
-  mesh(new THREE.BoxGeometry(.9,.1,.5),mat(color,100),0,.2,0,v);                      // 床
-  mesh(new THREE.BoxGeometry(.36,.2,.46),mat(0x333344,60),-.36,.3,0,v);               // 後ろのバッテリー
-  mesh(new THREE.CylinderGeometry(.04,.04,.3,8),mat(0xdddddd,90),0,.4,0,v);           // シートの支柱
-  mesh(new THREE.BoxGeometry(.42,.08,.42),mat(0xf4efe0,60),-.02,.56,0,v);              // シート
-  mesh(new THREE.BoxGeometry(.08,.46,.42),mat(0xf4efe0,60),-.24,.8,0,v);               // 背もたれ
-  mesh(new THREE.CylinderGeometry(.04,.04,.6,8),mat(0xdddddd,90),.32,.5,0,v);         // ハンドルの柱
-  const hb=mesh(new THREE.CylinderGeometry(.03,.03,.5,8),mat(0x222222,60),.28,.82,0,v);hb.rotation.x=Math.PI/2;
-  mesh(new THREE.BoxGeometry(.26,.16,.34),mat(0xb98550,40),.46,.4,0,v);                // かご
-  [[.34,.12,.24],[.34,.12,-.24],[-.34,.12,.26],[-.34,.12,-.26]].forEach(a=>addWheel(v,a[0],a[1],a[2],.12,.07));
-  return v;
-}
-const buildOldVeh=(t,color)=>t==='scooter'?buildScooter(color):t==='echair'?buildEChair(color):buildChair(color);
-const OLD_SEAT_Y={chair:.4,echair:.44,scooter:.6};
+const buildOldVeh=(t,color)=>av3Veh(t,color);   // ベビーカー・自転車・車椅子・電動車椅子・シニアカーは、アバター工房と同じ形（avatar3d.js）
+const CAR_Y=.015;                                             // 乗りものの高さ：マスの表面（POS より 0.012 上）にぴったりのせる
 function makeCar(p){
   const g=new THREE.Group(),car={g,p,wheels:[],styleSig:'',target:new V3(),anim:false,heading:0,vehicles:{}};
-  car.vehicles.car=buildCarModel(p.color);car.vehicles.wcar=buildWeddingCar();car.vehicles.stroller=buildStroller(p.color);car.vehicles.bike=buildBike(p.color);car.vehicles.chair=buildChair(p.color);car.vehicles.echair=buildEChair(p.color);car.vehicles.scooter=buildScooter(p.color);
+  car.vehicles.car=buildCarModel(p.color);car.vehicles.wcar=buildWeddingCar();['stroller','bike','chair','echair','scooter'].forEach(t=>car.vehicles[t]=av3Veh(t,p.color));
   car.mateG=new THREE.Group();car.mateG.position.z=1.05;g.add(car.mateG);      // 老後：配偶者が乗る、となりの乗り物
   Object.values(car.vehicles).forEach(v=>{v.visible=false;g.add(v)});
   car.seatG=new THREE.Group();car.seatG.position.y=.49;g.add(car.seatG);
@@ -4918,18 +5027,21 @@ function makeCar(p){
   });
   car.ring=mesh(new THREE.TorusGeometry(1.1,.08,8,28),mat(0xffe27a,120,{emissive:0x886600}),0,.1,0,g);car.ring.rotation.x=Math.PI/2;car.ring.visible=false;
   const sh=car.blob=mesh(new THREE.CircleGeometry(.95,18),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22}),0,.02,0,g);sh.rotation.x=-Math.PI/2;sh.userData.blob=1;sh.visible=!Shadow.on;      // 影がオンなら丸い影は隠す
-  g.position.copy(POS[p.pos]).setY(POS[p.pos].y+.3);car.target.copy(g.position);
+  g.position.copy(POS[p.pos]).setY(POS[p.pos].y+CAR_Y);car.target.copy(g.position);
   cars[p.id]=car;worldG.add(g);refreshCar(p);return car;
 }
 // 乗り物ごとの席（[x,z,y補正]）と座面の高さ
-const SEAT_SETS={
-  car:{y:.49,slots:SEATS.map(s=>[s[0],s[1],0])},
-  stroller:{y:.43,slots:[[.0,0,0]]},
-  bike:{y:.72,slots:[[-.24,0,0],[.62,0,-.2]]},
-  chair:{y:.4,slots:[[-.02,0,0],[-.5,-.18,-.34],[-.5,.18,-.34],[.4,-.28,-.34],[.4,.28,-.34],[.1,-.34,-.34]]},
-  echair:{y:.44,slots:[[-.02,0,0],[-.5,-.18,-.38],[-.5,.18,-.38],[.4,-.28,-.38],[.4,.28,-.38],[.1,-.34,-.38]]},
-  scooter:{y:.6,slots:[[-.02,0,0],[-.5,-.18,-.56],[-.5,.18,-.56],[.45,-.28,-.56],[.45,.28,-.56],[.1,-.34,-.56]]}
-};
+// 乗り物ごとの席（[x,z,y補正]）と座面の高さ。運転する人の席は、アバター工房の乗り方（avatar3d.js の AV3_RIDE）に合わせる
+const SEAT_SETS=(()=>{
+  const st=t=>av3Seat(t),old=t=>{const q=st(t),fy=AV3_PLAT-q.y;                       // 老後：本人は乗りもの、家族はうしろの台に立つ
+    return{y:q.y,slots:[[q.x,0,0],[-.5,-.18,fy],[-.5,.18,fy],[.4,-.28,fy],[.4,.28,fy],[.1,-.34,fy]]}};
+  const bk=st('bike'),bs=av3RideScale('bike');
+  return{
+    car:{y:.49,slots:SEATS.map(s=>[s[0],s[1],0])},
+    stroller:{y:st('stroller').y,slots:[[st('stroller').x,0,0]]},
+    bike:{y:bk.y,slots:[[bk.x,0,0],[.9*bs,0,1.14*bs-bk.y]]},                         // 2人目の席は前かご（ペット）
+    chair:old('chair'),echair:old('echair'),scooter:old('scooter')};
+})();
 const isOldStage=st=>st==='chair'||st==='echair'||st==='scooter';
 const HEAVEN_Y=62;                                            // 天界の高さ（下の世界は霧で見えない）
 const inHeaven=p=>{const c=cars[p.id];return !!(p.finished||(c&&c.heaven))};
@@ -4961,7 +5073,7 @@ function refreshCar(p){
   const st=p.vstage||'car',vint=p.items.some(i=>i.c==='vcar');
   const old=ageOfKey(p.pos)>=75;
   const ex=exprOf(p);
-  const sig=[st,ex,p.weddingCar>0,p.inJail,old,p.skin,p.hair,p.style,p.oldVeh,p.jobRank,p.jobless>0,p.cloth,p.gender,p.job&&p.job.n,p.spouse,p.spouseInfo&&p.spouseInfo.inc,p.spouseInfo&&p.spouseInfo.cloth+p.spouseInfo.gender+p.spouseInfo.hair+p.spouseInfo.style,p.loverInfo&&p.loverInfo.cloth+p.loverInfo.gender,
+  const sig=[st,ex,p.weddingCar>0,p.inJail,old,p.skin,p.hair,p.style,JSON.stringify(p.av3||0),p.oldVeh,p.jobRank,p.jobless>0,p.cloth,p.gender,p.job&&p.job.n,p.spouse,p.spouseInfo&&p.spouseInfo.inc,p.spouseInfo&&p.spouseInfo.cloth+p.spouseInfo.gender+p.spouseInfo.hair+p.spouseInfo.style,p.loverInfo&&p.loverInfo.cloth+p.loverInfo.gender,
     p.kidList.map(k=>k.gender+k.cloth).join(','),p.petList.map(x=>x.species+x.col).join(','),p.lover,p.kids,p.grand,p.pets,vint,p.carLevel].join('|');
   if(sig===car.styleSig)return;car.styleSig=sig;
   const vk=(st==='car'&&p.weddingCar>0)?'wcar':st;                                                  // 豪華婚のあとは、しばらくウェディングカー
@@ -4983,18 +5095,19 @@ function refreshCar(p){
   }
   list.slice(0,set.slots.length).forEach((e,i)=>{
     let d;
-    if(e.k==='driver')d=makeDoll({...lookOf(p),...(p.inJail?{color:0xff8a1f,prison:true}:{}),old,sad:ex==='sad',joy:ex==='joy',job:p.job&&!p.retired&&!p.jobless&&!p.inJail&&st!=='stroller'&&st!=='bike'?p.job.n:null,rank:p.jobRank,scale:st==='stroller'?.6:st==='bike'?.85:.95});
-    else if(e.k==='spouse'){const sp=p.spouseInfo;d=makeDoll({color:0xff8fb5,gender:p.gender==='f'?'m':'f',...lookOf(sp),old,scale:.9});mesh(new THREE.TorusGeometry(.03,.01,5,10),mat(0xffd23f,120),.1,.2,.0,d)}
-    else if(e.k==='lover'){const lv=p.loverInfo;d=makeDoll({color:0xffb6cf,gender:p.gender==='f'?'m':'f',...lookOf(lv),scale:.88})}
-    else if(e.k==='kid')d=makeDoll({color:e.kid?e.kid.cloth:KID_COL[e.i%5],gender:e.kid?e.kid.gender:(e.i%2?'f':'m'),skin:p.skin,hair:e.kid&&e.kid.hair,scale:.7});
-    else if(e.k==='grand')d=makeDoll({color:KID_COL[(e.i+2)%5],gender:e.i%2?'m':'f',scale:.55});
-    else d=makePet(.9,e.pt?e.pt.col:0xb5763a,e.pt?e.pt.species:'dog');
+    const ride=st==='car'?'car':null;
+    if(e.k==='driver')d=makeDoll({...lookOf(p),...(p.inJail?{color:0xff8a1f,prison:true}:{}),ride:st,old,sad:ex==='sad',joy:ex==='joy',job:p.job&&!p.retired&&!p.jobless&&!p.inJail&&st!=='stroller'&&st!=='bike'?p.job.n:null,rank:p.jobRank,scale:st==='stroller'?.6:st==='bike'?.85:.95});
+    else if(e.k==='spouse'){const sp=p.spouseInfo;d=makeDoll({color:0xff8fb5,gender:p.gender==='f'?'m':'f',...lookOf(sp),old,ride,scale:.9});mesh(new THREE.TorusGeometry(.03,.01,5,10),mat(0xffd23f,120),.1,.2,.0,d)}
+    else if(e.k==='lover'){const lv=p.loverInfo;d=makeDoll({color:0xffb6cf,gender:p.gender==='f'?'m':'f',...lookOf(lv),ride,scale:.88})}
+    else if(e.k==='kid')d=makeDoll({color:e.kid?e.kid.cloth:KID_COL[e.i%5],gender:e.kid?e.kid.gender:(e.i%2?'f':'m'),skin:p.skin,hair:e.kid&&e.kid.hair,ride,scale:.7});
+    else if(e.k==='grand')d=makeDoll({color:KID_COL[(e.i+2)%5],gender:e.i%2?'m':'f',ride,scale:.55});
+    else d=makePet(st==='bike'?.45:.9,e.pt?e.pt.col:0xb5763a,e.pt?e.pt.species:'dog');   // 自転車では前かごに入る大きさ
     const sl=set.slots[i];d.position.set(sl[0],sl[2],sl[1]);d.userData.ph=Math.random()*6;car.seatG.add(d);
   });
   if(mateRides){
     const sp=p.spouseInfo,inc=sp?sp.inc:2,mt=inc>=3?'scooter':inc===2?'echair':'chair';
     const mv=buildOldVeh(mt,sp?sp.cloth:0xff8fb5);mv.scale.setScalar(.9);car.mateG.add(mv);
-    const d=makeDoll({color:0xff8fb5,gender:'f',...lookOf(sp),old,scale:.9});d.position.set(-.02,OLD_SEAT_Y[mt]*.9,0);d.userData.ph=1;car.mateG.add(d);
+    const q=av3Seat(mt),d=makeDoll({color:0xff8fb5,gender:'f',...lookOf(sp),old,ride:mt,scale:.95*.9});d.position.set(q.x*.9,q.y*.9,0);d.userData.ph=1;car.mateG.add(d);
     car.wheels=car.wheels.concat(mv.wheels);
   }
   if(st==='car'){
@@ -5034,11 +5147,11 @@ const START_PLAZA_H=LAT.T*.58;                          // 道の帯（縁石）
 function layoutAll(){
   const by={};G.players.filter(p=>!p.inJail&&!inHeaven(p)).forEach(p=>{(by[p.pos]=by[p.pos]||[]).push(p)});
   G.players.filter(inHeaven).forEach(p=>{const c=cars[p.id];if(!c)return;c.target.copy(heavenSpot(p));c.heading=-Math.PI/2+(mulberry32(p.id*31+5)()-.5)*1.6});
-  G.players.filter(p=>p.inJail).forEach((p,i)=>{const c=cars[p.id];if(!c)return;const o=JAIL_OFF[i%6];c.target.set(JAIL_POS.x+o[0],worldY(JAIL_POS.x+o[0],JAIL_POS.z+o[1])+.3,JAIL_POS.z+o[1]);c.heading=0});
+  G.players.filter(p=>p.inJail).forEach((p,i)=>{const c=cars[p.id];if(!c)return;const o=JAIL_OFF[i%6];c.target.set(JAIL_POS.x+o[0],worldY(JAIL_POS.x+o[0],JAIL_POS.z+o[1])+CAR_Y,JAIL_POS.z+o[1]);c.heading=0});
   if(by['1']&&by['1'].length>1){                                                    // スタート：番の人（なければ先頭）が1マス目に立ち、ほかの人は手前の広場で待つ
     const arr=by['1'],cp=G.players[G.cur],on=arr.includes(cp)?cp:arr[0],sp=startSpots(),h=HEAD[1];
     arr.filter(p=>p!==on).forEach((p,i)=>{const c=cars[p.id];if(!c)return;const o=sp.wait[i%sp.wait.length];
-      c.target.set(o.x,worldY(o.x,o.z)+START_PLAZA_H+.3,o.z);c.heading=Math.atan2(-h.z,h.x)});
+      c.target.set(o.x,worldY(o.x,o.z)+START_PLAZA_H+CAR_Y,o.z);c.heading=Math.atan2(-h.z,h.x)});
     by['1']=[on];
   }
   for(const k in by){
@@ -5046,7 +5159,7 @@ function layoutAll(){
     arr.forEach((p,i)=>{
       const c=cars[p.id];if(!c)return;
       const a=n>1?(i/n)*Math.PI*2+Math.PI/4:0,r=n>1?(n>3?.95:.7):0,base=POS[k];
-      c.target.set(base.x+Math.cos(a)*r,base.y+.3,base.z+Math.sin(a)*r);
+      c.target.set(base.x+Math.cos(a)*r,base.y+CAR_Y,base.z+Math.sin(a)*r);
       const h=HEAD[k];c.heading=Math.atan2(-h.z,h.x);
     });
   }
@@ -5447,7 +5560,7 @@ function renderAvatar(av){
     [-.3,.3].forEach(z=>mesh(new THREE.SphereGeometry(.07,8,6),mat(0xfff3a0,100,{emissive:0x886600}),.78,.38,z,g));
     [[.5,.45],[.5,-.45],[-.5,.45],[-.5,-.45]].forEach(a=>{const t=mesh(new THREE.CylinderGeometry(.17,.17,.14,14),mat(0x222222,30),a[0],.17,a[1],g);t.rotation.x=Math.PI/2});
     mesh(new THREE.BoxGeometry(.26,.02,.26),mat(0x2a2236,20),.25,.485,-.1,g);
-    const d=makeDoll({...lookOf(av),scale:1.7});d.position.set(.25,.49,-.1);g.add(d);
+    const d=makeDoll({...lookOf(av),ride:'car',scale:1.7});d.position.set(.25,.49,-.1);g.add(d);
     g.rotation.y=-.35;prevScene.add(g);
     prevR.setClearColor(0x000000,0);prevR.render(prevScene,prevCam);prevScene.remove(g);
     return prevR.domElement.toDataURL('image/png');
@@ -6077,7 +6190,8 @@ const DEF_STYLE={m:'short',f:'long',n:'tuft'};
 const GENDERS=[['m','👦 男の子'],['f','👧 女の子'],['n','🧑 ひみつ']];
 const defAv=i=>({gender:i%2?'f':'m',cloth:CLOTH_COLS[(i*5+1)%CLOTH_COLS.length],car:CAR_COLS[i%CAR_COLS.length],skin:SKIN_COLS[1],hair:HAIR_COLS[i%4],style:DEF_STYLE[i%2?'f':'m']});
 const cleanAv=(a,i=0)=>{const g='mfn'.includes(a&&a.gender)&&a&&a.gender?a.gender:'n';return{gender:g,cloth:CLOTH_COLS.includes(a&&a.cloth)?a.cloth:CLOTH_COLS[0],car:CAR_COLS.includes(a&&a.car)?a.car:CAR_COLS[i%CAR_COLS.length],
-  skin:SKIN_COLS.includes(a&&a.skin)?a.skin:SKIN_COLS[1],hair:HAIR_COLS.includes(a&&a.hair)?a.hair:HAIR_COLS[1],style:HAIR_STYLES.some(x=>x[0]===(a&&a.style))?a.style:DEF_STYLE[g]}};
+  skin:SKIN_COLS.includes(a&&a.skin)?a.skin:SKIN_COLS[1],hair:HAIR_COLS.includes(a&&a.hair)?a.hair:HAIR_COLS[1],style:HAIR_STYLES.some(x=>x[0]===(a&&a.style))?a.style:DEF_STYLE[g],
+  av3:av3Clean(a&&a.av3,g,HAIR_STYLES.some(x=>x[0]===(a&&a.style))?a.style:DEF_STYLE[g])}};
 let AV=[],selRow=0;
 const DEF_NAME=['あなた','タロウ','ハナ','ケン','ミキ','ソラ'];
 const ITEM_ICON={health:'🏥',car:'🚗',fire:'🔥',sec:'🛡️',turbo:'🎟️',coin:'🪙',back:'⏪',nap:'😴',coupon:'🏷️',boost:'🎉',swap:'🔄',map:'🗺️',key:'🔑',watch:'⌚',neck:'💎',vcar:'🚙',paint:'🖼️',vase:'🏺',ball:'⚾',bonsai:'🌳',fossil:'🦖',meteor:'☄️',ukiyoe:'🌊',katana:'🗡️',wine:'🍷',goldcoin:'🪙',oldmap:'📜',figure:'🧸'};
@@ -6569,36 +6683,28 @@ $('#btnLog').onclick=()=>{logOn=!logOn;$('#logBox').classList.toggle('hidden',!l
 let avCb=null;
 function loadMe(){
   try{const s=JSON.parse(localStorage.getItem('liferoad_me')||'null');if(s){const a=cleanAv(s,0);a.name=String(s.name||'あなた').slice(0,8);return a}}catch(e){}
-  const g='mf'[rnd(2)];return{name:'あなた',gender:g,cloth:CLOTH_COLS[rnd(CLOTH_COLS.length)],car:CAR_COLS[rnd(CAR_COLS.length)],skin:SKIN_COLS[1],hair:HAIR_COLS[rnd(4)],style:DEF_STYLE[g]};
+  const g='mf'[rnd(2)];return{name:'あなた',gender:g,cloth:CLOTH_COLS[rnd(CLOTH_COLS.length)],car:CAR_COLS[rnd(CAR_COLS.length)],skin:SKIN_COLS[1],hair:HAIR_COLS[rnd(4)],style:DEF_STYLE[g],av3:av3FromStyle(DEF_STYLE[g],g)};
 }
 function saveMe(){try{localStorage.setItem('liferoad_me',JSON.stringify(AV[0]))}catch(e){}}
-let avTab='face';
-function renderAvatarEditor(){
-  const av=AV[0];
-  $('#avTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.t===avTab);b.onclick=()=>{avTab=b.dataset.t;Sound.click();renderAvatarEditor()}});
-  document.querySelectorAll('.avpane').forEach(e=>e.classList.toggle('hidden',e.dataset.t!==avTab));
-  $('#avGender').innerHTML=GENDERS.map(g=>`<button data-g="${g[0]}" class="${av.gender===g[0]?'pink':'alt'}">${g[1]}</button>`).join('');
-  $('#avGender').querySelectorAll('button').forEach(b=>b.onclick=()=>{av.gender=b.dataset.g;av.style=DEF_STYLE[av.gender];renderAvatarEditor()});
-  $('#avStyle').innerHTML=HAIR_STYLES.map(g=>`<button data-g="${g[0]}" class="${av.style===g[0]?'pink':'alt'}">${g[1]}</button>`).join('');
-  $('#avStyle').querySelectorAll('button').forEach(b=>b.onclick=()=>{av.style=b.dataset.g;renderAvatarEditor()});
-  [['swSkin',SKIN_COLS,'skin'],['swHair',HAIR_COLS,'hair']].forEach(([id,cols,key])=>{$('#'+id).innerHTML=cols.map(c=>`<span data-c="${c}" class="${av[key]===c?'sel':''}" style="background:${hex(c)}"></span>`).join('');
-    $('#'+id).querySelectorAll('span').forEach(e=>e.onclick=()=>{av[key]=+e.dataset.c;renderAvatarEditor()})});
-  $('#swCloth').innerHTML=CLOTH_COLS.map(c=>`<span data-c="${c}" class="${av.cloth===c?'sel':''}" style="background:${hex(c)}"></span>`).join('');
-  $('#swCar').innerHTML=CAR_COLS.map(c=>`<span data-c="${c}" class="${av.car===c?'sel':''}" style="background:${hex(c)}"></span>`).join('');
-  $('#swCloth').querySelectorAll('span').forEach(e=>e.onclick=()=>{av.cloth=+e.dataset.c;renderAvatarEditor()});
-  $('#swCar').querySelectorAll('span').forEach(e=>e.onclick=()=>{av.car=+e.dataset.c;renderAvatarEditor()});
-  $('#avPrev').src=renderAvatar(av);
-}
+
 function refreshAvIcon(){$('#avIconImg').src=renderAvatar(AV[0]);$('#avIconName').textContent=AV[0].name}
-function openAvatar(cb){avCb=cb;$('#avName').value=AV[0].name;renderAvatarEditor();$('#avModal').classList.remove('hidden')}
-function closeAvatar(){
-  AV[0].name=($('#avName').value.trim()||'あなた').slice(0,8);saveMe();
+/* アバター設定：アバター工房（avatar.html）をそのまま開き、「けってい」で選んだ見た目を受けとる */
+function avSendInit(){const f=$('#avFrame');if(f.contentWindow)f.contentWindow.postMessage({t:'av-init',av:AV[0]},location.origin)}
+function openAvatar(cb){avCb=cb;const f=$('#avFrame');
+  if(!f.dataset.on){f.dataset.on=1;f.src='avatar.html?embed=1'}else avSendInit();
+  $('#avModal').classList.remove('hidden')}
+function closeAvatar(av){
+  if(av){const name=String(av.name||'').trim().slice(0,8)||'あなた';AV[0]=cleanAv(av,0);AV[0].name=name;saveMe()}
   $('#avModal').classList.add('hidden');refreshAvIcon();
   const cb=avCb;avCb=null;if(cb)cb();
 }
+addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==$('#avFrame').contentWindow||!e.data)return;
+  if(e.data.t==='av-ready')avSendInit();
+  else if(e.data.t==='av-done')closeAvatar(e.data.av);
+  else if(e.data.t==='av-cancel')closeAvatar(null)});
 function buildTitle(){                                   // 保存済みのアバターを読み込む（なければランダム）
   AV[0]=loadMe();
-  $('#avIcon').onclick=()=>openAvatar(null);$('#avDone').onclick=closeAvatar;
+  $('#avIcon').onclick=()=>openAvatar(null);
   refreshAvIcon();
 }
 /* ---------- スマホ（iPhone・Android）向け：画面を消さない・拡大や引っぱり更新をおさえる・もどったら音を復帰 ---------- */
@@ -6892,7 +6998,7 @@ function hostLeft(c){
 const $ol=id=>$('#'+id);
 function olMsg(t){$ol('olMsg').textContent=t||''}
 const avCache={};
-const avThumb=av=>{const k=[av.gender,av.cloth,av.car,av.skin,av.hair,av.style].join('|');return avCache[k]||(avCache[k]=renderAvatar(av))};
+const avThumb=av=>{const k=[av.gender,av.cloth,av.car,av.skin,av.hair,av.style,JSON.stringify(av.av3||0)].join('|');return avCache[k]||(avCache[k]=renderAvatar(av))};
 function uniqueAv(av,i){                                   // 車の色が他の人と重なったら空いている色に
   const taken=new Set(NET.slots.map((x,k)=>x.kind!=='open'&&k!==i&&x.av?x.av.car:null));
   if(taken.has(av.car))av.car=CAR_COLS.find(c=>!taken.has(c));
@@ -6976,7 +7082,7 @@ function hostStart(){
   if(humans.length<(NET.test?1:2)||!humans.every(o=>o.s.ready))return;
   TestMode.on=!!NET.test;
   NET.started=true;NET.on=true;
-  const list=humans.map(o=>({name:o.s.name,cpu:false,color:o.s.av.car,cloth:o.s.av.cloth,gender:o.s.av.gender,skin:o.s.av.skin,hair:o.s.av.hair,style:o.s.av.style}));
+  const list=humans.map(o=>({name:o.s.name,cpu:false,color:o.s.av.car,cloth:o.s.av.cloth,gender:o.s.av.gender,skin:o.s.av.skin,hair:o.s.av.hair,style:o.s.av.style,av3:o.s.av.av3}));
   const byslot={};humans.forEach((o,k)=>byslot[o.i]=k);
   NET.conns.forEach(c=>{if(byslot[c.slot]!==undefined&&c.slot){c.pid=byslot[c.slot];sendTo(c,{t:'start',list,you:c.pid,test:!!NET.test})}else{c.conn.close()}});
   NET.conns=NET.conns.filter(c=>c.pid!==undefined);

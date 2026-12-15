@@ -147,7 +147,7 @@ function hostLeft(c){
 const $ol=id=>$('#'+id);
 function olMsg(t){$ol('olMsg').textContent=t||''}
 const avCache={};
-const avThumb=av=>{const k=[av.gender,av.cloth,av.car,av.skin,av.hair,av.style].join('|');return avCache[k]||(avCache[k]=renderAvatar(av))};
+const avThumb=av=>{const k=[av.gender,av.cloth,av.car,av.skin,av.hair,av.style,JSON.stringify(av.av3||0)].join('|');return avCache[k]||(avCache[k]=renderAvatar(av))};
 function uniqueAv(av,i){                                   // 車の色が他の人と重なったら空いている色に
   const taken=new Set(NET.slots.map((x,k)=>x.kind!=='open'&&k!==i&&x.av?x.av.car:null));
   if(taken.has(av.car))av.car=CAR_COLS.find(c=>!taken.has(c));
@@ -231,7 +231,7 @@ function hostStart(){
   if(humans.length<(NET.test?1:2)||!humans.every(o=>o.s.ready))return;
   TestMode.on=!!NET.test;
   NET.started=true;NET.on=true;
-  const list=humans.map(o=>({name:o.s.name,cpu:false,color:o.s.av.car,cloth:o.s.av.cloth,gender:o.s.av.gender,skin:o.s.av.skin,hair:o.s.av.hair,style:o.s.av.style}));
+  const list=humans.map(o=>({name:o.s.name,cpu:false,color:o.s.av.car,cloth:o.s.av.cloth,gender:o.s.av.gender,skin:o.s.av.skin,hair:o.s.av.hair,style:o.s.av.style,av3:o.s.av.av3}));
   const byslot={};humans.forEach((o,k)=>byslot[o.i]=k);
   NET.conns.forEach(c=>{if(byslot[c.slot]!==undefined&&c.slot){c.pid=byslot[c.slot];sendTo(c,{t:'start',list,you:c.pid,test:!!NET.test})}else{c.conn.close()}});
   NET.conns=NET.conns.filter(c=>c.pid!==undefined);

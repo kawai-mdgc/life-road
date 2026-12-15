@@ -2632,7 +2632,7 @@ function ribBlock(g,p0,id,plateTex,opts={}){
   const pos=[],col=[],nor=[];const IVO=new THREE.Color(0xfff1d4),CHA=new THREE.Color(0xfffaf0),UND=new THREE.Color(0xffffff);
   const P=(x,z,y)=>[x-p0.x,y-p0.y,z-p0.z];
   const tri=(A,B,C,color,nn)=>{for(const p of [A,B,C]){pos.push(...p);const k=Array.isArray(color)?color[[A,B,C].indexOf(p)]:color;col.push(k.r,k.g,k.b);nor.push(...nn)}};
-  const SBOT=new THREE.Color(0xf0c890),STOP=new THREE.Color(0xfffaf0);
+  const SBOT=new THREE.Color(0xd8cdb8),STOP=new THREE.Color(0xfffcf4);
   const n=out.length,nrm2=(a,b)=>{const t=b.clone().sub(a).setY(0).normalize();return new V3(t.z,0,-t.x)};
   // 外向きの法線（xz）：輪郭の向きに合わせて、重心から外へ向くほうを採る
   const outN=(a,b)=>{let v=nrm2(a,b);const m=a.clone().add(b).multiplyScalar(.5).sub(cen);return v.dot(m)<0?v.negate():v};
@@ -2659,7 +2659,7 @@ function ribBlock(g,p0,id,plateTex,opts={}){
   }
   return {body,plate};
 }
-let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x7a7060}));
+let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
 function buildTiles(){
   SQDATA.forEach(sq=>{
     const p=POS[sq.id],g=new THREE.Group();g.position.copy(p);

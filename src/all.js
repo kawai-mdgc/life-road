@@ -2057,7 +2057,7 @@ STAIR_LINKS.forEach(L=>{L.lo=tierBase(L.x-L.dx*.8,L.z-L.dz*.8);L.hi=tierBase(L.x
    ・分岐：本線の2枚（a→b）のあいだから横へ出て、決まった枚数のマスでぐるっと回って合流する「輪」。
      輪の形（幅・高さ・向き）は、ほかのマスと重ならない・交差しない・8の字にならないものを検索して決める
    ・曲がりの半径はマスの幅の半分より十分に大きく保つ（内側が詰まって重ならない）*/
-const LAT={s:3.1,T:.85,bev:.2,edge:.14,W:3.0};               // s=マスの間隔、W=幅、T=厚み
+const LAT={s:3.1,T:1.35,bev:.42,edge:.2,W:3.0};               // s=マスの間隔、W=幅、T=厚み
 let LATCONN=[];
 let LATINFO={s:3.1};
 const RIB={chains:{},quad:{},ds:3.1,bad:[]};

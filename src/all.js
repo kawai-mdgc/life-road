@@ -1704,11 +1704,12 @@ function tileTexture(sq){                                // マスの上面（25
   const tex=canvasTex(256,256,(ctx)=>{
     ctx.scale(2,2);
     const bc=new THREE.Color(base),dark='#'+bc.clone().multiplyScalar(.78).getHexString(),lite='#'+bc.clone().lerp(new THREE.Color(1,1,1),.22).getHexString();
-    ctx.clearRect(0,0,128,128);                                               // かどは透明（下の白い縁が、丸いかどに見える）
+    ctx.clearRect(0,0,128,128);
+    ctx.fillStyle='#fffdf6';rr(ctx,0,0,128,128,26);ctx.fill();                     // 白いふち（参考画像のブロックのふち）                                               // かどは透明（下の白い縁が、丸いかどに見える）
     const g=ctx.createLinearGradient(0,0,0,128);g.addColorStop(0,lite);g.addColorStop(.5,hex(base));g.addColorStop(1,hex(base));
-    ctx.fillStyle=g;rr(ctx,3,3,122,122,22);ctx.fill();
-    ctx.strokeStyle=dark;ctx.lineWidth=3.2;ctx.lineJoin='round';rr(ctx,3,3,122,122,22);ctx.stroke();      // くっきりした輪郭
-    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;rr(ctx,8,8,112,112,18);ctx.stroke();               // うちがわの白いハイライト線
+    ctx.fillStyle=g;rr(ctx,10,10,108,108,18);ctx.fill();
+    ctx.strokeStyle=dark;ctx.lineWidth=2.4;ctx.lineJoin='round';rr(ctx,10,10,108,108,18);ctx.stroke();      // くっきりした輪郭
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;rr(ctx,14,14,100,100,14);ctx.stroke();               // うちがわの白いハイライト線
     let icon={yellow:'coin',green:'clover',red:'warn',blue:'q',gold:'flag'}[sq.c];
     if(sq.c==='blue')icon={item:'card',duel:'roulette',family:'heart',job:'tie',event:'q',lottery:'ticket'}[sq.k];
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';

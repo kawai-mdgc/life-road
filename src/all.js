@@ -2280,6 +2280,7 @@ function buildCurb(){
     const ch=RIB.chains[pre].map(id=>POS[id]);const pts=[];
     for(let i=0;i<ch.length-1;i++){const a=ch[i],b=ch[i+1],n=Math.max(1,Math.round(_pv(a,b)/.7));for(let k=0;k<n;k++)pts.push(a.clone().lerp(b,k/n))}
     pts.push(ch[ch.length-1].clone());
+    if(pre==='main'&&typeof HEAD!=='undefined'&&HEAD[1]){const p1=POS[1],h=HEAD[1];for(let d=.7;d<=4.3;d+=.7)pts.unshift(new V3(p1.x-h.x*d,p1.y,p1.z-h.z*d))}   // スタート：1マス目の手前にも同じ帯をのばし、門の床と継ぎ目なくつなぐ
     const pos=[],idx=[];
     pts.forEach((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],t=b.clone().sub(a).setY(0).normalize(),nx=-t.z,nz=t.x;
       for(const s of [-1,1]){const x=p.x+nx*hw*s,z=p.z+nz*hw*s,y=designH(x,z)+LAT.T*.58,yb=designH(x,z)-.25;pos.push(x,y,z,x,yb,z)}});
@@ -4539,7 +4540,7 @@ function buildStartPlaza(sp){
   const W=10.4,D=8.2,H=START_PLAZA_H;
   {const hh=h,sl=new THREE.Group();sl.userData.lifted=1;sl.userData.noLift=1;const c=POS[1];sl.position.set(c.x,designH(c.x,c.z),c.z);sl.rotation.y=Math.atan2(-hh.z,hh.x);worldG.add(sl);   // 1マス目〜門〜広場をなめらかにつなぐ床（マスの下には敷かない）
    const slab=(d0,d1,w)=>{const m=mesh(new THREE.BoxGeometry(d1-d0,H+.35,w),mat(0xfff3dc,40),-(d0+d1)/2,(H-.35)/2,0,sl);m.receiveShadow=true};
-   slab(0,3.9,LAT.W+1.1);slab(3.0,6.6,9.2)}
+   slab(3.0,6.6,9.2)}
   const base=mesh(new THREE.BoxGeometry(D,H,W),mat(0xf3ead8,40),0,H/2,0,g),rim=mesh(new THREE.BoxGeometry(D+.6,H*.6,W+.6),mat(0xfffaf0,40),0,H*.3,0,g);
   mesh(new THREE.BoxGeometry(D-1.0,.05,W-1.0),mat(0xffd9e4,30),0,H+.01,0,g);
   mesh(new THREE.BoxGeometry(D*.5,.06,3.0),mat(0xf08ab0,30),D*.25,H+.03,0,g);                       // 1マス目（門）へのびるピンクの道

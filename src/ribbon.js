@@ -227,6 +227,7 @@ function buildCurb(){
     const ch=RIB.chains[pre].map(id=>POS[id]);const pts=[];
     for(let i=0;i<ch.length-1;i++){const a=ch[i],b=ch[i+1],n=Math.max(1,Math.round(_pv(a,b)/.7));for(let k=0;k<n;k++)pts.push(a.clone().lerp(b,k/n))}
     pts.push(ch[ch.length-1].clone());
+    if(pre==='main'&&typeof HEAD!=='undefined'&&HEAD[1]){const p1=POS[1],h=HEAD[1];for(let d=.7;d<=4.3;d+=.7)pts.unshift(new V3(p1.x-h.x*d,p1.y,p1.z-h.z*d))}   // スタート：1マス目の手前にも同じ帯をのばし、門の床と継ぎ目なくつなぐ
     const pos=[],idx=[];
     pts.forEach((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],t=b.clone().sub(a).setY(0).normalize(),nx=-t.z,nz=t.x;
       for(const s of [-1,1]){const x=p.x+nx*hw*s,z=p.z+nz*hw*s,y=designH(x,z)+LAT.T*.58,yb=designH(x,z)-.25;pos.push(x,y,z,x,yb,z)}});

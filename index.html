@@ -2906,6 +2906,7 @@ function buildIsland(){
   for(let i=1;i<RWY.length;i++)RWY[i]=Math.min(RWY[i],RWY[i-1]);
   for(let i=0;i<RWY.length;i++)RWY[i]=Math.max(RWY[i],-1.2);
   RWY[FALL_I+1]=lerpN(RWY[FALL_I],RWY[FALL_I+2],.5);
+  for(let i=0;i<RWY.length;i++)RWY[i]=-1.2;                  // 川の水面は、はじまりから海まで同じ高さ（滝はなし）。地面をほる深さも同じ
   // ならす土地：建物のまわり
   PLAT=[];if(0)placed.forEach(e=>{if(e.res||e.zone!=='land'||!e.g||e.r<1.4||['mountain','farMountain','hill','pond'].includes(e.kind))return;PLAT.push({x:e.x,z:e.z,r:Math.min(e.r,7)*.85,y:Hpre(e.x,e.z)})});
   // ---- 地形メッシュ（上面だけ。側面は下のブロックでつくる） ----
@@ -2982,8 +2983,6 @@ function buildIsland(){
     FALL_TEX=canvasTex(64,128,(c,w,h)=>{c.fillStyle='#bfeaff';c.fillRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<14;i++)c.fillRect(Math.random()*w,0,2+Math.random()*3,h*(.5+Math.random()*.5))});
     FALL_TEX.wrapS=FALL_TEX.wrapT=THREE.RepeatWrapping;
     FALL_M=new THREE.MeshBasicMaterial({map:FALL_TEX,transparent:true,opacity:.88,side:THREE.DoubleSide});
-    const fg=new THREE.PlaneGeometry(RIVER.w*.92,yTop-yBot+.5),fm=mesh(fg,FALL_M,(f.x+f2.x)/2,(yTop+yBot)/2+.1,(f.z+f2.z)/2,worldG);fm.rotation.y=Math.atan2(dx,dz)+Math.PI/2*0;fm.userData.noLift=1;fm.userData.flat=1;fm.lookAt(fm.position.x+dx,fm.position.y,fm.position.z+dz);
-    for(let i=0;i<4;i++){const rk=propRock(f.x+dz/dl*(RIVER.w/2+.9)*(i%2?1:-1)+dx/dl*i*.8,f.z-dx/dl*(RIVER.w/2+.9)*(i%2?1:-1),1+Math.random()*.7);rk.userData.noLift=1;rk.position.y=Hfull(rk.position.x,rk.position.z)-.3}
   }
   if(MOUTH){const M=MOUTH,e=RIVER.pts[RIV_END],H=M.y-SEA_Y+.3,ang=Math.atan2(M.dx,M.dz),w=RIVER.w*.94;                // 河口の滝：崖から海へ
     const ex=new THREE.Mesh(new THREE.PlaneGeometry(w,Math.hypot(M.x-e.x,M.z-e.z)+.2),RIV_M);ex.rotation.x=-Math.PI/2;ex.rotation.z=-ang;ex.position.set((M.x+e.x)/2,M.y+.02,(M.z+e.z)/2);ex.userData.flat=1;ex.userData.noLift=1;worldG.add(ex);

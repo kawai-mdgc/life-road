@@ -1956,17 +1956,31 @@ function fountainFx(g,w){
   const R=(hi.x-lo.x)/2,H=hi.y-lo.y,cx=(hi.x+lo.x)/2,cz=(hi.z+lo.z)/2,y0=lo.y;
   const fx=new THREE.Group();fx.position.set(cx,y0,cz);fx.userData.fx=1;g.add(fx);
   const gm=new THREE.SphereGeometry(1,8,6),wm=new THREE.MeshBasicMaterial({color:0xcdeeff,transparent:true,opacity:.85,depthWrite:false});
-  const drops=[],N=96,topY=H*.86,waterY=H*.24;
+  const drops=[],N=48,topY=H*.86,waterY=H*.24;
   for(let i=0;i<N;i++){const m=new THREE.Mesh(gm,wm);m.scale.setScalar(R*.045);m.userData.noLift=1;fx.add(m);drops.push({m,a:i/N*Math.PI*2,ph:(i*.618)%1,reach:R*(.5+.12*(i%4)),up:topY})}
   const rm=new THREE.RingGeometry(.86,1,28),rings=[];
   for(let i=0;i<3;i++){const mt=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}),m=new THREE.Mesh(rm,mt);m.rotation.x=-Math.PI/2;m.position.y=waterY+.03;fx.add(m);rings.push({m,mt,ph:i/3})}
   FOUNTAINS.push({fx,drops,rings,R,H,waterY,t:Math.random()*10});
 }
-function fountainTick(dt){FOUNTAINS.forEach(f=>{f.t+=dt;
+function fountainTick(dt){JET_U.uT.value+=dt;FOUNTAINS.forEach(f=>{f.t+=dt;
   f.drops.forEach(d=>{const k=(f.t*.75+d.ph)%1;                     // 0→1：うえへ→おちる
     const r=d.reach*k,y=d.up+f.H*.55*k*(1-k)-(d.up-f.waterY)*k*k;
     d.m.position.set(Math.cos(d.a)*r,k>.98?-9:Math.max(f.waterY,y),Math.sin(d.a)*r);d.m.scale.setScalar(f.R*(.034-.012*k))});
   f.rings.forEach(q=>{const k=(f.t*.35+q.ph)%1;q.m.scale.setScalar(f.R*(.15+.6*k));q.mt.opacity=.5*(1-k)})})}
+const JET_U={uT:{value:0}};
+function glbBakeFountain(root,tint){                      // 噴水：水の線（M_water_light）だけ別にして、流れるしま模様をつける
+  root.updateMatrixWorld(true);
+  const isJet=o=>o.material&&o.material.name==='M_water_light';
+  const a=glbBake(root,tint,o=>!isJet(o)),b=glbBake(root,tint,isJet);
+  const mt=new THREE.MeshPhongMaterial({vertexColors:true,shininess:60,specular:0x99aabb,transparent:true,opacity:.92});mt.userData.lin=1;
+  mt.onBeforeCompile=sh=>{sh.uniforms.uT=JET_U.uT;
+    sh.vertexShader='varying vec3 vJ;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvJ=position;');
+    sh.fragmentShader='uniform float uT;varying vec3 vJ;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
+      'float ph=length(vJ.xz)*2.2+vJ.y*1.1-uT*5.0;float st=sin(ph*3.14159);if(st<-.45)discard;gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),smoothstep(.2,1.,st)*.6);gl_FragColor.a*=.75+.25*st;\n#include <dithering_fragment>')};
+  const grp=new THREE.Group();a.g.children.slice().forEach(m=>grp.add(m));
+  b.g.children.forEach(m=>{m.material=mt;m.userData.noLift=1;grp.add(m)});
+  return{g:grp,bb:a.bb.clone().union(b.bb)};
+}
 function glbTick(dt){FOUNTAINS.length&&fountainTick(dt);SPIN.forEach(w=>{if(w.userData.spinY){w.rotation.y+=dt*.55;return}w.rotation.z+=dt*.22;w.children.forEach(c=>{if(c.userData.gond)c.rotation.z=-w.rotation.z})})}
 function glbLoad(name,tint,tkey,cb){
   const key=name+(tkey||'');
@@ -1975,7 +1989,7 @@ function glbLoad(name,tint,tkey,cb){
   e=GLBC[key]={t:null,q:[cb],fail:false};
   if(typeof THREE.GLTFLoader==='undefined'){e.fail=true;return}
   new THREE.GLTFLoader().load('assets/'+name+'.glb',gl=>{
-    try{e.t=name==='ferris_wheel'?glbBakeFerris(gl.scene,tint):name==='merry_go_round'?glbBakeSpin(gl.scene,tint):glbBake(gl.scene,tint)}catch(err){e.fail=true;console.warn('GLB bake failed',name,err);return}
+    try{e.t=name==='ferris_wheel'?glbBakeFerris(gl.scene,tint):name==='merry_go_round'?glbBakeSpin(gl.scene,tint):name==='fountain'?glbBakeFountain(gl.scene,tint):glbBake(gl.scene,tint)}catch(err){e.fail=true;console.warn('GLB bake failed',name,err);return}
     e.q.forEach(f=>f(e.t));e.q=[];
     clearTimeout(GLBC.__t);GLBC.__t=setTimeout(()=>{if(window.__worldCheck){worldG.updateMatrixWorld(true);window.__worldCheck=checkWorld()}},2500);   // モデルが入れかわったあとで、配置チェックをやりなおす
   },undefined,()=>{e.fail=true});

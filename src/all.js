@@ -5160,7 +5160,7 @@ let portR=null,portScene=null,portCam=null;const portCache={};
 function portrait(job,p,rank){
   const cloth=p?p.cloth:0x3f8cff,gender=p?p.gender:'n';
   if(rank===undefined)rank=(p&&p.job&&job&&p.job.n===job.n&&p.jobRank)?1:0;
-  const lk=p?[p.skin,p.hair,p.style].join('.'):'';
+  const lk=p?[p.skin,p.hair,p.style,JSON.stringify(p.av3||0)].join('.'):'';
   const k=(job?job.n:'-')+'|'+cloth+'|'+gender+'|'+rank+'|'+lk;if(portCache[k])return portCache[k];
   try{
     if(!portR)portraitInit();
@@ -5207,7 +5207,7 @@ function portraitInit(){
 let portCam2=null;
 
 function portraitBust(c){                       // プロフィール用：顔が大きく写る写真
-  const k='bust|'+[c.cloth,c.gender,c.skin,c.hair,c.style,c.old?1:0].join('|');if(portCache[k])return portCache[k];
+  const k='bust|'+[c.cloth,c.gender,c.skin,c.hair,c.style,c.old?1:0,JSON.stringify(c.av3||0)].join('|');if(portCache[k])return portCache[k];
   try{
     if(!portR)portraitInit();
     const d=makeDoll({...lookOf(c),old:c.old,scale:1});d.rotation.y=-.5;portScene.add(d);

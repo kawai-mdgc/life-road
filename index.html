@@ -78,7 +78,7 @@ button.big{width:100%;font-size:1.15rem;padding:14px;margin:6px 0}
 #avIcon{position:fixed;top:10px;right:10px;z-index:60;background:#fffdf7ee;color:#3b2f4a;border:3px solid #fff;border-radius:18px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.2;box-shadow:var(--shadow)}
 #avIcon img{border-radius:10px;background:#eaf6ff}#avIcon span{font-size:.75rem;font-weight:900}#avIcon small{font-size:.62rem;color:#887}
 #avModal{position:fixed;inset:0;z-index:70;background:#0008;display:flex;align-items:center;justify-content:center;padding:10px}
-#avFrame{width:min(1240px,100%);height:min(900px,100%);border:0;border-radius:22px;background:#efe8d6;box-shadow:0 18px 50px #0006}
+#avFrame{width:min(920px,100%);height:min(640px,100%);border:0;border-radius:22px;background:#efe8d6;box-shadow:0 18px 50px #0006}
 #avModal,#titleScr,#cardBody,#cardBtns,#left,#testPanel,#groupPop .gp,#logBox{touch-action:pan-y;-webkit-overflow-scrolling:touch}#hand{touch-action:pan-x}
 @media(max-width:640px),(max-height:620px){#avModal{padding:0}#avFrame{border-radius:0;width:100%;height:100%}}
 #olResumeBox .rsinfo{font-size:.72rem;color:#776;margin:-2px 0 8px}#olResumeDel{color:#c4202a;text-decoration:underline;cursor:pointer;margin-left:6px}
@@ -5538,7 +5538,7 @@ let portR=null,portScene=null,portCam=null;const portCache={};
 function portrait(job,p,rank){
   const cloth=p?p.cloth:0x3f8cff,gender=p?p.gender:'n';
   if(rank===undefined)rank=(p&&p.job&&job&&p.job.n===job.n&&p.jobRank)?1:0;
-  const lk=p?[p.skin,p.hair,p.style].join('.'):'';
+  const lk=p?[p.skin,p.hair,p.style,JSON.stringify(p.av3||0)].join('.'):'';
   const k=(job?job.n:'-')+'|'+cloth+'|'+gender+'|'+rank+'|'+lk;if(portCache[k])return portCache[k];
   try{
     if(!portR)portraitInit();
@@ -5585,7 +5585,7 @@ function portraitInit(){
 let portCam2=null;
 
 function portraitBust(c){                       // プロフィール用：顔が大きく写る写真
-  const k='bust|'+[c.cloth,c.gender,c.skin,c.hair,c.style,c.old?1:0].join('|');if(portCache[k])return portCache[k];
+  const k='bust|'+[c.cloth,c.gender,c.skin,c.hair,c.style,c.old?1:0,JSON.stringify(c.av3||0)].join('|');if(portCache[k])return portCache[k];
   try{
     if(!portR)portraitInit();
     const d=makeDoll({...lookOf(c),old:c.old,scale:1});d.rotation.y=-.5;portScene.add(d);

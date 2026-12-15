@@ -2098,7 +2098,7 @@ function drawIcon(ctx,kind,cx,cy,s){
 }
 function star(ctx,cx,cy,R,r,n){ctx.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rad=i%2?r:R;ctx.lineTo(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad)}ctx.closePath()}
 function tileTexture(sq){                                // マスの上面（256pxで高精細に）：はっきりした色のブロック＋くっきりした縁・太い文字
-  const PASTEL=[0xff8fb8,0xffd23c,0x7cc0ff,0xb79bff,0xffa45c];              // 地色は5色を順ぐりに（黄・ピンク・水色・ラベンダー・オレンジ）。ゲームの効果は、アイコンの下の丸い色で示す
+  const PASTEL=[0xff6fa5,0xffc800,0x4fb0ff,0xa07cff,0xff8a30];              // 地色は5色を順ぐりに（黄・ピンク・水色・ラベンダー・オレンジ）。ゲームの効果は、アイコンの下の丸い色で示す
   const eff=TILE_COL[sq.c],base=sq.c==='gold'?eff:PASTEL[((+sq.n||0)+(sq.r==='main'?0:(sq.r.charCodeAt(0)%5)))%5];
   const tex=canvasTex(256,256,(ctx)=>{
     ctx.scale(2,2);
@@ -2632,7 +2632,7 @@ function ribBlock(g,p0,id,plateTex,opts={}){
   const pos=[],col=[],nor=[];const IVO=new THREE.Color(0xfff1d4),CHA=new THREE.Color(0xfffaf0),UND=new THREE.Color(0xffffff);
   const P=(x,z,y)=>[x-p0.x,y-p0.y,z-p0.z];
   const tri=(A,B,C,color,nn)=>{for(const p of [A,B,C]){pos.push(...p);const k=Array.isArray(color)?color[[A,B,C].indexOf(p)]:color;col.push(k.r,k.g,k.b);nor.push(...nn)}};
-  const SBOT=new THREE.Color(0xc9b48e),STOP=new THREE.Color(0xfffaf0);
+  const SBOT=new THREE.Color(0xf0c890),STOP=new THREE.Color(0xfffaf0);
   const n=out.length,nrm2=(a,b)=>{const t=b.clone().sub(a).setY(0).normalize();return new V3(t.z,0,-t.x)};
   // 外向きの法線（xz）：輪郭の向きに合わせて、重心から外へ向くほうを採る
   const outN=(a,b)=>{let v=nrm2(a,b);const m=a.clone().add(b).multiplyScalar(.5).sub(cen);return v.dot(m)<0?v.negate():v};
@@ -2655,11 +2655,11 @@ function ribBlock(g,p0,id,plateTex,opts={}){
     order.forEach((p,k)=>{const r=inset(p,k);pp.push(...P(r.x,r.z,top(r.x,r.z)+.012))});
     const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));pg.setAttribute('uv',new THREE.Float32BufferAttribute(uv.flat(),2));pg.setIndex([0,1,2,0,2,3]);pg.computeVertexNormals();
     const nrm=pg.getAttribute('normal');if(nrm.getY(0)<0){pg.setIndex([0,2,1,0,3,2]);pg.computeVertexNormals()}
-    plate=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:plateTex,alphaTest:.5,emissive:0x2a2622}));plate.userData.noLift=1;plate.receiveShadow=true;g.add(plate);
+    plate=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:plateTex,alphaTest:.5,emissive:0x0c0a08}));plate.userData.noLift=1;plate.receiveShadow=true;g.add(plate);
   }
   return {body,plate};
 }
-let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x4a4640}));
+let _latMat=null;const LATMAT=()=>_latMat||(_latMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x7a7060}));
 function buildTiles(){
   SQDATA.forEach(sq=>{
     const p=POS[sq.id],g=new THREE.Group();g.position.copy(p);

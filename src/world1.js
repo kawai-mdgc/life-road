@@ -91,7 +91,7 @@ function drawIcon(ctx,kind,cx,cy,s){
 }
 function star(ctx,cx,cy,R,r,n){ctx.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rad=i%2?r:R;ctx.lineTo(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad)}ctx.closePath()}
 function tileTexture(sq){                                // マスの上面（256pxで高精細に）：はっきりした色のブロック＋くっきりした縁・太い文字
-  const PASTEL=[0xff8fb8,0xffd23c,0x7cc0ff,0xb79bff,0xffa45c];              // 地色は5色を順ぐりに（黄・ピンク・水色・ラベンダー・オレンジ）。ゲームの効果は、アイコンの下の丸い色で示す
+  const PASTEL=[0xff6fa5,0xffc800,0x4fb0ff,0xa07cff,0xff8a30];              // 地色は5色を順ぐりに（黄・ピンク・水色・ラベンダー・オレンジ）。ゲームの効果は、アイコンの下の丸い色で示す
   const eff=TILE_COL[sq.c],base=sq.c==='gold'?eff:PASTEL[((+sq.n||0)+(sq.r==='main'?0:(sq.r.charCodeAt(0)%5)))%5];
   const tex=canvasTex(256,256,(ctx)=>{
     ctx.scale(2,2);

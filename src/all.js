@@ -2343,7 +2343,7 @@ function courseAuditFull(){
 if(typeof location!=='undefined'&&/test=1/.test(location.search))setTimeout(()=>{try{courseAuditFull()}catch(e){console.error('audit',e)}},9000);
 /* ===== 島：外周のある地形・断面・海・川/滝/橋・コースの土台 =====
    ゲームの進行データ（POS/HEAD/マスのID・接続）はそのまま。ここは見た目の高さ(y)と地形だけを作る。 */
-let BRIDGE_N=98;const SEA_Y=-5,SLAB_T=.6,TILE_T=.3;
+let BRIDGE_N=98;const SEA_Y=-5,SLAB_T=(typeof DM!=='undefined'&&DM)?LAT.T:.6,TILE_T=.3;
 /* ---- 島の形：コースからの距離でつくる（コースに沿ったコンパクトな島） ---- */
 let IFLD=null;
 const ISL_OUT=DM?DESIGN.island:[[-90,52],[-62,60],[-30,56],[0,54],[30,55],[58,58],[82,46],[90,15],[89,-6],[92,-26],[93,-54],[56,-77],[22,-80],[-10,-79],[-44,-75],[-76,-65],[-91,-38],[-92,-10],[-92,12],[-92,34]];   // 島の外周（設計図）
@@ -5460,7 +5460,7 @@ function updateCamera(dt,cur){
     const c=cars[Cam.peek.id],ry=c.g.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry);
     if(Cam.peek.mode==='face'){tgt=c.g.position.clone().add(new V3(0,c.heaven?1.25:.95,0));az=Math.atan2(fx,fz)+.3;el=.18;dist=c.heaven?6:5}
     else{tgt=c.g.position.clone();az=Cam.userAz;el=1.0;dist=22}
-  }else if(Cam.rouletteView){tgt=new V3(0,6.2,1.0);az=0;el=1.42;dist=Math.max(15.5,14/aspect())}   // 真上から見て、針と止まる目がはっきり見える
+  }else if(Cam.rouletteView){tgt=new V3(ROUL_POS.x,6.2,ROUL_POS.z+1.0);az=0;el=1.42;dist=Math.max(15.5,14/aspect())}   // 真上から見て、針と止まる目がはっきり見える
   else{
     const c=cur&&cars[cur.id];tgt=Cam.followObj?Cam.followObj.position.clone():(c?c.g.position.clone():new V3());
     az=Cam.userAz;el=Cam.userEl;dist=Cam.userDist;

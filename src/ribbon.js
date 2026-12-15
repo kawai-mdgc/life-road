@@ -176,7 +176,7 @@ function ribBlock(g,p0,id,plateTex,opts={}){
   const out=ribOutline(Q,.45,4);
   // 各マスの上面は「ひとつの傾いた平面」にする（場所ごとに地面の高さをひろうと、角がでこぼこして上面が割れて見える）
   const hd=HEAD[id]||new V3(1,0,0),yc=designH(p0.x,p0.z),sl=(designH(p0.x+hd.x*1.5,p0.z+hd.z*1.5)-designH(p0.x-hd.x*1.5,p0.z-hd.z*1.5))/3;
-  const top=(x,z)=>yc+sl*((x-p0.x)*hd.x+(z-p0.z)*hd.z)+T,bot=(x,z)=>Math.min(designH(x,z)-.35,Hfull(x,z)-.1)-(opts.bridge?1.1:0);
+  const top=(x,z)=>yc+sl*((x-p0.x)*hd.x+(z-p0.z)*hd.z)+T,bot=(x,z)=>opts.bridge?designH(x,z)-.35-.2:Math.min(designH(x,z)-.35,Hfull(x,z)-.1);   // 橋のマスは足をのばさない（アーチの下をぬく）
   const pos=[],col=[],nor=[];const IVO=new THREE.Color(0xfff1d4),CHA=new THREE.Color(0xfffaf0),UND=new THREE.Color(0xffffff);
   const P=(x,z,y)=>[x-p0.x,y-p0.y,z-p0.z];
   const tri=(A,B,C,color,nn)=>{for(const p of [A,B,C]){pos.push(...p);const k=Array.isArray(color)?color[[A,B,C].indexOf(p)]:color;col.push(k.r,k.g,k.b);nor.push(...nn)}};

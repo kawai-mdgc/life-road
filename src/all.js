@@ -2281,7 +2281,7 @@ function buildCurb(){
     pts.push(ch[ch.length-1].clone());
     const pos=[],idx=[];
     pts.forEach((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],t=b.clone().sub(a).setY(0).normalize(),nx=-t.z,nz=t.x;
-      for(const s of [-1,1]){const x=p.x+nx*hw*s,z=p.z+nz*hw*s,y=designH(x,z)+LAT.T-.1,yb=designH(x,z)-.25;pos.push(x,y,z,x,yb,z)}});
+      for(const s of [-1,1]){const x=p.x+nx*hw*s,z=p.z+nz*hw*s,y=designH(x,z)+LAT.T*.58,yb=designH(x,z)-.25;pos.push(x,y,z,x,yb,z)}});
     for(let i=0;i<pts.length-1;i++){const a=i*4,b=a+4;
       idx.push(a,b,a+2, a+2,b,b+2);                    // 上面
       idx.push(a,a+1,b, b,a+1,b+1);                    // 左の側面

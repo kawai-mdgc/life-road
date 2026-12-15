@@ -2053,6 +2053,7 @@ function av3Load(){
     AV3.src=gl.scene;AV3.loading=false;
     for(const k in portCache)delete portCache[k];               // 先に古い人形で撮った顔写真は撮りなおす
     const q=AV3.q;AV3.q=[];q.forEach(f=>f());
+    try{refreshAvIcon()}catch(e){}                              // タイトルのアバターのアイコンも、新しい人形で撮りなおす
   },undefined,()=>{AV3.fail=true;AV3.loading=false;AV3.q=[]});
 }
 function av3Lin(hex){return new THREE.Color(hex).convertSRGBToLinear()}
@@ -2144,7 +2145,7 @@ function makeDoll(o){
 // ===== 乗りもの（アバター工房と同じ形・同じ乗り方）=====
 // 工房の寸法（全高 2.2 のアバターに合わせた単位・前が +z）で作り、ゲームの向き（前が +x）と大きさに直して置く。
 // y=座面の高さ　k=工房での体の縮尺　z=体の前後の位置　legs=足を曲げて座る(1)／隠す(0)　arm=腕の形　ds=ゲームでの人形の大きさ　plat=家族が立つ台つき
-const AV3_RIDE={stroller:{y:.62,k:.62,z:0,legs:0,arm:'down',ds:.6},bike:{y:.95,k:.8,z:-.32,legs:1,arm:'handle',ds:.85},
+const AV3_RIDE={stroller:{y:.62,k:.62,z:0,legs:0,arm:'down',ds:.88},bike:{y:.95,k:.8,z:-.32,legs:1,arm:'handle',ds:.98},
   chair:{y:.62,k:1,z:-.05,legs:1,arm:'lap',ds:.95,plat:1},echair:{y:.66,k:1,z:-.05,legs:1,arm:'lap',ds:.95,plat:1},
   scooter:{y:.82,k:1,z:-.3,legs:1,arm:'handle',ds:.95,plat:1},car:{legs:0,arm:'down'}};
 const AV3_HIP=.48,AV3_PLAT=.065;
@@ -4718,7 +4719,7 @@ function refreshCar(p){
   list.slice(0,set.slots.length).forEach((e,i)=>{
     let d;
     const ride=st==='car'?'car':null;
-    if(e.k==='driver')d=makeDoll({...lookOf(p),...(p.inJail?{color:0xff8a1f,prison:true}:{}),ride:st,old,sad:ex==='sad',joy:ex==='joy',job:p.job&&!p.retired&&!p.jobless&&!p.inJail&&st!=='stroller'&&st!=='bike'?p.job.n:null,rank:p.jobRank,scale:st==='stroller'?.6:st==='bike'?.85:.95});
+    if(e.k==='driver')d=makeDoll({...lookOf(p),...(p.inJail?{color:0xff8a1f,prison:true}:{}),ride:st,old,sad:ex==='sad',joy:ex==='joy',job:p.job&&!p.retired&&!p.jobless&&!p.inJail&&st!=='stroller'&&st!=='bike'?p.job.n:null,rank:p.jobRank,scale:AV3_RIDE[st]&&AV3_RIDE[st].ds||.95});
     else if(e.k==='spouse'){const sp=p.spouseInfo;d=makeDoll({color:0xff8fb5,gender:p.gender==='f'?'m':'f',...lookOf(sp),old,ride,scale:.9});mesh(new THREE.TorusGeometry(.03,.01,5,10),mat(0xffd23f,120),.1,.2,.0,d)}
     else if(e.k==='lover'){const lv=p.loverInfo;d=makeDoll({color:0xffb6cf,gender:p.gender==='f'?'m':'f',...lookOf(lv),ride,scale:.88})}
     else if(e.k==='kid')d=makeDoll({color:e.kid?e.kid.cloth:KID_COL[e.i%5],gender:e.kid?e.kid.gender:(e.i%2?'f':'m'),skin:p.skin,hair:e.kid&&e.kid.hair,ride,scale:.7});
@@ -6032,7 +6033,7 @@ function showPlayerInfo(p){
   const cols=p.items.filter(i=>i.ty==='col'),oth=p.items.filter(i=>i.ty!=='col');
   const row=(a,b)=>`<tr><td>${a}</td><td style="text-align:left">${b}</td></tr>`;
   cardLocal({head:'プレイヤーの情報',color:hex(p.color),wide:true,title:`${esc(p.name)}（${ageOfKey(p.pos)}歳）`,
-    text:`<img src="${renderAvatar({cloth:p.cloth,gender:p.gender,car:p.color,skin:p.skin,hair:p.hair,style:p.style})}" width="150" alt=""><table class="tbl">
+    text:`<img src="${renderAvatar({cloth:p.cloth,gender:p.gender,car:p.color,skin:p.skin,hair:p.hair,style:p.style,av3:p.av3})}" width="150" alt=""><table class="tbl">
       ${row('現在地',`マス ${esc(p.pos)}${p.finished?'（ゴール済み）':''}${p.inJail?'／留置所':''}${p.skip?'／💤休み':''}`)}
       ${row('現金',`${fmt(p.cash)}円`)}${row('総資産（見込み）',`${fmt(p.settled?p.final:assetsOf(p))}円`)}
       ${row('約束手形',p.notes?`<span class="minus">${p.notes}枚（返済 ${fmt(p.notes*NOTE_BACK)}円）${p.chased?' 🕶取り立て中':''}</span>`:'なし')}
@@ -6309,7 +6310,7 @@ function loadMe(){
 }
 function saveMe(){try{localStorage.setItem('liferoad_me',JSON.stringify(AV[0]))}catch(e){}}
 
-function refreshAvIcon(){$('#avIconImg').src=renderAvatar(AV[0]);$('#avIconName').textContent=AV[0].name}
+function refreshAvIcon(){$('#avIconImg').src=portraitBust(AV[0])||renderAvatar(AV[0]);$('#avIconName').textContent=AV[0].name}
 /* アバター設定：アバター工房（avatar.html）をそのまま開き、「けってい」で選んだ見た目を受けとる */
 function avSendInit(){const f=$('#avFrame');if(f.contentWindow)f.contentWindow.postMessage({t:'av-init',av:AV[0]},location.origin)}
 function openAvatar(cb){avCb=cb;const f=$('#avFrame');
@@ -6320,6 +6321,7 @@ function closeAvatar(av){
   $('#avModal').classList.add('hidden');refreshAvIcon();
   const cb=avCb;avCb=null;if(cb)cb();
 }
+$('#avModal').addEventListener('click',e=>{if(e.target.id==='avModal')closeAvatar(null)});     // 窓の外をタップしたら閉じる（変更は保存しない）
 addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==$('#avFrame').contentWindow||!e.data)return;
   if(e.data.t==='av-ready')avSendInit();
   else if(e.data.t==='av-done')closeAvatar(e.data.av);

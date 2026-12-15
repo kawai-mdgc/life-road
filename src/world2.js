@@ -989,7 +989,7 @@ function refreshCar(p){
   list.slice(0,set.slots.length).forEach((e,i)=>{
     let d;
     const ride=st==='car'?'car':null;
-    if(e.k==='driver')d=makeDoll({...lookOf(p),...(p.inJail?{color:0xff8a1f,prison:true}:{}),ride:st,old,sad:ex==='sad',joy:ex==='joy',job:p.job&&!p.retired&&!p.jobless&&!p.inJail&&st!=='stroller'&&st!=='bike'?p.job.n:null,rank:p.jobRank,scale:st==='stroller'?.6:st==='bike'?.85:.95});
+    if(e.k==='driver')d=makeDoll({...lookOf(p),...(p.inJail?{color:0xff8a1f,prison:true}:{}),ride:st,old,sad:ex==='sad',joy:ex==='joy',job:p.job&&!p.retired&&!p.jobless&&!p.inJail&&st!=='stroller'&&st!=='bike'?p.job.n:null,rank:p.jobRank,scale:AV3_RIDE[st]&&AV3_RIDE[st].ds||.95});
     else if(e.k==='spouse'){const sp=p.spouseInfo;d=makeDoll({color:0xff8fb5,gender:p.gender==='f'?'m':'f',...lookOf(sp),old,ride,scale:.9});mesh(new THREE.TorusGeometry(.03,.01,5,10),mat(0xffd23f,120),.1,.2,.0,d)}
     else if(e.k==='lover'){const lv=p.loverInfo;d=makeDoll({color:0xffb6cf,gender:p.gender==='f'?'m':'f',...lookOf(lv),ride,scale:.88})}
     else if(e.k==='kid')d=makeDoll({color:e.kid?e.kid.cloth:KID_COL[e.i%5],gender:e.kid?e.kid.gender:(e.i%2?'f':'m'),skin:p.skin,hair:e.kid&&e.kid.hair,ride,scale:.7});

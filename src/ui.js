@@ -229,7 +229,7 @@ function showPlayerInfo(p){
   const cols=p.items.filter(i=>i.ty==='col'),oth=p.items.filter(i=>i.ty!=='col');
   const row=(a,b)=>`<tr><td>${a}</td><td style="text-align:left">${b}</td></tr>`;
   cardLocal({head:'プレイヤーの情報',color:hex(p.color),wide:true,title:`${esc(p.name)}（${ageOfKey(p.pos)}歳）`,
-    text:`<img src="${renderAvatar({cloth:p.cloth,gender:p.gender,car:p.color,skin:p.skin,hair:p.hair,style:p.style})}" width="150" alt=""><table class="tbl">
+    text:`<img src="${renderAvatar({cloth:p.cloth,gender:p.gender,car:p.color,skin:p.skin,hair:p.hair,style:p.style,av3:p.av3})}" width="150" alt=""><table class="tbl">
       ${row('現在地',`マス ${esc(p.pos)}${p.finished?'（ゴール済み）':''}${p.inJail?'／留置所':''}${p.skip?'／💤休み':''}`)}
       ${row('現金',`${fmt(p.cash)}円`)}${row('総資産（見込み）',`${fmt(p.settled?p.final:assetsOf(p))}円`)}
       ${row('約束手形',p.notes?`<span class="minus">${p.notes}枚（返済 ${fmt(p.notes*NOTE_BACK)}円）${p.chased?' 🕶取り立て中':''}</span>`:'なし')}
@@ -506,7 +506,7 @@ function loadMe(){
 }
 function saveMe(){try{localStorage.setItem('liferoad_me',JSON.stringify(AV[0]))}catch(e){}}
 
-function refreshAvIcon(){$('#avIconImg').src=renderAvatar(AV[0]);$('#avIconName').textContent=AV[0].name}
+function refreshAvIcon(){$('#avIconImg').src=portraitBust(AV[0])||renderAvatar(AV[0]);$('#avIconName').textContent=AV[0].name}
 /* アバター設定：アバター工房（avatar.html）をそのまま開き、「けってい」で選んだ見た目を受けとる */
 function avSendInit(){const f=$('#avFrame');if(f.contentWindow)f.contentWindow.postMessage({t:'av-init',av:AV[0]},location.origin)}
 function openAvatar(cb){avCb=cb;const f=$('#avFrame');
@@ -517,6 +517,7 @@ function closeAvatar(av){
   $('#avModal').classList.add('hidden');refreshAvIcon();
   const cb=avCb;avCb=null;if(cb)cb();
 }
+$('#avModal').addEventListener('click',e=>{if(e.target.id==='avModal')closeAvatar(null)});     // 窓の外をタップしたら閉じる（変更は保存しない）
 addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==$('#avFrame').contentWindow||!e.data)return;
   if(e.data.t==='av-ready')avSendInit();
   else if(e.data.t==='av-done')closeAvatar(e.data.av);

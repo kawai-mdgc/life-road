@@ -32,6 +32,7 @@ function av3Load(){
     AV3.src=gl.scene;AV3.loading=false;
     for(const k in portCache)delete portCache[k];               // 先に古い人形で撮った顔写真は撮りなおす
     const q=AV3.q;AV3.q=[];q.forEach(f=>f());
+    try{refreshAvIcon()}catch(e){}                              // タイトルのアバターのアイコンも、新しい人形で撮りなおす
   },undefined,()=>{AV3.fail=true;AV3.loading=false;AV3.q=[]});
 }
 function av3Lin(hex){return new THREE.Color(hex).convertSRGBToLinear()}
@@ -123,7 +124,7 @@ function makeDoll(o){
 // ===== 乗りもの（アバター工房と同じ形・同じ乗り方）=====
 // 工房の寸法（全高 2.2 のアバターに合わせた単位・前が +z）で作り、ゲームの向き（前が +x）と大きさに直して置く。
 // y=座面の高さ　k=工房での体の縮尺　z=体の前後の位置　legs=足を曲げて座る(1)／隠す(0)　arm=腕の形　ds=ゲームでの人形の大きさ　plat=家族が立つ台つき
-const AV3_RIDE={stroller:{y:.62,k:.62,z:0,legs:0,arm:'down',ds:.6},bike:{y:.95,k:.8,z:-.32,legs:1,arm:'handle',ds:.85},
+const AV3_RIDE={stroller:{y:.62,k:.62,z:0,legs:0,arm:'down',ds:.88},bike:{y:.95,k:.8,z:-.32,legs:1,arm:'handle',ds:.98},
   chair:{y:.62,k:1,z:-.05,legs:1,arm:'lap',ds:.95,plat:1},echair:{y:.66,k:1,z:-.05,legs:1,arm:'lap',ds:.95,plat:1},
   scooter:{y:.82,k:1,z:-.3,legs:1,arm:'handle',ds:.95,plat:1},car:{legs:0,arm:'down'}};
 const AV3_HIP=.48,AV3_PLAT=.065;

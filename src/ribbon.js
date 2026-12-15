@@ -180,14 +180,15 @@ function ribBlock(g,p0,id,plateTex,opts={}){
   const pos=[],col=[],nor=[];const IVO=new THREE.Color(0xfff1d4),CHA=new THREE.Color(0xfffaf0),UND=new THREE.Color(0xffffff);
   const P=(x,z,y)=>[x-p0.x,y-p0.y,z-p0.z];
   const tri=(A,B,C,color,nn)=>{for(const p of [A,B,C]){pos.push(...p);const k=Array.isArray(color)?color[[A,B,C].indexOf(p)]:color;col.push(k.r,k.g,k.b);nor.push(...nn)}};
-  const SBOT=new THREE.Color(0xd8cdb8),STOP=new THREE.Color(0xfffcf4);
+  const SBOT=new THREE.Color(0xc4b9a6),STOP=new THREE.Color(0xfffcf4);
   const n=out.length,nrm2=(a,b)=>{const t=b.clone().sub(a).setY(0).normalize();return new V3(t.z,0,-t.x)};
   // 外向きの法線（xz）：輪郭の向きに合わせて、重心から外へ向くほうを採る
   const outN=(a,b)=>{let v=nrm2(a,b);const m=a.clone().add(b).multiplyScalar(.5).sub(cen);return v.dot(m)<0?v.negate():v};
   const inn=out.map((p,i)=>{const a=out[(i+n-1)%n],b=out[(i+1)%n],v=outN(a,b).add(outN(p,b)).normalize();return p.clone().addScaledVector(v,-c)});
   for(let i=0;i<n;i++){const j=(i+1)%n,a=out[i],b=out[j],ai=inn[i],bi=inn[j],nv=outN(a,b);
     const A=P(a.x,a.z,bot(a.x,a.z)),B=P(b.x,b.z,bot(b.x,b.z)),C=P(b.x,b.z,top(b.x,b.z)-bv),D=P(a.x,a.z,top(a.x,a.z)-bv);
-    tri(A,B,C,[SBOT,SBOT,STOP],[nv.x,0,nv.z]);tri(A,C,D,[SBOT,STOP,STOP],[nv.x,0,nv.z]);   // 側面：下ほど濃く（立体感）
+    const sh=.66+.34*Math.max(0,nv.x*-.45+nv.z*.89),sb=SBOT.clone().multiplyScalar(sh*.9),st=STOP.clone().multiplyScalar(sh);   // 向きごとに、ブロックの面に影をつける
+    tri(A,B,C,[sb,sb,st],[nv.x,0,nv.z]);tri(A,C,D,[sb,st,st],[nv.x,0,nv.z]);   // 側面：下ほど濃く（立体感）
     const E=P(ai.x,ai.z,top(ai.x,ai.z)),F=P(bi.x,bi.z,top(bi.x,bi.z)),cn=[nv.x*.7,.7,nv.z*.7];
     tri(D,C,F,CHA,cn);tri(D,F,E,CHA,cn);
   }

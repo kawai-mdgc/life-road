@@ -206,7 +206,7 @@ V.chapter=(ch,p)=>{if(p&&ch>(p.maxCh||0)){p.maxCh=ch;V.banner(CHAPTER_NAME[ch]);
 /* ---------- ターン開始（マリオパーティ風：なまえ ターン！ ＋ その人にズーム） ---------- */
 V.turnIntro=async(p,label)=>{
   label=label||'ターン！';if(!p)return;        // 通信では未指定が null で届くので、ここで補う
-  Cam.introUntil=performance.now()+1900/SPD;
+  Cam.introUntil=performance.now()+1900/SPD;if(typeof layoutAll==="function")layoutAll();
   const b=$('#turnBanner');
   b.innerHTML=`<span class="tb-n" style="background:${hex(p.color)}">${esc(p.name)}</span><span class="tb-t">${label}</span>`;
   b.classList.remove('hidden');b.style.animation='none';void b.offsetWidth;b.style.animation='';

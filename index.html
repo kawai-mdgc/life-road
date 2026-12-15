@@ -4221,7 +4221,7 @@ function buildScenery(){
   // 置いてはいけない場所を先に予約（中央の施設・ゴールの門）
   reg('roulette',ROUL_POS.x,ROUL_POS.z,8.4,{res:true});reg('bank',BANK_POS.x,BANK_POS.z,6.6,{res:true});
   reg('police',POLICE_POS.x,POLICE_POS.z,5.9,{res:true});reg('jail',JAIL_POS.x,JAIL_POS.z,5.9,{res:true});
-  reg('patrol',PATROL_HOME.x,PATROL_HOME.z,1.6,{res:true});reg('gate',POS[150].x,POS[150].z,5,{res:true});reg('gate',POS[1].x,POS[1].z,5.2,{res:true});
+  reg('patrol',PATROL_HOME.x,PATROL_HOME.z,1.6,{res:true});reg('gate',POS[150].x,POS[150].z,5,{res:true});{const sp=startSpots();reg('gate',sp.gate.x,sp.gate.z,3.6,{res:true});reg('gate',sp.plaza.x,sp.plaza.z,5.6,{res:true})}
   reg('pond',RIVER.src.x,RIVER.src.z,5.4,{res:true});
   weddingSpots();                                                          // 結婚式場・役所の場所を先に確保（木や建物がよける）
   // 地面・海・川・橋は buildIsland() がつくる
@@ -4257,7 +4257,7 @@ function buildScenery(){
   buildWeddingSites();
   buildProps();
   if(!DM)try{buildWaterDecor();buildFill();buildFoam();buildPier();buildStalls();buildBirds()}catch(e){console.error('decor',e)}
-  {const p=POS[1],h=HEAD[1],g=new THREE.Group();g.position.copy(p);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2})}   // スタートのゲート
+  {const sp=startSpots(),h=HEAD[1],g=new THREE.Group();g.position.set(sp.gate.x,designH(sp.gate.x,sp.gate.z)+START_PLAZA_H,sp.gate.z);g.userData.lifted=1;g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);glbSwap(g,'start_gate',{s:.85,ry:-Math.PI/2});buildStartPlaza(sp)}   // スタートのゲートと、待機の広場（1マス目の手前）
   for(let i=0;i<14;i++){const a=i/14*6.283+Math.random()*.3,rr=170+Math.random()*130;cloud(Math.cos(a)*rr*1.3,36+Math.random()*18,Math.sin(a)*rr*.8-6,.9+Math.random()*1.2)}   // 雲は島のまわりだけ（コースやプレイ画面にかからない）
 }
 
@@ -4488,7 +4488,7 @@ V.release=async p=>{                                      // 釈放：警察が�
   layoutAll();const to=c.target.clone(),drop=to.clone().add(new V3(2.1,0,1.4));drop.y=worldY(drop.x,drop.z);
   await driveTo(patrol.g,drop,14);                                        // 元のマスへ送り届ける
   c.g.position.copy(to);c.g.visible=true;
-  await anim(500,k=>{c.g.position.y=.3+Math.abs(Math.sin(k*Math.PI*2))*.25});
+  await anim(500,k=>{c.g.position.y=to.y+Math.abs(Math.sin(k*Math.PI*2))*.25});
   Cam.followObj=null;c.anim=false;
   policeGoHome(false);
 };
@@ -4924,10 +4924,38 @@ function refreshCar(p){
 }
 function cheer(p){const c=cars[p.id];if(!c)return;anim(700,k=>c.seatG.children.forEach((d,i)=>{d.position.y=Math.abs(Math.sin(k*Math.PI*2+i*.4))*.28*(1-k*.4)}))}   // ジャンプして喜ぶ
 function sad(p){const c=cars[p.id];if(!c)return;anim(800,k=>c.seatG.children.forEach(d=>{d.rotation.y=Math.sin(k*Math.PI*5)*.6*(1-k)}))}                  // 首を振ってがっかり
+
+/* ---- スタートの広場：1マス目の手前に、門と待機場所をつくる ---- */
+function startSpots(){
+  const p=POS[1],h=HEAD[1],px=-h.z,pz=h.x;                                          // h=進行方向、(px,pz)=横
+  const at=(d,l)=>({x:p.x-h.x*d+px*l,z:p.z-h.z*d+pz*l});
+  const wait=[];[[6.4,-1.8],[6.4,1.8],[8.2,-3],[8.2,0],[8.2,3],[9.8,-1.6],[9.8,1.6]].forEach(a=>wait.push(at(a[0],a[1])));
+  return{gate:at(3.4,0),plaza:at(7.9,0),wait};
+}
+function buildStartPlaza(sp){
+  const h=HEAD[1],y=designH(sp.plaza.x,sp.plaza.z),g=new THREE.Group();g.userData.lifted=1;g.userData.noLift=1;
+  g.position.set(sp.plaza.x,y,sp.plaza.z);g.rotation.y=Math.atan2(-h.z,h.x);worldG.add(g);        // ローカル +x = 1マス目の方向
+  const W=10.4,D=8.2,H=START_PLAZA_H;
+  {const hh=h,sl=new THREE.Group();sl.userData.lifted=1;sl.userData.noLift=1;const c=POS[1];sl.position.set(c.x-hh.x*1.7,designH(c.x,c.z),c.z-hh.z*1.7);sl.rotation.y=Math.atan2(-hh.z,hh.x);worldG.add(sl);   // 門のまわりの床：マスと広場をなめらかにつなぐ（段差・すきまなし）
+   const L=6.2,B=mesh(new THREE.BoxGeometry(L,H+.3,LAT.W+1.1),mat(0xfff3dc,40),0,(H-.3)/2+.15-.15,0,sl);B.receiveShadow=true;B.position.y=(H-.3)/2+.15}
+  const base=mesh(new THREE.BoxGeometry(D,H,W),mat(0xf3ead8,40),0,H/2,0,g),rim=mesh(new THREE.BoxGeometry(D+.6,H*.6,W+.6),mat(0xfffaf0,40),0,H*.3,0,g);
+  mesh(new THREE.BoxGeometry(D-1.0,.05,W-1.0),mat(0xffd9e4,30),0,H+.01,0,g);
+  mesh(new THREE.BoxGeometry(D*.5,.06,3.0),mat(0xf08ab0,30),D*.25,H+.03,0,g);                       // 1マス目（門）へのびるピンクの道
+  base.receiveShadow=rim.receiveShadow=true;
+  for(const s of [-1,1]){mesh(new THREE.BoxGeometry(.7,.45,2.8),mat(0x8a6a4a,20),-D/2+.9,H+.22,s*(W/2-1.6),g);for(let k=0;k<5;k++)mesh(new THREE.SphereGeometry(.27,8,6),mat([0xff8fb8,0xffd23c,0xffffff][k%3],20),-D/2+.9,H+.55,s*(W/2-1.6)-1.1+k*.55,g)}   // 奥の花だん
+  sp.wait.forEach(o=>{const m=mesh(new THREE.CylinderGeometry(.75,.75,.04,20),mat(0xffe27a,40),0,0,0,worldG);m.position.set(o.x,y+H+.03,o.z);m.userData.noLift=1;m.userData.lifted=1});     // 待つ場所の丸い目印
+}
+const START_PLAZA_H=LAT.T*.58;                          // 道の帯（縁石）の上面と同じ高さ
 function layoutAll(){
   const by={};G.players.filter(p=>!p.inJail&&!inHeaven(p)).forEach(p=>{(by[p.pos]=by[p.pos]||[]).push(p)});
   G.players.filter(inHeaven).forEach(p=>{const c=cars[p.id];if(!c)return;c.target.copy(heavenSpot(p));c.heading=-Math.PI/2+(mulberry32(p.id*31+5)()-.5)*1.6});
   G.players.filter(p=>p.inJail).forEach((p,i)=>{const c=cars[p.id];if(!c)return;const o=JAIL_OFF[i%6];c.target.set(JAIL_POS.x+o[0],worldY(JAIL_POS.x+o[0],JAIL_POS.z+o[1])+.3,JAIL_POS.z+o[1]);c.heading=0});
+  if(by['1']&&by['1'].length>1){                                                    // スタート：番の人（なければ先頭）が1マス目に立ち、ほかの人は手前の広場で待つ
+    const arr=by['1'],cp=G.players[G.cur],on=arr.includes(cp)?cp:arr[0],sp=startSpots(),h=HEAD[1];
+    arr.filter(p=>p!==on).forEach((p,i)=>{const c=cars[p.id];if(!c)return;const o=sp.wait[i%sp.wait.length];
+      c.target.set(o.x,worldY(o.x,o.z)+START_PLAZA_H+.3,o.z);c.heading=Math.atan2(-h.z,h.x)});
+    by['1']=[on];
+  }
   for(const k in by){
     const arr=by[k],n=arr.length;
     arr.forEach((p,i)=>{
@@ -4944,7 +4972,7 @@ V.step=async(p,key)=>{
   const a=car.g.position.clone(),b=car.target.clone(),d=b.clone().sub(a);
   if(d.lengthSq()>.0001)car.g.rotation.y=Math.atan2(-d.z,d.x);
   await anim(300,k=>{
-    car.g.position.lerpVectors(a,b,k).y=.3+Math.sin(k*Math.PI)*.35;
+    car.g.position.lerpVectors(a,b,k).y=a.y+(b.y-a.y)*k+Math.sin(k*Math.PI)*.35;
     car.wheels.forEach(w=>w.rotation.z-=.4);
   });
   car.g.position.copy(b);car.anim=false;
@@ -6156,7 +6184,7 @@ V.chapter=(ch,p)=>{if(p&&ch>(p.maxCh||0)){p.maxCh=ch;V.banner(CHAPTER_NAME[ch]);
 /* ---------- ターン開始（マリオパーティ風：なまえ ターン！ ＋ その人にズーム） ---------- */
 V.turnIntro=async(p,label)=>{
   label=label||'ターン！';if(!p)return;        // 通信では未指定が null で届くので、ここで補う
-  Cam.introUntil=performance.now()+1900/SPD;
+  Cam.introUntil=performance.now()+1900/SPD;if(typeof layoutAll==="function")layoutAll();
   const b=$('#turnBanner');
   b.innerHTML=`<span class="tb-n" style="background:${hex(p.color)}">${esc(p.name)}</span><span class="tb-t">${label}</span>`;
   b.classList.remove('hidden');b.style.animation='none';void b.offsetWidth;b.style.animation='';

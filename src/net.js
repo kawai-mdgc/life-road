@@ -104,7 +104,7 @@ function hostRecv(c,m){
   if(!m||typeof m!=='object')return;
   if(m.t==='join'){
     if(c.slot)return;                                        // この接続はもう参加済み（二重の参加は無視）
-    if(NET.started){if(!hostRejoin(c,m.cid))c.conn.send({t:'full',why:'ゲームはすでに始まっています'});return}
+    if(NET.started){if(!hostRejoin(c,m.cid,m.name))c.conn.send({t:'full',why:'ゲームはすでに始まっています'});return}
     c.cid=typeof m.cid==='string'?m.cid.slice(0,40):'';
     if(c.cid)NET.conns.filter(x=>x!==c&&x.cid===c.cid).forEach(x=>{hostLeft(x);try{x.conn.close()}catch(e){}});   // 同じ端末からの古い接続が残っていたら、入れ替える（同じ人が増えないように）
     let i=NET.slots.findIndex((s,k)=>k>0&&s.kind==='open');
@@ -116,7 +116,7 @@ function hostRecv(c,m){
   }
   if(m.t==='ready'&&!NET.started&&c.slot&&NET.slots[c.slot]){NET.slots[c.slot].ready=!!m.v;lobbyUpdate();return}
   if(m.t==='avatar'&&!NET.started&&c.slot&&NET.slots[c.slot]){const sl=NET.slots[c.slot];sl.name=String(m.name||sl.name).slice(0,8);sl.av=uniqueAv(cleanAv(m.av,c.slot),c.slot);lobbyUpdate();return}
-  if(m.t==='rejoin'){if(NET.started&&c.pid===undefined&&!hostRejoin(c,m.cid))c.conn.send({t:'full',why:'もどれる席が見つかりませんでした（退出あつかいになったか、ゲームが終わっています）'});return}
+  if(m.t==='rejoin'){if(NET.started&&c.pid===undefined&&!hostRejoin(c,m.cid,m.name))c.conn.send({t:'full',why:'もどれる席が見つかりませんでした（退出あつかいになったか、ゲームが終わっています）'});return}
   if(!NET.started||c.pid===undefined)return;
   if(m.t==='weddingSkip'){if(c.pid===Wed.owner)V.weddingSkip();return}
   if(m.t==='test'){if(TestMode.on&&c.pid!==undefined&&!G.over&&m&&typeof m.op==='string')testExec(m.op,m.a,c.pid);return}
@@ -154,14 +154,16 @@ function retirePlayer(pid){
   for(const rid in NET.pend){const q=NET.pend[rid];if(q.pid===pid)resolvePend(rid,q.pick)}
   V.hud();
 }
-function hostRejoin(c,cid){                                  // 切れた人が、同じ席にもどってくる
+function hostRejoin(c,cid,name){                             // 切れた人が、同じ席にもどってくる
   cid=typeof cid==='string'?cid.slice(0,40):'';
-  const pid=cid?NET.cids.indexOf(cid):-1,p=G.players[pid];
+  let pid=cid?NET.cids.indexOf(cid):-1;
+  if(pid<0&&typeof name==='string')pid=G.players.findIndex(q=>q.away&&!q.left&&!connOf(q.id)&&q.name===name.slice(0,8));   // 番号や招待リンク・別の端末から入ってきたとき：切れている人と同じ名前なら、その席にもどす
+  const p=G.players[pid];
   if(pid<0||!p||p.left||G.over||c.pid!==undefined)return false;
   const stale=NET.conns.filter(x=>x!==c&&x.pid===pid);     // 古い接続が残っていたら外す
   stale.forEach(x=>{x.pid=undefined;try{x.conn.close()}catch(e){}});NET.conns=NET.conns.filter(x=>!stale.includes(x));
   clearTimeout(NET.away[pid]);delete NET.away[pid];p.away=false;
-  c.pid=pid;c.cid=cid;if(!NET.conns.includes(c))NET.conns.push(c);
+  c.pid=pid;c.cid=cid;NET.cids[pid]=cid;if(!NET.conns.includes(c))NET.conns.push(c);
   sendTo(c,{t:'start',list:NET.startList,you:pid,houseLog,resume:true,rejoin:true,test:!!NET.test});
   sendSnap();
   for(const rid in NET.pend){const q=NET.pend[rid];if(q.pid===pid&&q.msg)sendTo(c,q.msg)}   // 待っていたカードやルーレットを、もう一度送る
@@ -325,7 +327,7 @@ function connectOnce(code,cid){                              // 1回つないで
       NET.rejoinOk=()=>end('ok');NET.rejoinNg=why=>end('ng:'+why,conn);
       conn.on('data',clientRecv);
       conn.on('close',()=>{if(NET.hostConn!==conn)return;if(!fin)end('fail');else if(NET.started&&!G.over)reconnect()});
-      conn.send({t:'rejoin',cid});
+      conn.send({t:'rejoin',cid,name:AV[0].name});
     };
     const tryRelay=async()=>{if(fin)return;try{const rc=await relayJoin(code);if(fin){rc.close();return}rc.on('open',()=>use(rc,true));rc.ready(rc._key)}catch(e){}};
     giveUp=setTimeout(()=>end('fail'),20000);

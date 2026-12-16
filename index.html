@@ -81,7 +81,8 @@ button.big{width:100%;font-size:1.15rem;padding:14px;margin:6px 0}
 #avFrame{width:min(1240px,100%);height:min(900px,100%);border:0;border-radius:22px;background:#efe8d6;box-shadow:0 18px 50px #0006}
 #avModal,#titleScr,#cardBody,#cardBtns,#left,#testPanel,#groupPop .gp,#logBox{touch-action:pan-y;-webkit-overflow-scrolling:touch}#hand{touch-action:pan-x}
 @media(max-width:640px),(max-height:620px){#avModal{padding:0}#avFrame{border-radius:0;width:100%;height:100%}}
-#olResumeBox .rsinfo{font-size:.72rem;color:#776;margin:-2px 0 8px}#olResumeDel{color:#c4202a;text-decoration:underline;cursor:pointer;margin-left:6px}
+#rcBox{position:fixed;inset:0;z-index:60;background:#0006;display:flex;align-items:center;justify-content:center}#rcBox .rcIn{background:#fffdf7;border-radius:16px;padding:18px 22px;text-align:center;display:flex;flex-direction:column;gap:8px;max-width:86vw;box-shadow:0 8px 30px #0005}#rcBox small{color:#776}#rcMsg{font-weight:700}
+#olRejoinBox .rsinfo,#olResumeBox .rsinfo{font-size:.72rem;color:#776;margin:-2px 0 8px}#olRejoinDel,#olResumeDel{color:#c4202a;text-decoration:underline;cursor:pointer;margin-left:6px}
 #rulesTxt{font-size:.8rem;text-align:left;margin-top:8px;line-height:1.6;color:#665}
 
 /* ---- HUD ---- */
@@ -298,6 +299,7 @@ button.alt{background:linear-gradient(#ffffff,#f3ead8)}
   <h1 id="logo">LIFE ROAD</h1>
   <div id="sub">🚗 みんなで遊ぶ、オンライン人生すごろく 🚗</div>
   <div class="panel" id="homeBox">
+   <div id="olRejoinBox" class="hidden"><button id="olRejoin" class="green big">🔌 ゲームにもどる</button><div class="rsinfo"><span id="olRejoinInfo"></span> <a id="olRejoinDel">消す</a></div></div>
    <div id="olResumeBox" class="hidden"><button id="olResume" class="green big">▶ 続きから</button><div class="rsinfo"><span id="olResumeInfo"></span> <a id="olResumeDel">消す</a></div></div>
    <button id="olHost" class="pink big">🏠 ルームを作る</button>
    <div class="orline"><span>または</span></div>
@@ -6859,8 +6861,8 @@ async function relayJoin(code,note){
 const TURN_SERVERS=[];
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'stun:stun.cloudflare.com:3478'},...TURN_SERVERS]};
 const FORCE_RELAY=/[?&]relay=1/.test(location.search);       // テスト用：直接つながず、必ず中継を使う
-const NET={on:false,isHost:false,peer:null,code:'',conns:[],slots:[],nSlots:4,myPid:0,rid:1,pend:{},hostConn:null,started:false,name:'あなた'};
-NET.send=m=>{if(NET.hostConn&&NET.hostConn.open)NET.hostConn.send(m)};
+const NET={on:false,isHost:false,peer:null,code:'',conns:[],slots:[],nSlots:4,myPid:0,rid:1,pend:{},hostConn:null,started:false,name:'あなた',cids:[],away:{},outbox:[],shown:new Set()};
+NET.send=m=>{if(NET.hostConn&&NET.hostConn.open)NET.hostConn.send(m);else if(NET.started&&!NET.isHost&&m&&(m.t==='cardAns'||m.t==='spinGo'))NET.outbox.push(m)};   // 切れている間の答えは、もどったときに送る
 const bc=m=>{if(!(NET.on&&NET.isHost))return;NET.conns.forEach(c=>{if(c.conn.open)c.conn.send(m)})};
 const sendTo=(c,m)=>{if(c&&c.conn.open)c.conn.send(m)};
 const connOf=pid=>NET.conns.find(c=>c.pid===pid);
@@ -6893,8 +6895,8 @@ const unPid=x=>x==='bank'?'bank':G.players[x];
   V.waitSpin=(p,purpose,phase)=>{
     if(!isRemote(p))return wait(p,purpose,phase);
     return new Promise(res=>{
-      const rid=NET.rid++;NET.pend[rid]={res,pid:p.id,kind:'spin'};
-      sendTo(connOf(p.id),{t:'spinWait',rid,pur:purpose,phase});
+      const rid=NET.rid++,msg={t:'spinWait',rid,pur:purpose,phase};NET.pend[rid]={res,pid:p.id,kind:'spin',msg};
+      sendTo(connOf(p.id),msg);
       V.toast(phase==='stop'?`${p.name} がストップを狙っています…`:`${p.name} がルーレットを回します…`);
     });
   };
@@ -6911,8 +6913,8 @@ const unPid=x=>x==='bank'?'bank':G.players[x];
     }
     return new Promise(res=>{
       const rid=NET.rid++;
-      NET.pend[rid]={res,pid,kind:'card',pick:o.pick||0};
-      NET.conns.forEach(c=>{if(c.pid===pid)sendTo(c,{t:'card',o:clean(o),pid,rid});else sendTo(c,{t:'card',o:{...clean(o),spec:true},pid})});
+      const msg={t:'card',o:clean(o),pid,rid};NET.pend[rid]={res,pid,kind:'card',pick:o.pick||0,msg};
+      NET.conns.forEach(c=>{if(c.pid===pid)sendTo(c,msg);else sendTo(c,{t:'card',o:{...clean(o),spec:true},pid})});
       cardLocal({...clean(o),spec:true},p);          // ホスト自身も観戦
     });
   };
@@ -6957,7 +6959,7 @@ function hostRecv(c,m){
   if(!m||typeof m!=='object')return;
   if(m.t==='join'){
     if(c.slot)return;                                        // この接続はもう参加済み（二重の参加は無視）
-    if(NET.started){c.conn.send({t:'full',why:'ゲームはすでに始まっています'});return}
+    if(NET.started){if(!hostRejoin(c,m.cid,m.name))c.conn.send({t:'full',why:'ゲームはすでに始まっています'});return}
     c.cid=typeof m.cid==='string'?m.cid.slice(0,40):'';
     if(c.cid)NET.conns.filter(x=>x!==c&&x.cid===c.cid).forEach(x=>{hostLeft(x);try{x.conn.close()}catch(e){}});   // 同じ端末からの古い接続が残っていたら、入れ替える（同じ人が増えないように）
     let i=NET.slots.findIndex((s,k)=>k>0&&s.kind==='open');
@@ -6969,6 +6971,7 @@ function hostRecv(c,m){
   }
   if(m.t==='ready'&&!NET.started&&c.slot&&NET.slots[c.slot]){NET.slots[c.slot].ready=!!m.v;lobbyUpdate();return}
   if(m.t==='avatar'&&!NET.started&&c.slot&&NET.slots[c.slot]){const sl=NET.slots[c.slot];sl.name=String(m.name||sl.name).slice(0,8);sl.av=uniqueAv(cleanAv(m.av,c.slot),c.slot);lobbyUpdate();return}
+  if(m.t==='rejoin'){if(NET.started&&c.pid===undefined&&!hostRejoin(c,m.cid,m.name))c.conn.send({t:'full',why:'もどれる席が見つかりませんでした（退出あつかいになったか、ゲームが終わっています）'});return}
   if(!NET.started||c.pid===undefined)return;
   if(m.t==='weddingSkip'){if(c.pid===Wed.owner)V.weddingSkip();return}
   if(m.t==='test'){if(TestMode.on&&c.pid!==undefined&&!G.over&&m&&typeof m.op==='string')testExec(m.op,m.a,c.pid);return}
@@ -6989,11 +6992,38 @@ function hostLeft(c){
     lobbyUpdate();return;
   }
   if(c.pid===undefined)return;
-  const p=G.players[c.pid];if(!p||p.finished)return;
-  p.left=true;p.finished=true;p.settled=true;p.final=assetsOf(p);p.report.push(['退出時の総資産（見込み）',p.final]);
-  V.toast(`${p.name} が退出しました`);V.log(`${p.name} が退出`);
-  for(const rid in NET.pend){const q=NET.pend[rid];if(q.pid===c.pid)resolvePend(rid,q.pick)}
+  const pid=c.pid;c.pid=undefined;NET.conns=NET.conns.filter(x=>x!==c);
+  if(connOf(pid))return;                                     // もう新しい接続でもどっている
+  const p=G.players[pid];if(!p||p.left||G.over)return;
+  p.away=true;clearTimeout(NET.away[pid]);NET.away[pid]=setTimeout(()=>retirePlayer(pid),AWAY_MS);   // しばらく席を残して、もどってくるのを待つ
+  V.toast(`${p.name} の接続が切れました（${AWAY_MS/60000}分以内ならもどれます）`);V.log(`${p.name} の接続が切れた`);
   V.hud();
+}
+const AWAY_MS=180000;                                        // 切れてから、この時間もどらなければ退出あつかい
+function retirePlayer(pid){
+  delete NET.away[pid];
+  const p=G.players[pid];if(!p||p.left||G.over||connOf(pid))return;
+  p.left=true;p.away=false;p.finished=true;
+  if(!p.settled){p.settled=true;p.final=assetsOf(p);p.report.push(['退出時の総資産（見込み）',p.final])}
+  V.toast(`${p.name} が退出しました`);V.log(`${p.name} が退出`);
+  for(const rid in NET.pend){const q=NET.pend[rid];if(q.pid===pid)resolvePend(rid,q.pick)}
+  V.hud();
+}
+function hostRejoin(c,cid,name){                             // 切れた人が、同じ席にもどってくる
+  cid=typeof cid==='string'?cid.slice(0,40):'';
+  let pid=cid?NET.cids.indexOf(cid):-1;
+  if(pid<0&&typeof name==='string')pid=G.players.findIndex(q=>q.away&&!q.left&&!connOf(q.id)&&q.name===name.slice(0,8));   // 番号や招待リンク・別の端末から入ってきたとき：切れている人と同じ名前なら、その席にもどす
+  const p=G.players[pid];
+  if(pid<0||!p||p.left||G.over||c.pid!==undefined)return false;
+  const stale=NET.conns.filter(x=>x!==c&&x.pid===pid);     // 古い接続が残っていたら外す
+  stale.forEach(x=>{x.pid=undefined;try{x.conn.close()}catch(e){}});NET.conns=NET.conns.filter(x=>!stale.includes(x));
+  clearTimeout(NET.away[pid]);delete NET.away[pid];p.away=false;
+  c.pid=pid;c.cid=cid;NET.cids[pid]=cid;if(!NET.conns.includes(c))NET.conns.push(c);
+  sendTo(c,{t:'start',list:NET.startList,you:pid,houseLog,resume:true,rejoin:true,test:!!NET.test});
+  sendSnap();
+  for(const rid in NET.pend){const q=NET.pend[rid];if(q.pid===pid&&q.msg)sendTo(c,q.msg)}   // 待っていたカードやルーレットを、もう一度送る
+  V.toast(`${p.name} がもどってきました`);V.log(`${p.name} がもどった`);V.hud();
+  return true;
 }
 
 /* ---------- ロビー ---------- */
@@ -7065,7 +7095,8 @@ async function hostRoom(resume){
   };
   peer.on('connection',accept);
   relayHostStart(code,accept);                               // 直接つながらない人のために、中継でも待ち受ける
-  peer.on('error',e=>olMsg('通信エラー：'+(e.type||e.message)));
+  peer.on('error',e=>{if(!NET.started)olMsg('通信エラー：'+(e.type||e.message));else console.warn('peer error',e)});
+  peer.on('disconnected',()=>{setTimeout(()=>{try{if(!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(e){}},1000)});   // 合図用サーバーから切れたら、つなぎ直す（もどってくる人を受け入れるため）
   showLobby();lobbyUpdate();
 }
 function hostStart(){
@@ -7078,7 +7109,7 @@ function hostStart(){
     humans.forEach(o=>{if(map[o.i]===undefined){const id=act.find(i=>!used.has(i));map[o.i]=id;used.add(id)}});
     TestMode.on=!!NET.test;NET.started=true;NET.on=true;NET.startList=sv.list;NET.myPid=map[0];
     NET.conns.forEach(c=>{if(map[c.slot]!==undefined&&c.slot){c.pid=map[c.slot];sendTo(c,{t:'start',list:sv.list,you:c.pid,houseLog:sv.houseLog,resume:true,test:!!NET.test})}else{c.conn.close()}});
-    NET.conns=NET.conns.filter(c=>c.pid!==undefined);
+    NET.conns=NET.conns.filter(c=>c.pid!==undefined);NET.cids=[];NET.conns.forEach(c=>NET.cids[c.pid]=c.cid||'');
     startGame(sv.list,sv);return;
   }
   if(humans.length<(NET.test?1:2)||!humans.every(o=>o.s.ready))return;
@@ -7087,7 +7118,7 @@ function hostStart(){
   const list=humans.map(o=>({name:o.s.name,cpu:false,color:o.s.av.car,cloth:o.s.av.cloth,gender:o.s.av.gender,skin:o.s.av.skin,hair:o.s.av.hair,style:o.s.av.style,av3:o.s.av.av3}));
   const byslot={};humans.forEach((o,k)=>byslot[o.i]=k);
   NET.conns.forEach(c=>{if(byslot[c.slot]!==undefined&&c.slot){c.pid=byslot[c.slot];sendTo(c,{t:'start',list,you:c.pid,test:!!NET.test})}else{c.conn.close()}});
-  NET.conns=NET.conns.filter(c=>c.pid!==undefined);
+  NET.conns=NET.conns.filter(c=>c.pid!==undefined);NET.cids=[];NET.conns.forEach(c=>NET.cids[c.pid]=c.cid||'');
   NET.startList=list;clearSave();
   startGame(list);
 }
@@ -7117,7 +7148,7 @@ async function joinRoom(){
     if(settled||dead){try{conn.close()}catch(e){}return}
     settled=true;mine=NET.hostConn=conn;NET.viaRelay=viaRelay;clearTimeout(giveUp);
     conn.on('data',clientRecv);
-    conn.on('close',()=>{if(NET.started&&!G.over){cardLocal({head:'接続エラー',color:'#e8454c',title:'ホストとの接続が切れました',text:'ゲームを終了します。',btns:['最初に戻る']},null).then(()=>location.reload())}else if(!NET.started)stop('ホストとの接続が切れました')});
+    conn.on('close',()=>{if(NET.hostConn!==conn)return;if(NET.started&&!G.over)reconnect();else if(!NET.started)stop('ホストとの接続が切れました')});
     conn.send({t:'join',name:NET.name,av:cleanAv(AV[0],0),cid:CLIENT_ID});
   };
   const tryRelay=async()=>{                                  // 直接つながらないとき：中継サーバー経由でつなぐ
@@ -7133,6 +7164,65 @@ async function joinRoom(){
   conn.on('open',()=>use(conn,false));
   relayT=setTimeout(tryRelay,5000);                          // 5秒たっても直接つながらなければ、中継も試す（先につながったほうを使う）
 }
+/* ---------- 参加者：切れたときに、もどってくる ---------- */
+const REJOIN_KEY='liferoad_rejoin';
+function saveRejoin(){try{localStorage.setItem(REJOIN_KEY,JSON.stringify({code:NET.code,cid:NET.cid||CLIENT_ID,at:Date.now()}))}catch(e){}}
+function readRejoin(){try{const r=JSON.parse(localStorage.getItem(REJOIN_KEY)||'null');return r&&/^\d{6}$/.test(r.code)&&typeof r.cid==='string'&&Date.now()-r.at<12*3600e3?r:null}catch(e){return null}}
+function clearRejoin(){try{localStorage.removeItem(REJOIN_KEY)}catch(e){}}
+function connectOnce(code,cid){                              // 1回つないでみる：'ok' / 'ng:理由' / 'gone'（ルームがない） / 'fail'
+  return new Promise(async done=>{
+    let peer=null,fin=false,relayT=0,giveUp=0,goneT=0;
+    const end=(r,conn)=>{if(fin){if(conn)try{conn.close()}catch(e){}return}fin=true;clearTimeout(relayT);clearTimeout(giveUp);clearTimeout(goneT);NET.rejoinOk=NET.rejoinNg=null;
+      if(r!=='ok'){try{if(conn)conn.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}}done(r)};
+    try{if(NET.peer)NET.peer.destroy()}catch(e){}
+    try{peer=await openPeer()}catch(e){end('fail');return}
+    const use=(conn,viaRelay)=>{
+      if(fin){try{conn.close()}catch(e){}return}
+      NET.peer=peer;NET.hostConn=conn;NET.viaRelay=viaRelay;clearTimeout(relayT);
+      NET.rejoinOk=()=>end('ok');NET.rejoinNg=why=>end('ng:'+why,conn);
+      conn.on('data',clientRecv);
+      conn.on('close',()=>{if(NET.hostConn!==conn)return;if(!fin)end('fail');else if(NET.started&&!G.over)reconnect()});
+      conn.send({t:'rejoin',cid,name:AV[0].name});
+    };
+    const tryRelay=async()=>{if(fin)return;try{const rc=await relayJoin(code);if(fin){rc.close();return}rc.on('open',()=>use(rc,true));rc.ready(rc._key)}catch(e){}};
+    giveUp=setTimeout(()=>end('fail'),20000);
+    peer.on('error',e=>{if(fin)return;if(e.type==='peer-unavailable'&&!goneT)goneT=setTimeout(()=>end('gone'),8000)});   // 直接は見つからなくても、中継でつながるかもしれない
+    if(FORCE_RELAY){tryRelay();return}
+    const conn=peer.connect('liferoad-'+code,{reliable:true});conn.on('open',()=>use(conn,false));
+    relayT=setTimeout(tryRelay,5000);
+  });
+}
+async function rejoinRoom(r,inGame){                         // もどれるまで、しばらくくり返す
+  if(NET.rejoining)return;NET.rejoining=true;
+  NET.code=r.code;NET.cid=r.cid;NET.isHost=false;NET.name=AV[0].name;
+  const say=t=>inGame?reconnectBox(t):olMsg(t),until=Date.now()+(inGame?AWAY_MS:30000);
+  let res='fail',n=0;
+  while(Date.now()<until){
+    n++;say(n===1?'ホストにつなぎ直しています…':`ホストにつなぎ直しています…（${n}回目）`);
+    res=await connectOnce(r.code,r.cid);
+    if(res==='ok'||res.startsWith('ng:'))break;
+    await sleep(3000);
+  }
+  NET.rejoining=false;
+  if(res==='ok'){reconnectBox(null);if(!inGame)olMsg('');return}
+  const why=res.startsWith('ng:')?res.slice(3):'ホストが見つかりませんでした。ホストの画面が閉じられたか、ネットワークが切れています。';
+  if(res.startsWith('ng:')||!inGame)clearRejoin();
+  reconnectBox(null);
+  if(inGame){G.over=true;cardLocal({head:'接続エラー',color:'#e8454c',title:'ゲームにもどれませんでした',text:esc(why),btns:['最初に戻る']},null).then(()=>location.reload())}
+  else{olMsg(why);refreshRejoinBtn()}
+}
+function reconnect(){if(!NET.rejoining)rejoinRoom({code:NET.code,cid:NET.cid||CLIENT_ID},true)}
+function reconnectBox(t){                                    // ゲーム中の「つなぎ直しています」表示
+  let b=$('#rcBox');
+  if(t===null){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='rcBox';b.innerHTML='<div class="rcIn"><b>🔌 接続が切れました</b><div id="rcMsg"></div><small>もどると、同じ席から続けられます</small><button id="rcQuit" class="alt">やめて最初に戻る</button></div>';document.body.appendChild(b);
+    $('#rcQuit').onclick=()=>{clearRejoin();location.reload()}}
+  $('#rcMsg').textContent=t;
+}
+function refreshRejoinBtn(){
+  const r=readRejoin(),box=$ol('olRejoinBox');if(!box)return;
+  box.classList.toggle('hidden',!r);if(r)$ol('olRejoinInfo').textContent=`ルーム ${r.code} のゲーム`;
+}
 function applySnap(m){
   G.cur=m.cur;G.turnNo=m.turn;
   m.p.forEach((d,i)=>{if(G.players[i])Object.assign(G.players[i],d)});
@@ -7142,13 +7232,21 @@ function applySnap(m){
 function clientRecv(m){
   if(!m||typeof m!=='object')return;
   switch(m.t){
-    case 'full':{const why=m.why||'参加できませんでした';if(NET.joinStop)NET.joinStop(why);else{olMsg(why);try{NET.peer.destroy()}catch(e){}}break}
+    case 'full':{const why=m.why||'参加できませんでした';if(NET.rejoinNg){NET.rejoinNg(why);break}if(NET.joinStop)NET.joinStop(why);else{olMsg(why);try{NET.peer.destroy()}catch(e){}}break}
     case 'welcome':showLobby();break;
     case 'lobby':NET.lobby={slots:m.slots,me:m.me};renderLobby(m.slots,m.me,false);break;
     case 'start':{
-      NET.on=true;NET.started=true;NET.myPid=m.you;TestMode.on=!!m.test;Sound.resume();
-      G.players=m.list.map((o,i)=>newPlayer(i,o.name,o.cpu,o.color,o.cloth,o.gender,o));G.cur=0;G.over=false;
-      enterGameUI();if(m.houseLog)rebuildHouses(m.houseLog);V.hud();V.banner(m.resume?'▶ 続きから再開！':'LIFE ROAD スタート！');
+      if(NET.rejoinOk)NET.rejoinOk();
+      saveRejoin();
+      if(m.rejoin&&NET.inGame){                              // その場でつなぎ直せた：画面はそのまま、建った家だけ足す
+        NET.myPid=m.you;const add=(m.houseLog||[]).slice(houseLog.length);if(add.length)rebuildHouses(add);
+        V.toast('ゲームにもどりました');
+      }else{
+        NET.on=true;NET.started=true;NET.myPid=m.you;TestMode.on=!!m.test;Sound.resume();
+        G.players=m.list.map((o,i)=>newPlayer(i,o.name,o.cpu,o.color,o.cloth,o.gender,o));G.cur=0;G.over=false;
+        enterGameUI();NET.inGame=true;if(m.houseLog)rebuildHouses(m.houseLog);V.hud();V.banner(m.rejoin?'🔌 ゲームにもどりました！':m.resume?'▶ 続きから再開！':'LIFE ROAD スタート！');
+      }
+      const ob=NET.outbox.splice(0);ob.forEach(x=>NET.send(x));   // 切れている間に押した答えを送る
       break}
     case 'snap':applySnap(m);break;
     case 'ev':{
@@ -7175,15 +7273,17 @@ function clientRecv(m){
     case 'snd':if(Sound[m.n])Sound[m.n]();break;
     case 'chat':showChat(m.pid,m.x);break;
     case 'card':{
+      if(m.rid){if(NET.shown.has(m.rid))break;NET.shown.add(m.rid)}   // もどったときに同じカードが届いても、二重に出さない
       const p=G.players[m.pid]||null;
       if(m.rid){cardLocal(m.o,p).then(i=>NET.send({t:'cardAns',rid:m.rid,i}))}
       else cardLocal(m.o,p);
       break}
     case 'cardClose':if(cardCloseFn)cardCloseFn();break;
     case 'spinWait':{
+      if(NET.shown.has('s'+m.rid))break;NET.shown.add('s'+m.rid);
       const p=G.players[NET.myPid];V.waitSpin(p,m.pur,m.phase).then(()=>NET.send({t:'spinGo',rid:m.rid}));break}
-    case 'results':G.hist=m.hist||{};V.results();break;
-    case 'paused':G.over=true;cardLocal({head:'💾 中断',color:'#3f8cff',title:`${m.by||'ホスト'} がゲームを中断しました`,text:'ホストがセーブしました。続きは、ホストが最初の画面の「続きから」でルームを作ると再開できます。<br><small>同じ名前で入ると、自分の続きを引きつげます</small>',btns:['最初に戻る']},null).then(()=>location.reload());break;
+    case 'results':clearRejoin();G.hist=m.hist||{};V.results();break;
+    case 'paused':clearRejoin();G.over=true;cardLocal({head:'💾 中断',color:'#3f8cff',title:`${m.by||'ホスト'} がゲームを中断しました`,text:'ホストがセーブしました。続きは、ホストが最初の画面の「続きから」でルームを作ると再開できます。<br><small>同じ名前で入ると、自分の続きを引きつげます</small>',btns:['最初に戻る']},null).then(()=>location.reload());break;
   }
 }
 
@@ -7192,7 +7292,9 @@ window.addEventListener('load',()=>{
   $ol('olHost').onclick=()=>{Sound.resume();hostRoom()};
   $ol('olResume').onclick=()=>{const sv=readSave();if(!sv)return;Sound.resume();hostRoom(sv)};
   $ol('olResumeDel').onclick=()=>{if(confirm('セーブを消しますか？'))clearSave();refreshResumeBtn()};
-  refreshResumeBtn();
+  refreshResumeBtn();refreshRejoinBtn();
+  $ol('olRejoin').onclick=()=>{const r=readRejoin();if(!r)return;Sound.resume();$ol('olRejoin').disabled=true;rejoinRoom(r,false).then(()=>{$ol('olRejoin').disabled=false})};
+  $ol('olRejoinDel').onclick=()=>{clearRejoin();refreshRejoinBtn()};
   $ol('olJoin').onclick=()=>{Sound.resume();joinRoom()};
   $ol('olCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
   $ol('lbLeave').onclick=()=>location.reload();

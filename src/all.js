@@ -6549,9 +6549,9 @@ function resolvePend(rid,val){
 
 /* ---------- セーブ（ホストの端末に保存）・中断・続きから ---------- */
 const SAVE_KEY='liferoad_save';
-function autoSave(){
+function autoSave(paused){
   if(!(NET.on&&NET.isHost)||AUTO||!NET.startList)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,at:Date.now(),list:NET.startList,houseLog,state:saveState()}))}catch(e){console.warn('save',e)}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,at:Date.now(),list:NET.startList,houseLog,state:saveState(),code:NET.code,paused:!!paused}))}catch(e){console.warn('save',e)}
 }
 function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return s&&s.v===1&&s.state&&s.list?s:null}catch(e){return null}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
@@ -6563,7 +6563,7 @@ function pauseGame(){                                        // 💾中断：だ
 }
 function doPause(by){                                         // ホスト：セーブして、全員に知らせる
   if(!(NET.on&&NET.isHost)||NET.pausing)return;NET.pausing=true;
-  autoSave();bc({t:'paused',by});
+  autoSave(true);bc({t:'paused',by});
   const mine=G.players[NET.myPid]&&G.players[NET.myPid].name;
   if(by===mine)setTimeout(()=>location.reload(),400);
   else cardLocal({head:'💾 中断',color:'#3f8cff',title:`${by} がゲームを中断しました`,text:'セーブしました。続きは最初の画面の「続きから」で再開できます。',btns:['最初に戻る']},null).then(()=>location.reload());
@@ -6710,9 +6710,10 @@ async function hostRoom(resume){
   NET.name=AV[0].name;
   olMsg('ルームを作っています…');
   let peer=null,code='';
-  for(let t=0;t<6&&!peer;t++){
-    code=String(100000+rnd(900000));
-    try{peer=await openPeer('liferoad-'+code)}catch(e){if(e.type!=='unavailable-id'){olMsg('サーバーに接続できませんでした：'+(e.type||e.message));return}}
+  const old=resume&&resume.code&&!resume.paused&&/^\d{6}$/.test(resume.code||'')?resume.code:'';       // ホストが抜けたあとの再開：前と同じルーム番号を、もう一度とる
+  for(let t=0;t<(old?8:6)&&!peer;t++){
+    code=old&&t<7?old:String(100000+rnd(900000));
+    try{peer=await openPeer('liferoad-'+code)}catch(e){if(e.type!=='unavailable-id'){olMsg('サーバーに接続できませんでした：'+(e.type||e.message));return}if(old&&t<7){olMsg('前のルームの片づけを待っています…');await sleep(3000)}}
   }
   if(!peer){olMsg('ルームを作れませんでした。もう一度お試しください。');return}
   NET.peer=peer;NET.code=code;NET.isHost=true;NET.on=false;NET.started=false;NET.myPid=0;NET.conns=[];
@@ -6725,7 +6726,15 @@ async function hostRoom(resume){
   relayHostStart(code,accept);                               // 直接つながらない人のために、中継でも待ち受ける
   peer.on('error',e=>{if(!NET.started)olMsg('通信エラー：'+(e.type||e.message));else console.warn('peer error',e)});
   peer.on('disconnected',()=>{setTimeout(()=>{try{if(!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(e){}},1000)});   // 合図用サーバーから切れたら、つなぎ直す（もどってくる人を受け入れるため）
+  if(resume&&resume.code&&!resume.paused){hostResumeNow();return}          // 途中で抜けたホストのもどり：待ち合わせずに、すぐ続きを始める（ほかの人は、同じルーム番号で自動で／番号を入れて入ってくる）
   showLobby();lobbyUpdate();
+}
+function hostResumeNow(){
+  const sv=NET.resume,pl=sv.state.players,act=pl.filter(p=>!p.left).map(p=>p.id);
+  const mine=(pl.find(p=>!p.left&&!p.cpu&&p.name===NET.name)||pl.find(p=>!p.left&&!p.cpu)||pl[act[0]]).id;
+  pl.forEach(d=>{if(d.id!==mine&&!d.left&&!d.cpu){d.away=true;clearTimeout(NET.away[d.id]);NET.away[d.id]=setTimeout(()=>retirePlayer(d.id),AWAY_MS)}else d.away=false});   // ほかの人の席は、もどってくるまで残す
+  TestMode.on=!!NET.test;NET.started=true;NET.on=true;NET.startList=sv.list;NET.myPid=mine;NET.conns=[];NET.cids=[];
+  startGame(sv.list,sv);
 }
 function hostStart(){
   const humans=NET.slots.map((s,i)=>({s,i})).filter(o=>o.s.kind!=='open');

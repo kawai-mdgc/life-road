@@ -541,6 +541,7 @@ function enterGameUI(){
   $('#chatBtn').classList.toggle('hidden',!NET.on);
   if(NET.on)$('#btnSpd').classList.add('hidden');
   $('#btnSave').classList.toggle('hidden',!NET.on);
+  {const b=$('#btnRoom');b.classList.toggle('hidden',!(NET.on&&NET.code));if(NET.code){b.textContent='🔑 '+NET.code;b.onclick=()=>{if(typeof copyText==='function')copyText(NET.code,b)}}}      // 切れた人には、このルーム番号をおしえる
   if(NET.on&&TestMode.on)initTestPanel();
   G.players.forEach(p=>makeCar(p));
   layoutAll();G.players.forEach(p=>cars[p.id].g.position.copy(cars[p.id].target));

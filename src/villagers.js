@@ -19,9 +19,10 @@ function villagerBlocked(x,z,m=.9){                         // 建物・施設�
   }
   return false;
 }
+const VIL_K=1.8;                                            // 島を歩く人の大きさ（コマのアバターと見た目をそろえる）
 function villagerMake(i,o={}){
   const male=i%2===0,d=makeDoll({color:VIL_COL[i%VIL_COL.length],gender:male?'m':'f',hair:VIL_HAIR[(i*3)%VIL_HAIR.length],style:VIL_STYLE[(i*5)%VIL_STYLE.length],pose:o.wave?'wave':undefined,scale:1});
-  const g=new THREE.Group();d.scale.setScalar(2.7);d.rotation.y=-Math.PI/2;g.add(d);scene.add(g);return{g,d,i};
+  const g=new THREE.Group();d.scale.setScalar(VIL_K);d.rotation.y=-Math.PI/2;g.add(d);scene.add(g);return{g,d,i};
 }
 function safeSpan(pts,off,side,loop){                      // 道の上で、ぶつからずに歩ける一番ながい区間 [t0,t1] を返す
   let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l}
@@ -48,7 +49,7 @@ function buildVillagers(){
     const a=sp.at(t-.55),b=sp.at(t+.55);if(villagerBlocked(a.x,a.z,.6)||villagerBlocked(b.x,b.z,.6))continue;
     const A=villagerMake(n++),B=villagerMake(n++);
     Object.assign(A,{kind:'talk',x:a.x,z:a.z,face:Math.atan2(b.x-a.x,b.z-a.z),ph:pairs*2.1,turn:0});Object.assign(B,{kind:'talk',x:b.x,z:b.z,face:Math.atan2(a.x-b.x,a.z-b.z),ph:pairs*2.1,turn:1});
-    [A,B].forEach(v=>{v.g.position.set(v.x,worldY(v.x,v.z),v.z);v.g.rotation.y=v.face-Math.PI/2*0;const bub=villagerBubble(VIL_TALK[(pairs+v.turn)%5]);bub.position.y=2.45;bub.visible=false;v.g.add(bub);v.bub=bub;VILLAGERS.push(v)});pairs++}
+    [A,B].forEach(v=>{v.g.position.set(v.x,worldY(v.x,v.z),v.z);v.g.rotation.y=v.face-Math.PI/2*0;const bub=villagerBubble(VIL_TALK[(pairs+v.turn)%5]);bub.position.y=2.45*VIL_K/2.7;bub.visible=false;v.g.add(bub);v.bub=bub;VILLAGERS.push(v)});pairs++}
   // 3) コースを見て手をふる人：コースのすぐ外がわに立って、通る人に手をふる
   const chains={};Object.values(DESIGN.tiles).forEach(t=>{if(t.chain==='main')(chains.main=chains.main||[]).push(t)});
   const main=(chains.main||[]).sort((a,b)=>a.n-b.n);let waved=0;

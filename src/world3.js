@@ -89,7 +89,7 @@ function update(){
     if(!c.anim){c.g.position.lerp(c.target,1-Math.exp(-dt*7));c.g.rotation.y+=angDiff(c.g.rotation.y,c.heading)*(1-Math.exp(-dt*6))}
     c.ring.visible=!c.p.finished&&cur===c.p&&!Cam.title;c.ring.scale.setScalar(1+Math.sin(tAcc*5)*.06);
     const s=(c.baseScale||1)*(Cam.is2D?1.9:1);c.g.scale.setScalar(s);
-    c.seatG.children.forEach(d=>{if(!tweens.length)d.position.y=Math.abs(Math.sin(tAcc*2+(d.userData.ph||0)))*.015});
+    c.seatG.children.forEach(d=>{if(!tweens.length)d.position.y=(d.userData.y0||0)+Math.abs(Math.sin(tAcc*2+(d.userData.ph||0)))*.015});
   }
   if(window.islandTick)islandTick(tAcc);glbTick(dt);if(typeof villagerTick==='function')villagerTick(dt,tAcc);
   sway.forEach(g=>{g.rotation.z=Math.sin(tAcc*1.2+g.userData.ph)*.03});

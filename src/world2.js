@@ -847,22 +847,110 @@ function makeDollOld(o){
   }
   g.scale.setScalar(o.scale||1);return g;
 }
-function makePet(scale=1,col=0xb5763a,species='dog'){
-  const g=new THREE.Group();
-  mesh(new THREE.SphereGeometry(.13,10,8),mat(col,60),0,.13,0,g).scale.set(1.3,.9,.9);
-  mesh(new THREE.SphereGeometry(.09,10,8),mat(col,60),.16,.24,0,g);
-  const dark=0x2a2a2a;
-  if(species==='cat'){
-    [-.055,.055].forEach(z=>{const e=mesh(new THREE.ConeGeometry(.04,.1,4),mat(col,60),.15,.34,z,g);e.rotation.x=z>0?-.2:.2});
-    [-.05,.05].forEach(z=>mesh(new THREE.SphereGeometry(.014,6,6),mat(0x58c46a),.235,.26,z*.7,g));
-    mesh(new THREE.SphereGeometry(.012,6,6),mat(0xff8aa0),.25,.235,0,g);
-    const t=mesh(new THREE.CylinderGeometry(.014,.014,.26,5),mat(col,60),-.2,.3,0,g);t.rotation.z=.35;      // 長いしっぽ
+const petMats={};
+const petMat=c=>petMats[c]||(petMats[c]=new THREE.MeshStandardMaterial({color:c,roughness:.82,metalness:0}));   // アバターと同じ、つやを抑えたやわらかい質感
+function petBreed(species,col){const d=PET_DEF[species]||PET_DEF.dog,b=d.breeds.find(b=>b[1]===col);return b?b[0]:''}   // 色から犬種・猫種を引く（色は種類ごとにちがう）
+function makePet(scale=1,col=0xb5763a,species='dog',sit=false){   // ペット：アバターと同じ、角の丸い箱で作る（四角い目・ほっぺ）。大きな頭・短い足のちびキャラ。前が +x。犬種・猫種で耳・しっぽ・もようが変わる
+  const g=new THREE.Group(),f=new THREE.Group();f.rotation.y=Math.PI/2;g.add(f);   // 下では前を +z として組む
+  const br=petBreed(species,col),cat=species==='cat';
+  if(br==='三毛猫')col=0xfbf6ec;if(br==='ハスキー')col=0x8f9cad;   // ハスキーは白いマスクが見えるよう、少しこいグレーに                              // 三毛は白地に、茶と黒のぶち
+  const L=(new THREE.Color(av3Hex(col))).getHSL({}).l,c=L>.93?av3Sh(av3Hex(col),-.07):av3Hex(col),lt=av3Sh(c,.55),dk=av3Sh(c,L<.25?.18:-.22),light=L>.8;
+  const WH=0xfaf4ea,blue=0x3f86d0;
+  const eye=br==='白猫'||br==='ハスキー'?blue:L<.25?0xf0c64e:0x242a45;   // 黒い子は金色、白猫とハスキーは青い目
+  // k = 角の丸み（いちばん短い辺の半分に対する割合）。大きいほど、つるんと丸い
+  const B=(par,w,h,d,col,x,y,z,o={})=>{
+    const r=o.r??Math.min(w,h,d)/2*(o.k??.8),key='pet'+[w,h,d,r].map(v=>v.toFixed(3)).join();
+    const m=mesh(G_(key,()=>av3RBox(w,h,d,r)),petMat(col),x,y,z,par);
+    if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;m.castShadow=true;m.receiveShadow=true;return m;
+  };
+  const soft=light?av3Sh(c,-.05):lt;
+  const long=br==='ダックス',poo=br==='トイプードル',mask=br==='柴犬'||br==='ハスキー';
+  const tabby=br==='トラ猫'||br==='茶トラ'||br==='アメショ',st=br==='アメショ'?0x55555f:av3Sh(c,-.32);
+  const mike=br==='三毛猫',OR=0xe5913f,BK=0x3a3332;
+  // からだ：まるい胴に、首のつなぎ・短い足を少しずつ重ねて、つなぎ目を見せない
+  const pw=mask||mike?WH:soft;                               // 足先の色
+  let by,zb,hy,hz;
+  if(sit){                                                   // 乗りもの：お座りして、前足を前の縁にかける（下のほうは座席・かごにしずむ）
+    by=.13;zb=-.095;hy=.315;hz=.055;
+    B(f,.165,.175,.15,c,0,by,-.02,{k:poo?.95:.8});
+    for(const sd of[-1,1])B(f,.075,.08,.14,c,sd*.055,.045,-.01,{k:.95});   // 曲げた うしろ足
+    B(f,.13,.1,.11,c,0,.21,.02);                             // 首
+    if(L>=.25)B(f,.1,.1,.03,mask?WH:soft,0,.14,.05);         // おなか
+    for(const sd of[-1,1]){                                  // 前足：胸から前へのばして、縁にのせる
+      const arm=B(f,.054,.054,.11,c,sd*.046,.14,.085,{k:.95});arm.rotation.x=.9;
+      B(f,poo?.078:.062,poo?.05:.04,poo?.08:.068,L>=.25?pw:c,sd*.046,.1,.13,{k:.95});
+    }
+    if(tabby)for(const dy of[.09,.14,.19])B(f,.13,.026,.022,st,0,dy,-.092,{k:.9});   // 背中のしま
+    if(mike){B(f,.11,.08,.03,OR,-.02,.16,-.088,{k:.9});B(f,.08,.06,.03,BK,.03,.09,-.088,{k:.9})}
   }else{
-    [-.07,.07].forEach(z=>{const e=mesh(new THREE.SphereGeometry(.04,8,6),mat(col,60),.13,.27,z,g);e.scale.set(.6,1.3,.6)});   // たれ耳
-    mesh(new THREE.SphereGeometry(.045,8,6),mat(0xf6efe0,60),.23,.22,0,g);
-    mesh(new THREE.SphereGeometry(.015,6,6),mat(dark),.27,.23,0,g);
-    [-.04,.04].forEach(z=>mesh(new THREE.SphereGeometry(.013,6,6),mat(dark),.24,.27,z,g));
-    mesh(new THREE.CylinderGeometry(.015,.015,.14,5),mat(col,60),-.17,.22,0,g).rotation.z=.9;
+    const bd=long?.3:.21,bz=long?-.06:-.03,legH=long?.065:.085,legY=legH/2;
+    by=long?.1:.115;zb=bz-bd/2;hy=by+.175;hz=.07;
+    B(f,.17,.135,bd,c,0,by,bz,{k:poo?.95:.8});
+    B(f,.13,.1,.11,c,0,by+.075,.03);                         // 首（頭と胴をつなぐ）
+    if(L>=.25)B(f,.1,.08,.03,mask?WH:soft,0,by,bz+bd/2-.009);   // おなか（黒い子はなし。柴とハスキーは白）
+    for(const[x,z]of[[-.048,.035],[.048,.035],[-.048,zb+.035],[.048,zb+.035]])B(f,.062,legH,.066,c,x,legY,z,{k:.95});
+    if(L>=.25)for(const x of[-.048,.048])B(f,.06,.03,.04,pw,x,.016,.058,{k:.95});   // 前足の先は明るい色
+    if(poo)for(const[x,z]of[[-.048,.035],[.048,.035],[-.048,zb+.035],[.048,zb+.035]])B(f,.078,.05,.08,c,x,.03,z,{k:.95});   // プードルは足先がもこもこ
+    if(tabby)for(const dz of[.05,0,-.05])B(f,.13,.022,.026,st,0,by+.0675-.004,bz+dz,{k:.9});   // 背中のしま
+    if(mike){B(f,.12,.04,.1,OR,-.02,by+.06,bz+.03,{k:.9});B(f,.1,.035,.07,BK,.025,by+.062,bz-.055,{k:.9})}   // 背中のぶち
+  }
+  // あたま：大きめで、少しかしげる
+  const hw=.27,hh=.22,hd=.21,h=new THREE.Group();h.position.set(0,hy,hz);h.rotation.z=.1;f.add(h);
+  const fz=hd/2;
+  B(h,hw,hh,hd,c,0,0,0,{k:.85});
+  const ckz=mask?fz+.008:fz-.012;
+  for(const sd of[-1,1]){                                    // 目（たて長の四角・少し下に、はなして）・ほっぺ（丸い頭にそうよう少し内向き）
+    const e=B(h,.027,.04,.014,eye,sd*.062,-.014,fz-.004,{r:.007});e.rotation.y=sd*.18;
+    const ck=B(h,.044,.022,.012,0xf18c92,sd*.098,-.058,ckz,{k:.9});ck.rotation.y=sd*.4;
+  }
+  if(mask){                                                  // 柴・ハスキー：口のまわりが白く、目の上に白いまゆ
+    B(h,.2,.062,.05,WH,0,-.068,fz-.02,{k:.9});
+    for(const sd of[-1,1])B(h,.03,.018,.014,WH,sd*.058,.038,fz-.003,{k:.9});
+    if(br==='ハスキー')B(h,.036,.09,.02,WH,0,.02,fz-.006,{k:.9});   // おでこの白いすじ
+  }
+  if(cat){
+    for(const sd of[-1,1]){                                  // 三角の耳（丸みのある、ひし形を半分うめる）
+      const ec=mike?(sd<0?OR:BK):c;
+      B(h,.085,.085,.055,ec,sd*.072,hh/2-.022,-.01,{rz:Math.PI/4,k:.55});
+      B(h,.044,.044,.02,0xf4a6b4,sd*.072,hh/2-.015,.016,{rz:Math.PI/4,k:.6});
+    }
+    if(mike){B(h,.13,.05,.15,OR,-.06,hh/2-.02,-.02,{k:.95});B(h,.1,.075,.03,OR,-.075,.055,fz-.012,{k:.9})}   // 頭のぶち
+    if(tabby){
+      for(const x of[-.03,0,.03])B(h,.016,.04,.016,st,x,.052,fz-.008,{k:.9});   // おでこのしま
+      for(const x of[-.075,.075])B(h,.016,.016,.11,st,x,hh/2-.006,-.02,{k:.9});
+    }
+    B(h,.026,.018,.014,0xf08aa0,0,-.04,fz-.002,{k:.9});        // ピンクの鼻
+    const tc=tabby?[c,st,c]:mike?[c,OR,BK]:[c,c,dk];          // しっぽ：ひとつながりに、上へ（しまの子は輪もよう）
+    const t1=B(f,.045,.045,.12,tc[0],0,by+.035,zb-.03,{k:.95});t1.rotation.x=.75;
+    B(f,.045,.09,.045,tc[1],0,by+.12,zb-.06,{k:.95});
+    B(f,.047,.05,.047,tc[2],0,by+.17,zb-.06,{k:.95});
+  }else{
+    B(h,.11,.065,.05,mask?WH:soft,0,-.058,fz-.002,{k:.9});     // 小さな口もと
+    B(h,.042,.028,.02,0x2a2a2a,0,-.04,fz+.024,{k:.9});        // 鼻
+    if(mask)for(const sd of[-1,1]){                          // 立った三角の耳
+      B(h,.095,.095,.06,c,sd*.078,hh/2-.02,-.02,{rz:Math.PI/4,k:.55});
+      B(h,.05,.05,.02,WH,sd*.078,hh/2-.013,.01,{rz:Math.PI/4,k:.6});
+    }else if(poo){                                           // プードル：もこもこの耳と、頭の上のぽんぽん
+      for(const sd of[-1,1])B(h,.085,.12,.095,c,sd*(hw/2+.005),-.025,-.01,{k:.95});
+      B(h,.15,.09,.14,c,0,hh/2-.005,-.015,{k:.95});
+    }else if(long||br==='ゴールデン'){                        // 長いたれ耳
+      for(const sd of[-1,1]){const e=B(h,.065,.15,.085,dk,sd*(hw/2-.002),-.02,-.01,{k:.9});e.rotation.z=sd*.15}
+    }else for(const sd of[-1,1]){const e=B(h,.06,.115,.08,dk,sd*(hw/2-.002),0,-.01,{k:.9});e.rotation.z=sd*.3}   // ふわっとした たれ耳
+    // しっぽ
+    if(br==='柴犬'){                                          // くるんと巻いた しっぽ
+      B(f,.06,.06,.06,c,0,by+.075,zb-.005,{k:.95});B(f,.058,.055,.058,c,0,by+.12,zb+.005,{k:.95});B(f,.052,.05,.052,WH,0,by+.125,zb+.045,{k:.95});
+    }else if(br==='ハスキー'){                                 // ふさふさで上へ、先が白い
+      const t=B(f,.06,.06,.11,c,0,by+.04,zb-.03,{k:.95});t.rotation.x=.7;
+      B(f,.062,.085,.062,c,0,by+.12,zb-.06,{k:.95});B(f,.058,.05,.058,WH,0,by+.17,zb-.055,{k:.95});
+    }else if(br==='ゴールデン'){                               // ふさふさで後ろに下がる
+      const t=B(f,.055,.055,.1,c,0,by+.03,zb-.03,{k:.95});t.rotation.x=-.45;
+      const t2=B(f,.065,.065,.09,soft,0,by-.02,zb-.09,{k:.95});t2.rotation.x=-.9;
+    }else if(poo){                                           // 短いしっぽに、ぽんぽん
+      const t=B(f,.032,.032,.07,c,0,by+.045,zb-.015,{k:.95});t.rotation.x=.9;
+      B(f,.08,.08,.08,c,0,by+.09,zb-.04,{k:.95});
+    }else{                                                   // まっすぐな しっぽ（ダックスは細め）
+      const w=long?.035:.045,t=B(f,w,w,.13,c,0,by+.04,zb-.045,{k:.95});t.rotation.x=-.55;
+    }
   }
   g.scale.setScalar(scale);return g;
 }
@@ -994,8 +1082,9 @@ function refreshCar(p){
     else if(e.k==='lover'){const lv=p.loverInfo;d=makeDoll({color:0xffb6cf,gender:p.gender==='f'?'m':'f',...lookOf(lv),ride,scale:.88})}
     else if(e.k==='kid')d=makeDoll({color:e.kid?e.kid.cloth:KID_COL[e.i%5],gender:e.kid?e.kid.gender:(e.i%2?'f':'m'),skin:p.skin,hair:e.kid&&e.kid.hair,ride,scale:.7});
     else if(e.k==='grand')d=makeDoll({color:KID_COL[(e.i+2)%5],gender:e.i%2?'m':'f',ride,scale:.55});
-    else d=makePet(st==='bike'?.45:.9,e.pt?e.pt.col:0xb5763a,e.pt?e.pt.species:'dog');   // 自転車では前かごに入る大きさ
-    const sl=set.slots[i];d.position.set(sl[0],sl[2],sl[1]);d.userData.ph=Math.random()*6;car.seatG.add(d);
+    else{const ps=st==='bike'?.5:1.1,sit=st==='bike'||st==='car';   // 車・自転車では、お座りして前足を縁にかける（自転車は前かごの中）
+      d=makePet(ps,e.pt?e.pt.col:0xb5763a,e.pt?e.pt.species:'dog',sit);if(sit)d.userData.sink=.088*ps}
+    const sl=set.slots[i];d.userData.y0=sl[2]-(d.userData.sink||0);d.position.set(sl[0],d.userData.y0,sl[1]);d.userData.ph=Math.random()*6;car.seatG.add(d);
   });
   if(mateRides){
     const sp=p.spouseInfo,inc=sp?sp.inc:2,mt=inc>=3?'scooter':inc===2?'echair':'chair';
@@ -1012,7 +1101,7 @@ function refreshCar(p){
   }
   car.baseScale=st==='car'?1+Math.min(.2,p.carLevel*.05):1;car.g.scale.setScalar(car.baseScale);
 }
-function cheer(p){const c=cars[p.id];if(!c)return;anim(700,k=>c.seatG.children.forEach((d,i)=>{d.position.y=Math.abs(Math.sin(k*Math.PI*2+i*.4))*.28*(1-k*.4)}))}   // ジャンプして喜ぶ
+function cheer(p){const c=cars[p.id];if(!c)return;anim(700,k=>c.seatG.children.forEach((d,i)=>{d.position.y=(d.userData.y0||0)+Math.abs(Math.sin(k*Math.PI*2+i*.4))*.28*(1-k*.4)}))}   // ジャンプして喜ぶ
 function sad(p){const c=cars[p.id];if(!c)return;anim(800,k=>c.seatG.children.forEach(d=>{d.rotation.y=Math.sin(k*Math.PI*5)*.6*(1-k)}))}                  // 首を振ってがっかり
 
 /* ---- スタートの広場：1マス目の手前に、門と待機場所をつくる ---- */
@@ -1464,7 +1553,7 @@ function portraitPet(pt){
   const k='pet|'+pt.species+'|'+pt.col;if(portCache[k])return portCache[k];
   try{
     if(!portR){portraitInit()}
-    const d=makePet(2.7,pt.col,pt.species);d.rotation.y=-.7;d.position.set(-.1,-.02,0);portScene.add(d);
+    const d=makePet(2.45,pt.col,pt.species);d.rotation.y=-.7;d.position.set(-.1,0,0);portScene.add(d);
     portR.setClearColor(0x000000,0);portR.render(portScene,portCam);portScene.remove(d);
     return portCache[k]=portR.domElement.toDataURL('image/png');
   }catch(e){return ''}

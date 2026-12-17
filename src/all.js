@@ -3340,9 +3340,10 @@ function villagerBlocked(x,z,m=.9){                         // 建物・施設�
   }
   return false;
 }
+const VIL_K=1.8;                                            // 島を歩く人の大きさ（コマのアバターと見た目をそろえる）
 function villagerMake(i,o={}){
   const male=i%2===0,d=makeDoll({color:VIL_COL[i%VIL_COL.length],gender:male?'m':'f',hair:VIL_HAIR[(i*3)%VIL_HAIR.length],style:VIL_STYLE[(i*5)%VIL_STYLE.length],pose:o.wave?'wave':undefined,scale:1});
-  const g=new THREE.Group();d.scale.setScalar(2.7);d.rotation.y=-Math.PI/2;g.add(d);scene.add(g);return{g,d,i};
+  const g=new THREE.Group();d.scale.setScalar(VIL_K);d.rotation.y=-Math.PI/2;g.add(d);scene.add(g);return{g,d,i};
 }
 function safeSpan(pts,off,side,loop){                      // 道の上で、ぶつからずに歩ける一番ながい区間 [t0,t1] を返す
   let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l}
@@ -3369,7 +3370,7 @@ function buildVillagers(){
     const a=sp.at(t-.55),b=sp.at(t+.55);if(villagerBlocked(a.x,a.z,.6)||villagerBlocked(b.x,b.z,.6))continue;
     const A=villagerMake(n++),B=villagerMake(n++);
     Object.assign(A,{kind:'talk',x:a.x,z:a.z,face:Math.atan2(b.x-a.x,b.z-a.z),ph:pairs*2.1,turn:0});Object.assign(B,{kind:'talk',x:b.x,z:b.z,face:Math.atan2(a.x-b.x,a.z-b.z),ph:pairs*2.1,turn:1});
-    [A,B].forEach(v=>{v.g.position.set(v.x,worldY(v.x,v.z),v.z);v.g.rotation.y=v.face-Math.PI/2*0;const bub=villagerBubble(VIL_TALK[(pairs+v.turn)%5]);bub.position.y=2.45;bub.visible=false;v.g.add(bub);v.bub=bub;VILLAGERS.push(v)});pairs++}
+    [A,B].forEach(v=>{v.g.position.set(v.x,worldY(v.x,v.z),v.z);v.g.rotation.y=v.face-Math.PI/2*0;const bub=villagerBubble(VIL_TALK[(pairs+v.turn)%5]);bub.position.y=2.45*VIL_K/2.7;bub.visible=false;v.g.add(bub);v.bub=bub;VILLAGERS.push(v)});pairs++}
   // 3) コースを見て手をふる人：コースのすぐ外がわに立って、通る人に手をふる
   const chains={};Object.values(DESIGN.tiles).forEach(t=>{if(t.chain==='main')(chains.main=chains.main||[]).push(t)});
   const main=(chains.main||[]).sort((a,b)=>a.n-b.n);let waved=0;
@@ -4684,6 +4685,7 @@ function makePet(scale=1,col=0xb5763a,species='dog',sit=false){   // ペット�
   }
   g.scale.setScalar(scale);return g;
 }
+const PIECE_K=1.45;                                          // 島のコマ（乗りもの＋アバター）の大きさ。島を歩く人と見た目をそろえる
 const SEATS=[[.25,-.17],[.25,.17],[-.1,-.17],[-.1,.17],[-.45,-.17],[-.45,.17]];
 const KID_COL=[0x7fd1ff,0xffd166,0xb4f06c,0xffa6d1,0xc9b4ff];
 
@@ -4870,7 +4872,7 @@ function layoutAll(){
     const arr=by[k],n=arr.length;
     arr.forEach((p,i)=>{
       const c=cars[p.id];if(!c)return;
-      const a=n>1?(i/n)*Math.PI*2+Math.PI/4:0,r=n>1?(n>3?.95:.7):0,base=POS[k];
+      const a=n>1?(i/n)*Math.PI*2+Math.PI/4:0,r=n>1?(n>3?.95:.7)*PIECE_K:0,base=POS[k];
       c.target.set(base.x+Math.cos(a)*r,base.y+CAR_Y,base.z+Math.sin(a)*r);
       const h=HEAD[k];c.heading=Math.atan2(-h.z,h.x);
     });
@@ -5771,7 +5773,7 @@ function update(){
     const c=cars[id];
     if(!c.anim){c.g.position.lerp(c.target,1-Math.exp(-dt*7));c.g.rotation.y+=angDiff(c.g.rotation.y,c.heading)*(1-Math.exp(-dt*6))}
     c.ring.visible=!c.p.finished&&cur===c.p&&!Cam.title;c.ring.scale.setScalar(1+Math.sin(tAcc*5)*.06);
-    const s=(c.baseScale||1)*(Cam.is2D?1.9:1);c.g.scale.setScalar(s);
+    const s=(c.baseScale||1)*(Cam.is2D?1.9:PIECE_K);c.g.scale.setScalar(s);
     c.seatG.children.forEach(d=>{if(!tweens.length)d.position.y=(d.userData.y0||0)+Math.abs(Math.sin(tAcc*2+(d.userData.ph||0)))*.015});
   }
   if(window.islandTick)islandTick(tAcc);glbTick(dt);if(typeof villagerTick==='function')villagerTick(dt,tAcc);

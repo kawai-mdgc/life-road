@@ -954,6 +954,7 @@ function makePet(scale=1,col=0xb5763a,species='dog',sit=false){   // ペット�
   }
   g.scale.setScalar(scale);return g;
 }
+const PIECE_K=1.45;                                          // 島のコマ（乗りもの＋アバター）の大きさ。島を歩く人と見た目をそろえる
 const SEATS=[[.25,-.17],[.25,.17],[-.1,-.17],[-.1,.17],[-.45,-.17],[-.45,.17]];
 const KID_COL=[0x7fd1ff,0xffd166,0xb4f06c,0xffa6d1,0xc9b4ff];
 
@@ -1140,7 +1141,7 @@ function layoutAll(){
     const arr=by[k],n=arr.length;
     arr.forEach((p,i)=>{
       const c=cars[p.id];if(!c)return;
-      const a=n>1?(i/n)*Math.PI*2+Math.PI/4:0,r=n>1?(n>3?.95:.7):0,base=POS[k];
+      const a=n>1?(i/n)*Math.PI*2+Math.PI/4:0,r=n>1?(n>3?.95:.7)*PIECE_K:0,base=POS[k];
       c.target.set(base.x+Math.cos(a)*r,base.y+CAR_Y,base.z+Math.sin(a)*r);
       const h=HEAD[k];c.heading=Math.atan2(-h.z,h.x);
     });
